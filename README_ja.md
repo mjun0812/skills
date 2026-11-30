@@ -95,6 +95,7 @@ My [Agent Skills](https://agentskills.io).
 | skill                                                        | 説明                                                                         |
 | ------------------------------------------------------------ | ---------------------------------------------------------------------------- |
 | [duckdb](skills/tools/duckdb/README_ja.md)                   | レコード型のデータファイルを、DuckDB CLIでschemaを確かめてから集計・変換する |
+| [ghostty-control](skills/tools/ghostty-control/README_ja.md) | macOSのGhosttyのwindow・tab・terminalをAppleScriptで操作する                 |
 | [wezterm-control](skills/tools/wezterm-control/README_ja.md) | weztermのpane・tab・windowを `wezterm cli` で操作する                        |
 
 ### Skill's Dependencies
@@ -139,6 +140,7 @@ flowchart LR
 | `exhtml`                    | `python3`                            | -                         |
 | `exmd`                      | `python3`                            | -                         |
 | `duckdb`                    | `duckdb` CLI (1.5+)                  | -                         |
+| `ghostty-control`           | macOS, Ghostty (1.4+)                | -                         |
 | `wezterm-control`           | `wezterm` CLI                        | -                         |
 
 ### Agents

@@ -1,0 +1,4 @@
+interface:
+  display_name: "ghostty-control"
+  short_description: "AppleScriptで指定したGhosttyのterminal・tab・windowを操作して結果を確認する"
+  default_prompt: "$ghostty-control を使って、Ghosttyの構成とIDを確認し、指定したterminal・tab・windowを操作してください。"
