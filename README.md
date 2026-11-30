@@ -95,6 +95,7 @@ The `japanese-writing` skill merges the rules of `japanese-tech-writing` and `st
 | skill                                           | Description                                                                                           |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | [duckdb](skills/tools/duckdb)                   | Check the schema of record-based data files with the DuckDB CLI before aggregating or converting them |
+| [ghostty-control](skills/tools/ghostty-control) | Control Ghostty windows, tabs, and terminals on macOS via AppleScript                                 |
 | [wezterm-control](skills/tools/wezterm-control) | Control wezterm panes, tabs, and windows via `wezterm cli`                                            |
 
 ### Skill's Dependencies
@@ -139,6 +140,7 @@ External tools each skill depends on are listed below. Without an optional tool,
 | `exhtml`                    | `python3`                            | -                         |
 | `exmd`                      | `python3`                            | -                         |
 | `duckdb`                    | `duckdb` CLI (1.5+)                  | -                         |
+| `ghostty-control`           | macOS, Ghostty (1.4+)                | -                         |
 | `wezterm-control`           | `wezterm` CLI                        | -                         |
 
 ### Agents
