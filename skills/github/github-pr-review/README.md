@@ -21,7 +21,7 @@ To grade your own changes without posting anything, use `self-review` instead.
 | Argument    | Effect                                                                         |
 | ----------- | ------------------------------------------------------------------------------ |
 | `PR number` | PR to review. Defaults to the current branch's PR, or asks when there is none. |
-| `--auto`    | Skip the confirmation before posting and post right away.                      |
+| `--auto`    | Skip asking the user for confirmation before posting.                          |
 
 ## Behavior
 
@@ -35,6 +35,7 @@ To grade your own changes without posting anything, use `self-review` instead.
 - Failed CI results are used as evidence for the Finders and noted in the report summary.
 - Earlier findings on the same PR and their replies, including resolved threads, are fetched by `scripts/fetch_prior_findings.sh` and passed to subagents. A candidate with the same root cause as a finding that was settled as deferred or declined is dropped before verification unless it shows that the premise of that decision has changed, so settled findings are not raised again.
 - The report language (`ja` or `en`) is decided by `scripts/render_review.py` from the PR title and body. The same script renders the full report for the chat, the inline comments, and the review body posted to GitHub from a findings JSON (format in `references/findings.md`). The review body is a table of findings, and each row links to the inline comment that carries the details. The table's "Reproduced" column shows whether each finding was reproduced. The Verdict is `REQUEST_CHANGES` with one or more required changes and `APPROVE` with none. Unproven findings appear in the report and inline comments but do not change the Verdict. Each required change carries its reproduction and output.
+- If `jafix` is available, the skill checks the Japanese review body and each inline comment before posting.
 - Before posting, the skill shows the Verdict, the full report, and the number of reviews to dismiss and threads to resolve. The user then chooses to post, revise and show again, or cancel. `--auto` skips this confirmation.
 - Posting goes through `scripts/post_review.sh`. It creates the inline comments in a pending review first, then publishes the review with a body whose table links to them. If it fails before publishing, it deletes the pending review. A finding whose `(path, line, side)` is not in the diff cannot get an inline comment, so the review body carries its details.
 - Self review is posted as a `COMMENT` event, since GitHub does not allow approving or requesting changes on your own PR. The Verdict text in the body is unchanged.

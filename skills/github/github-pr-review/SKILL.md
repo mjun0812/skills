@@ -3,7 +3,7 @@ name: github-pr-review
 description: >-
   GitHubのPull Requestを敵対的にコードレビューし、検証を通過した指摘だけをレビューレポートとinline commentで投稿するSkill。self reviewにも対応する。
   ユーザーが「このPRをレビューして」のように依頼したら使うこと。
-allowed-tools: Task, Read, Write, AskUserQuestion, Bash(git:*), Bash(gh:*), Bash(jq:*), Bash(mkdir:*), Bash(mktemp:*), Bash(rm:*), Bash(bash:*), Bash(python:*)
+allowed-tools: Task, Read, Write, AskUserQuestion, Bash(git:*), Bash(gh:*), Bash(jq:*), Bash(jafix:*), Bash(mkdir:*), Bash(mktemp:*), Bash(rm:*), Bash(bash:*), Bash(python:*)
 ---
 
 # Pull Request Review
@@ -16,7 +16,7 @@ Claim SubAgentは、PR本文が述べる検証の結果、範囲、影響範囲�
 ## Arguments
 
 - `PR number`: レビューするPR番号 (optional, defaults to PR for current branch)
-- `--auto`: Phase 2.4の投稿前の確認を省き、生成したレビューをそのまま投稿する
+- `--auto`: Phase 2.4のユーザーによる投稿前確認を省く
 
 ## Task
 
@@ -177,6 +177,11 @@ FinderとClaimには、テストや再現コードの実行を許可する。実
    ```
 
    `<review-temp-dir>/report.md`と`<review-temp-dir>/comments.json`が生成され、標準出力にVerdictとして`APPROVE`または`REQUEST_CHANGES`が出力される。`report.md`は全指摘の詳細を載せたチャット用のレポートで、GitHubへは投稿しない。GitHubへ投稿するreview本文は指摘の一覧表だけで、Phase 3.2で`post_review.sh`が生成する。指摘の詳細はinline commentに載る。要修正事項が1件以上なら `REQUEST_CHANGES`、0件なら `APPROVE` になる。未証明の指摘は、レポートとinline commentに載るが、Verdictを変えない。self reviewを含め、レポート内では `COMMENT` を使用しない。GitHub APIへ渡すeventはPhase 3.1で決める
+
+6. 日本語で出力し、`jafix` を使える場合は、`--auto` でも投稿文面を確認する。
+   - 空配列 `[]` を書いた一時JSONファイルを手順5のコマンドに `--posted` で渡し、リンク追加前の `body.md` を生成する。
+   - `comments.json` の各 `.body` を別々のMarkdownファイルに取り出す。`body.md` と各コメントのファイルに `jafix check` をかける。
+   - 妥当な指摘は `findings.json` の文面を直し、手順5から再実行する。
 
 確定指摘の内部レコードは校正後も保持する。
 

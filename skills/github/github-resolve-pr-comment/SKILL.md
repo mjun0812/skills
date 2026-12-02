@@ -4,7 +4,7 @@ description: >-
   PRのレビューコメントだけを、現在の作業ツリーで確認して対応・返信するSkill。
   ユーザーがこのSkillを名前で指定したときや、github-pr-fixなどの呼び出し元から渡されたとき、現在の作業ツリーでレビューコメントだけに対応するよう指示されたときに使うこと。
   「レビューコメントが来たので対応して」のように、名前も作業場所も指定しない依頼には使わない(github-pr-fixを使う)。
-allowed-tools: Read, Edit, Write, Bash(git:*), Bash(gh:*), Bash(cat:*), Bash(ls:*), Bash(bat:*), Bash(eza:*), Bash(grep:*), Bash(head:*), Bash(tail:*), Bash(jq:*), Bash(bash:*)
+allowed-tools: Read, Edit, Write, Bash(git:*), Bash(gh:*), Bash(cat:*), Bash(ls:*), Bash(bat:*), Bash(eza:*), Bash(grep:*), Bash(head:*), Bash(tail:*), Bash(jq:*), Bash(jafix:*), Bash(bash:*)
 ---
 
 # Resolve PR Review Comments
@@ -169,7 +169,8 @@ review summary bodyとPR-level issue commentへの対応結果は、Phase 7の�
 
 1. リプライ本文をMarkdownファイルに書き出す(Write tool使用)
    - 出力先: `/tmp/pr-reply-<root-comment-id>.md`
-2. `post_review_reply.sh` で投稿する
+2. `jafix` が使える場合は、日本語の返信のうち、ひと言で済むものを除いて、本文ファイルを `jafix check` で確認する。妥当な指摘は文意を保って直す
+3. `post_review_reply.sh` で投稿する
    - `<root-comment-id>` は `fetch_review_threads.sh` の出力の `root_comment_id` を使う
 
 ```bash

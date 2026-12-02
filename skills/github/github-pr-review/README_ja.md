@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-GitHubのPull Requestを敵対的にコードレビューし、検証を通過した指摘だけをレビューレポートとinline commentで投稿する。投稿前に内容を確認し、`--auto`を付けると確認せずに投稿する。PR headのsnapshot worktreeを対象に、重点の異なる2つのFinder SubAgentが指摘候補を探し、Claim SubAgentがPR本文の主張を実コードで確かめる。すべての候補は独立したVerifier SubAgentが実コードを実行して反証を試みる。再現できた指摘を要修正事項として、再現はできないが反証も無い指摘を未証明の指摘として投稿する。self reviewにも対応する。
+GitHubのPull Requestを敵対的にコードレビューし、検証を通過した指摘だけをレビューレポートとinline commentで投稿する。投稿前にレビューをユーザーに提示し、`--auto`を付けた場合はユーザーへの確認を省く。PR headのsnapshot worktreeを対象に、重点の異なる2つのFinder SubAgentが指摘候補を探し、Claim SubAgentがPR本文の主張を実コードで確かめる。すべての候補は独立したVerifier SubAgentが実コードを実行して反証を試みる。再現できた指摘を要修正事項として、再現はできないが反証も無い指摘を未証明の指摘として投稿する。self reviewにも対応する。
 
 自分の変更を投稿せずに自己採点するには`self-review`を使う。
 
@@ -21,7 +21,7 @@ GitHubのPull Requestを敵対的にコードレビューし、検証を通過�
 | 引数        | 効果                                                         |
 | ----------- | ------------------------------------------------------------ |
 | `PR number` | レビューするPR。省略時は現在のbranchのPR。無ければ確認する。 |
-| `--auto`    | 投稿前の確認を省き、そのまま投稿する。                       |
+| `--auto`    | ユーザーへの投稿前確認を省く。                               |
 
 ## 動作
 
@@ -35,6 +35,7 @@ GitHubのPull Requestを敵対的にコードレビューし、検証を通過�
 - 失敗したCIの結果はFinderの証拠として使い、レポートの概要にも記載する。
 - 同じPRに以前投稿した指摘と返信を、resolve済みも含めて`scripts/fetch_prior_findings.sh`で取得し、SubAgentへ渡す。見送りか却下で決着した指摘と同じ根本原因の候補は、判断の前提が変わったことを示せない限り検証の前に破棄し、蒸し返さない。
 - レポートの言語(`ja`または`en`)は、PRのタイトルと本文から`scripts/render_review.py`が決める。同scriptがfindings JSON(形式は`references/findings.md`)から、チャット用の全文レポート、inline comment、GitHubへ投稿するreview本文を生成する。review本文は指摘の一覧表で、各行が詳細を載せたinline commentへリンクする。再現できた指摘かどうかは、表の「再現」の列で示す。Verdictは要修正事項が1件以上なら`REQUEST_CHANGES`、0件なら`APPROVE`になる。未証明の指摘は、レポートとinline commentに載るが、Verdictを変えない。要修正事項には、再現のコマンド列と出力を載せる。
+- `jafix`が使える環境では、投稿前に日本語のレビュー本文と各inline commentを確認する。
 - 投稿前に、Verdict、全文レポート、dismiss・resolveの件数を提示し、投稿・修正して再提示・キャンセルを確認する。`--auto`ではこの確認を省く。
 - 投稿は`scripts/post_review.sh`で行う。inline commentを下書きのreviewとして先に作り、そのURLへリンクする一覧表を本文にして公開する。公開前に失敗した場合は下書きを削除する。diffに含まれない`(path, line, side)`の指摘はinline commentにできないため、詳細をreview本文に載せる。
 - self reviewでは、自分のPRにはapproveやrequest changesを投稿できないため、`COMMENT` eventで投稿する。本文のVerdict表記は変えない。

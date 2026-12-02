@@ -29,7 +29,7 @@ PRのレビューコメントを確認し、対応方針を決めてコードを
 - 同じ話題は1件にまとめ、inline threadを優先する。同じreviewerが明示的に撤回した指摘は除外する。
 - Must Fixは修正する。修正できない場合は技術的な理由を返信する。Should Fixは採否を判断し、理由を添えて返信する。質問には回答し、情報共有は必要に応じて確認済みと返信する。
 - コード変更はPRの言語(タイトルと本文から検出し、曖昧なら英語)のcommit messageでcommit・pushする。コード変更が無ければcommitとpushはスキップする。
-- inline threadへの返信は、threadの先頭commentに対して`scripts/post_review_reply.sh`で投稿する。本文は必ずファイルで渡す。
+- inline threadへの返信は、threadの先頭commentに対して`scripts/post_review_reply.sh`で投稿する。本文は必ずファイルで渡す。`jafix`が使える環境では、日本語の返信を投稿前に確認する。ひと言の返信は対象外とする。
 - review summary bodyとPR-level issue commentには、GitHub上で返信しない。対応結果は対応サマリーに記載する。
 - 対応サマリーは`references/comment_summary_template.md`または`_ja`に従い、最終出力としてチャットに表示する。GitHubへは投稿しない。
 - commentの意図が不明確な場合や大きな設計変更が必要な場合は、実行前にユーザーへ確認する。
