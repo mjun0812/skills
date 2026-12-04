@@ -27,7 +27,7 @@ Issueの起票や磨き上げには[`github-issue-create`](../github-issue-creat
 
 ## 動作
 
-- default branchにいる場合や未commitの変更がある場合は、branch名とcommitの分割案を提示し、承認後にbranch作成とcommitを`git-commit`へ委譲する。
+- default branchにいる場合は、変更内容を表す名前のbranchを作成する。未commitの変更がある場合は、PRの言語を渡してcommitを`git-commit`へ委譲し、commitの分け方は`git-commit`が決める。どちらもユーザーの承認を待たずに進める。
 - base branchは、会話でユーザーが明示したものを使い、無ければdefault branchを使う。無関係なcommitが含まれる場合は、HEADが積み上がっているopen PRのhead branchを選ぶか、ユーザーに確認する。選んだbase、その理由、commit一覧を報告するため、誤った選定に気付ける。
 - 現在のbranchのPRが既にある場合は、URLと状態を表示して中止する。
 - repositoryのPR templateがあれば見出しと順序をそのまま使い、書くことが無い項目には`該当なし`と明記する。無ければ`references/pr_template.md`または`pr_template_ja.md`を使い、任意の見出しは書くことが無ければ省く。
@@ -41,7 +41,7 @@ Issueの起票や磨き上げには[`github-issue-create`](../github-issue-creat
 
 ## 依存
 
-- branch作成とcommitのための[`git-commit`](../../git/git-commit/README_ja.md)
+- commitのための[`git-commit`](../../git/git-commit/README_ja.md)
 - `git`と`gh` CLI
 
 手順の詳細は[SKILL.md](SKILL.md)を参照。
