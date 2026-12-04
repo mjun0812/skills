@@ -16,11 +16,11 @@ the review body, which lists the findings in a table that links to the inline
 comments in <posted.json>. A finding without a posted inline comment keeps its
 details in the body, below the table.
 
-Each run prints the verdict (APPROVE or REQUEST_CHANGES) to stdout. Only
-findings reproduced by running the code decide the verdict; the table marks
-the findings that were only traced through the code. Validation errors,
-including a language that does not match the PR text, are printed to stderr,
-one per line, with exit code 2.
+Each run prints the verdict (APPROVE or REQUEST_CHANGES) to stdout. A finding
+decides the verdict when its impact is high, or when its impact is medium and
+the code reproduced it; every other finding is listed without changing the
+verdict. Validation errors, including a language that does not match the PR
+text, are printed to stderr, one per line, with exit code 2.
 
 The findings JSON is documented in references/findings.md. Every layout
 decision (ordering, numbering, field labels, footers) lives here so the
@@ -36,14 +36,15 @@ from typing import NotRequired, TypedDict, cast
 
 ORIGINS = ("finder", "claim")
 PROOFS = ("reproduced", "traced")
+IMPACTS = ("high", "medium", "low")
 SIDES = ("RIGHT", "LEFT")
 
 # Code and URLs are English in both languages, so they do not count as prose.
 _NON_PROSE = re.compile(r"```.*?```|`[^`\n]*`|https?://\S+", re.DOTALL)
 _JAPANESE = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff]")
 _LATIN = re.compile(r"[A-Za-z]")
-# The heading render_comments writes: a mark, the finding number, a colon.
-_COMMENT_NUMBER = re.compile(r"\S+ (\d+): ")
+# The heading render_comments writes: the finding number and a colon.
+_COMMENT_NUMBER = re.compile(r"(\d+): ")
 
 
 class Condition(TypedDict):
@@ -69,7 +70,7 @@ class Finding(TypedDict):
     path: str
     line: int
     side: NotRequired[str]
-    category: str
+    impact: str
     summary: str
     problem: str
     execution_path: NotRequired[list[str]]
@@ -100,8 +101,12 @@ LABELS = {
         "none": "なし",
         "finding_heading": "指摘{number}.",
         "reproduced": "再現",
-        "not_reproduced": "未再現",
-        "category": "種別",
+        "traced": "未再現",
+        "high": "高",
+        "medium": "中",
+        "low": "低",
+        "impact": "影響",
+        "confidence": "確信度",
         "location": "場所",
         "finding": "指摘",
         "execution_path": "発生経路",
@@ -120,8 +125,12 @@ LABELS = {
         "none": "N/A",
         "finding_heading": "Finding {number}.",
         "reproduced": "Reproduced",
-        "not_reproduced": "Not reproduced",
-        "category": "Category",
+        "traced": "Not reproduced",
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low",
+        "impact": "Impact",
+        "confidence": "Confidence",
         "location": "Location",
         "finding": "Finding",
         "execution_path": "Execution path",
@@ -241,9 +250,11 @@ def validate(data: object, language: str) -> list[str]:
                 f"{where}.reproduction: required for proof reproduced, "
                 "an object with non-empty command and output"
             )
-        for key in ("path", "category", "summary", "problem"):
+        for key in ("path", "summary", "problem"):
             if not (isinstance(f.get(key), str) and f[key].strip()):
                 errors.append(f"{where}.{key}: must be a non-empty string")
+        if f.get("impact") not in IMPACTS:
+            errors.append(f"{where}.impact: must be one of {list(IMPACTS)}")
         if not (isinstance(f.get("line"), int) and f["line"] >= 1):
             errors.append(f"{where}.line: must be an integer >= 1")
         if f.get("side", "RIGHT") not in SIDES:
@@ -325,6 +336,19 @@ def _location(finding: Finding) -> str:
     return f"{loc} (LEFT)" if finding.get("side") == "LEFT" else loc
 
 
+def _assessment(finding: Finding, lb: dict[str, str]) -> str:
+    """Render the impact and confidence line that follows a finding's heading.
+
+    Args:
+        finding: A validated finding.
+        lb: The labels of the output language.
+    """
+    return (
+        f"{lb['impact']}: {lb[finding['impact']]}"
+        f" / {lb['confidence']}: {lb[finding['proof']]}"
+    )
+
+
 def _details(finding: Finding, lb: dict[str, str], fold: bool) -> list[str]:
     """Render the detail fields of a finding, in the order all outputs share.
 
@@ -391,16 +415,10 @@ def render_comments(
     lb = LABELS[data["language"]]
     comments: list[dict[str, str | int]] = []
     for n, f in enumerate(findings, start=1):
-        if f["proof"] == "reproduced":
-            heading = [f"🔴 {n}: **[{f['category']}] {f['summary']}**"]
-        else:
-            heading = [
-                f"🟡 {n}: **[{f['category']}] {f['summary']}**",
-                f"_{lb['not_reproduced']}_",
-            ]
         body = "\n\n".join(
             [
-                *heading,
+                f"{n}: **{f['summary']}**",
+                _assessment(f, lb),
                 *_details(f, lb, fold=True),
                 "---",
                 f"Commented by {data['reviewer']} ({data['model']})",
@@ -445,18 +463,17 @@ def _table(
         lb: The labels of the output language.
     """
     lines = [
-        f"| # | {lb['reproduced']} | {lb['category']} | {lb['location']} | {lb['finding']} |",
-        "| --- | :---: | --- | --- | --- |",
+        f"| # | {lb['location']} | {lb['finding']} | {lb['impact']} | {lb['confidence']} |",
+        "| --- | --- | --- | --- | --- |",
     ]
     for n, f in rows:
         number = f"[{n}]({urls[n]})" if n in urls else str(n)
-        mark = "✓" if f["proof"] == "reproduced" else "–"
         # A pipe or a line break in a cell would end it early.
-        category, summary = (
-            " ".join(f[key].split()).replace("|", "\\|")
-            for key in ("category", "summary")
+        summary = " ".join(f["summary"].split()).replace("|", "\\|")
+        lines.append(
+            f"| {number} | {_location(f)} | {summary}"
+            f" | {lb[f['impact']]} | {lb[f['proof']]} |"
         )
-        lines.append(f"| {number} | {mark} | {category} | {_location(f)} | {summary} |")
     return "\n".join(lines)
 
 
@@ -474,8 +491,8 @@ def render_body(
 
     Args:
         data: The validated findings document.
-        findings: Findings already ordered and numbered by position, with the
-            reproduced ones first.
+        findings: Findings already ordered and numbered by position, the
+            highest impact first.
         verdict: APPROVE or REQUEST_CHANGES.
         urls: Inline comment URLs by finding number. A finding missing here
             has no inline comment, so its details follow the table.
@@ -500,7 +517,12 @@ def render_body(
             continue
         heading = lb["finding_heading"].format(number=n)
         parts.extend(
-            [f"### {heading} {f['summary']}", _location(f), *_details(f, lb, fold)]
+            [
+                f"### {heading} {f['summary']}",
+                _location(f),
+                _assessment(f, lb),
+                *_details(f, lb, fold),
+            ]
         )
     parts.append(
         f"---\n\nReviewed by {data['reviewer']} ({data['model']})"
@@ -552,10 +574,18 @@ def main() -> int:
 
     findings = sorted(
         data["findings"],
-        key=lambda f: (PROOFS.index(f["proof"]), ORIGINS.index(f["origin"])),
+        key=lambda f: (
+            IMPACTS.index(f["impact"]),
+            PROOFS.index(f["proof"]),
+            ORIGINS.index(f["origin"]),
+        ),
     )
-    reproduced = any(f["proof"] == "reproduced" for f in findings)
-    verdict = "REQUEST_CHANGES" if reproduced else "APPROVE"
+    needs_changes = any(
+        f["impact"] == "high"
+        or (f["impact"] == "medium" and f["proof"] == "reproduced")
+        for f in findings
+    )
+    verdict = "REQUEST_CHANGES" if needs_changes else "APPROVE"
     args.out_dir.mkdir(parents=True, exist_ok=True)
     if args.posted is None:
         (args.out_dir / "report.md").write_text(

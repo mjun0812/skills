@@ -11,7 +11,8 @@ allowed-tools: Task, Read, Write, AskUserQuestion, Bash(git:*), Bash(gh:*), Bash
 PRのhead commitをworktreeにチェックアウトし、重点の異なる2つのFinder SubAgentが指摘候補を探す。
 Claim SubAgentは、PR本文が述べる検証の結果、範囲、影響範囲を実コードで確かめ、説明と実際の結果との食い違いを第2の軸として探す。
 指摘候補は、1件ずつVerifier SubAgentが実コードを実行して反証を試みる。
-再現できた指摘を要修正事項として、再現はできないが反証も無い指摘を未証明の指摘として、レビューレポートとinline commentに投稿する。
+Verifierは確定した指摘に、再現できたかどうかと影響(高・中・低)を付ける。
+再現できて影響が中以上の指摘と、再現できなくても影響が高い指摘を要修正事項として、それ以外の確定指摘を参考の指摘として、レビューレポートとinline commentに投稿する。
 
 ## Arguments
 
@@ -78,7 +79,7 @@ bash "<skill-dir>/scripts/fetch_prior_findings.sh" --repo "<owner/repo>" --pr "<
 最初に、変更の意図を自分の言葉で言い直す。PRのタイトルと本文、`commits.txt`、`diff.patch`から、このPRが実現しようとしていることと、変えないと述べていることを2〜3文にまとめ、`<intent>`とする。指摘は、この意図が破られるかどうかで判定される。
 
 `code-reviewer-finder` を2つと、`code-reviewer-claim` を1つ、並列に起動する。
-Finderはmergeを止める問題の指摘候補を、ClaimはPR本文の主張と実際の結果との食い違いの指摘候補を収集する。Claimは、説明とコードのどちらが正しいかは判定せず、どちらかを直して一致させることを完了条件にする。
+Finderは確定前に解消すべき問題の指摘候補を、ClaimはPR本文の主張と実際の結果との食い違いの指摘候補を収集し、どちらも候補ごとに影響の案を付ける。Claimは、説明とコードのどちらが正しいかは判定せず、どちらかを直して一致させることを完了条件にする。
 FinderとClaimには、テストや再現コードの実行を許可する。実行は各SubAgentがsnapshotから書き出した実行用コピーで行わせ、snapshotのファイルは変更させない。
 レビュー方法、実行の規則、出力形式はそれぞれのagent定義に従う。
 次のprompt templateを使用する。
@@ -121,7 +122,7 @@ FinderとClaimには、テストや再現コードの実行を許可する。実
 
 #### Phase 2.2: 候補の選別と検証
 
-各SubAgentの出力から候補を選別し、候補ごとに独立した `code-reviewer-verifier` を並列に起動して反証を試みる。verdictが `confirmed` の候補だけを確定指摘とし、`refuted` / `uncertain` は破棄して、verdictごとの件数を数える。確定指摘は、verifierの `証明` で2つに分ける。`再現` の指摘は要修正事項とし、`追跡` の指摘は未証明の指摘とする。候補が0件ならこのステップをスキップする。
+各SubAgentの出力から候補を選別し、候補ごとに独立した `code-reviewer-verifier` を並列に起動して反証を試みる。verdictが `confirmed` の候補だけを確定指摘とし、`refuted` / `uncertain` は破棄して、verdictごとの件数を数える。verifierは確定指摘に、`証明` として `再現` か `追跡` を、案を踏まえて確定した `影響` として `高`、`中`、`低` のどれかを付ける。`再現` で影響が高か中の指摘と、`追跡` で影響が高の指摘を要修正事項とし、それ以外の確定指摘を参考の指摘とする。候補が0件ならこのステップをスキップする。
 
 - 各SubAgentが出力した指摘をすべて候補とする。verifierの起動前に、同じ `filepath:line` または同じ根本原因の候補を1件にまとめる。重複統合はこの1回だけとする
 - 候補を `prior-findings.json` の以前の指摘と照合する。同じ根本原因の以前の指摘が見送りか却下で決着している候補は、その判断の前提が対象変更で崩れたことを候補自身が `file:line` で示していない限り、verifierの前で破棄する。修正済みとされた指摘と同じ根本原因の候補は、修正が不十分だという主張としてverifierへ渡す。照合した以前の指摘と返信は `<related-thread>` としてverifierの反証材料にする
@@ -154,7 +155,7 @@ FinderとClaimには、テストや再現コードの実行を許可する。実
 
 `<candidate>` には候補1件の全文を、`<candidate-type>` には由来に応じて `Finder` か `Claim` を、`<related-thread>` には同じ根本原因の以前の指摘と返信を指定し、無ければ `なし` とする。その他のplaceholderにはPhase 2.1と同じ値を指定する。
 
-確定指摘は、由来、`path` / `line` / `side`、`カテゴリ`、`要約`、`問題`、`完了条件`、SubAgentが出力したFinderの `証拠` またはClaimの `根拠`、verifierの `証明`、`根拠`、`実行結果` を内部レコードとして保持する。verifierの「完了条件の評価」を反映し、実装方法を指定せず、問題が解消されたと判断できる状態を `完了条件` に残す。
+確定指摘は、由来、`path` / `line` / `side`、`要約`、`問題`、`完了条件`、SubAgentが出力したFinderの `証拠` またはClaimの `根拠`、verifierの `証明`、`影響`、`根拠`、`実行結果` を内部レコードとして保持する。FinderとClaimの影響の案は保持せず、verifierが確定した `影響` だけを保持する。verifierの「完了条件の評価」を反映し、実装方法を指定せず、問題が解消されたと判断できる状態を `完了条件` に残す。
 
 #### Phase 2.3: 確定指摘の校正とレポートの生成
 
@@ -165,7 +166,7 @@ FinderとClaimには、テストや再現コードの実行を許可する。実
    python "<skill-dir>/scripts/render_review.py" --pr-text "<review-temp-dir>/pr.md"
    ```
 
-3. [確定指摘の書き方と findings.json](references/findings.md) に従い、確定指摘を出力言語で校正して `<review-temp-dir>/findings.json` に書き出す。件数、順序、採否、技術的な意味、対象範囲、`path` / `line` / `side` は変えない
+3. [確定指摘の書き方と findings.json](references/findings.md) に従い、確定指摘を出力言語で校正して `<review-temp-dir>/findings.json` に書き出す。件数、順序、採否、技術的な意味、対象範囲、`path` / `line` / `side` は変えない。`impact` には、verifierの `影響` を `高` は `high`、`中` は `medium`、`低` は `low` として書く
 4. public repositoryへ投稿するとき、private (internalを含む) repositoryの情報を書かない。参照先の公開状態は書く前に確認し、確認できなければprivateとして扱う。伏せるときはrepository名、Issue/PR番号、URL、branch名、参照先固有のファイルパスや固有名詞を書かず、参照先で確認した事実だけを残す
 5. 全文のレポートとinline commentsを生成する。並び順、連番、項目名、Verdict、フッターはscriptが決める。検証エラーが出た場合は`findings.json`を直して再実行する
 
@@ -176,7 +177,7 @@ FinderとClaimには、テストや再現コードの実行を許可する。実
      --out-dir "<review-temp-dir>"
    ```
 
-   `<review-temp-dir>/report.md`と`<review-temp-dir>/comments.json`が生成され、標準出力にVerdictとして`APPROVE`または`REQUEST_CHANGES`が出力される。`report.md`は全指摘の詳細を載せたチャット用のレポートで、GitHubへは投稿しない。GitHubへ投稿するreview本文は指摘の一覧表だけで、Phase 3.2で`post_review.sh`が生成する。指摘の詳細はinline commentに載る。要修正事項が1件以上なら `REQUEST_CHANGES`、0件なら `APPROVE` になる。未証明の指摘は、レポートとinline commentに載るが、Verdictを変えない。self reviewを含め、レポート内では `COMMENT` を使用しない。GitHub APIへ渡すeventはPhase 3.1で決める
+   `<review-temp-dir>/report.md`と`<review-temp-dir>/comments.json`が生成され、標準出力にVerdictとして`APPROVE`または`REQUEST_CHANGES`が出力される。`report.md`は全指摘の詳細を載せたチャット用のレポートで、GitHubへは投稿しない。GitHubへ投稿するreview本文は指摘の一覧表だけで、Phase 3.2で`post_review.sh`が生成する。指摘の詳細はinline commentに載る。要修正事項が1件以上なら `REQUEST_CHANGES`、0件なら `APPROVE` になる。参考の指摘は、レポートとinline commentに載るが、Verdictを変えない。self reviewを含め、レポート内では `COMMENT` を使用しない。GitHub APIへ渡すeventはPhase 3.1で決める
 
 6. 日本語で出力し、`jafix` を使える場合は、`--auto` でも投稿文面を確認する。
    - 空配列 `[]` を書いた一時JSONファイルを手順5のコマンドに `--posted` で渡し、リンク追加前の `body.md` を生成する。
@@ -202,7 +203,7 @@ FinderとClaimには、テストや再現コードの実行を許可する。実
 `--auto` が指定されているか、Phase 2.4で投稿が承認された場合のみ実行する。
 最初にPRの現在のhead commit SHAを再取得し、Phase 1で保持した`<latest-commit-sha>`と比較する。一致しない場合は次のとおりにしてPhase 4に進む。
 
-- 要修正事項か未証明の指摘が1件以上: Phase 3.2の手順で `<latest-commit-sha>` に対して `--event COMMENT` で投稿する。古いcommitに対するVerdictで現在のPRを承認・差し戻ししないためにCOMMENTを使い、確定した指摘はPR上に残す。Phase 3.3は実行しない
+- 確定指摘が1件以上: Phase 3.2の手順で `<latest-commit-sha>` に対して `--event COMMENT` で投稿する。古いcommitに対するVerdictで現在のPRを承認・差し戻ししないためにCOMMENTを使い、確定した指摘はPR上に残す。Phase 3.3は実行しない
 - 確定指摘が0件: 投稿、dismiss、resolveをすべてスキップする
 
 #### Phase 3.1: event種別の決定
@@ -266,6 +267,6 @@ bash "<skill-dir>/scripts/resolve_review_threads.sh" \
 
 開始時の`<latest-commit-sha>`に対するレビューとして、以下をまとめてユーザーに提示して終了する。
 
-- Verdict、言い直した変更の意図、要修正事項と未証明の指摘の件数とその由来の内訳、PR本文の主張のうち実行して一致した件数と実行できなかった件数、verifierが `refuted` と `uncertain` で破棄した候補のそれぞれの件数、以前の判断と同じ根本原因として破棄した候補の件数、`report.md`の全文
+- Verdict、言い直した変更の意図、要修正事項と参考の指摘のそれぞれの件数と由来の内訳、PR本文の主張のうち実行して一致した件数と実行できなかった件数、verifierが `refuted` と `uncertain` で破棄した候補のそれぞれの件数、以前の判断と同じ根本原因として破棄した候補の件数、`report.md`の全文
 - レビューURL(`post_review.sh` の標準出力)。head commitの更新によりCOMMENTで投稿した場合はその旨を書く。Phase 2.4でのキャンセル、SubAgentの起動失敗、指摘0件でのhead commit更新、投稿失敗のいずれかで未投稿の場合は、その理由を明記する
 - dismissした既存レビューとresolveした以前のthreadの件数(Phase 3.3を実行した場合のみ)

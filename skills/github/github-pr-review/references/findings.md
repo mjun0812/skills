@@ -16,20 +16,20 @@
 
 ## 指摘の項目
 
-| 項目                    | 型                          | 内容                                                                                                                                                                                            |
-| ----------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `origin`                | `finder`/`claim`            | 由来                                                                                                                                                                                            |
-| `proof`                 | `reproduced`/`traced`       | verifierの `証明`。`再現` は `reproduced`、`追跡` は `traced`。scriptは `reproduced` を要修正事項、`traced` を未証明の指摘として、この順に並べて1から連番を付ける。`claim` は `reproduced` だけ |
-| `reproduction`          | {command, output}           | `reproduced` で必須。verifierの `実行結果` から、実行用コピーのrootでそのまま動くコマンド列と、問題を示す出力を書く                                                                             |
-| `path`, `line`, `side`  | string, int, `RIGHT`/`LEFT` | 指摘の場所。`side` は省略時 `RIGHT`。削除行など変更前ファイル側だけ `LEFT`                                                                                                                      |
-| `category`              | string                      | 問題の主な実害を表す1〜3語。処理状態、広すぎる観点、原因や仕組み、重要度、確度は使わない                                                                                                        |
-| `summary`               | string                      | 実害だけを1文で書く。原因は `problem` に書く                                                                                                                                                    |
-| `problem`               | string                      | 由来ごとの書き方は次節                                                                                                                                                                          |
-| `execution_path`        | string[]                    | `finder` で必須。Finderの `証拠` から作る。起点を `path:line`、終点を実害が現れる場所とする最大3ホップで、1要素1ホップを `file:line (説明)` の形で書く                                          |
-| `basis`                 | string[]                    | `claim` で必須。PR本文の該当記述の引用                                                                                                                                                          |
-| `other_locations`       | string[]                    | 任意。同じ問題を持つ他の `file:line`                                                                                                                                                            |
-| `notes`                 | string[]                    | 任意。変更前や踏襲元との比較など、核心ではないが判断に役立つ事実                                                                                                                                |
-| `completion_conditions` | (string \| {text, note})[]  | 1件以上。実装方法ではなく、解消を判断できる状態を1条件1文で書く。補足が必要な条件だけ `{"text": ..., "note": ...}` にする。`note`は条件の次の行に出る                                           |
+| 項目                    | 型                          | 内容                                                                                                                                                                                                                                                                          |
+| ----------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `origin`                | `finder`/`claim`            | 由来                                                                                                                                                                                                                                                                          |
+| `proof`                 | `reproduced`/`traced`       | verifierの `証明`。`再現` は `reproduced`、`追跡` は `traced`。表では確信度になり、`reproduced` は `再現`、`traced` は `未再現` と示す。`claim` は `reproduced` だけ                                                                                                          |
+| `reproduction`          | {command, output}           | `reproduced` で必須。verifierの `実行結果` から、実行用コピーのrootでそのまま動くコマンド列と、問題を示す出力を書く                                                                                                                                                           |
+| `path`, `line`, `side`  | string, int, `RIGHT`/`LEFT` | 指摘の場所。`side` は省略時 `RIGHT`。削除行など変更前ファイル側だけ `LEFT`                                                                                                                                                                                                    |
+| `impact`                | `high`/`medium`/`low`       | verifierが確定した `影響`。`高` は `high`、`中` は `medium`、`低` は `low`。scriptは、`high` か、`reproduced` の `medium` が1件でもあれば `REQUEST_CHANGES` にする。指摘は影響の高い順、同じ影響なら `reproduced` が先、さらに同じなら `finder` が先に並べ、1から連番を付ける |
+| `summary`               | string                      | 実害だけを1文で書く。原因は `problem` に書く                                                                                                                                                                                                                                  |
+| `problem`               | string                      | 由来ごとの書き方は次節                                                                                                                                                                                                                                                        |
+| `execution_path`        | string[]                    | `finder` で必須。Finderの `証拠` から作る。起点を `path:line`、終点を実害が現れる場所とする最大3ホップで、1要素1ホップを `file:line (説明)` の形で書く                                                                                                                        |
+| `basis`                 | string[]                    | `claim` で必須。PR本文の該当記述の引用                                                                                                                                                                                                                                        |
+| `other_locations`       | string[]                    | 任意。同じ問題を持つ他の `file:line`                                                                                                                                                                                                                                          |
+| `notes`                 | string[]                    | 任意。変更前や踏襲元との比較など、核心ではないが判断に役立つ事実                                                                                                                                                                                                              |
+| `completion_conditions` | (string \| {text, note})[]  | 1件以上。実装方法ではなく、解消を判断できる状態を1条件1文で書く。補足が必要な条件だけ `{"text": ..., "note": ...}` にする。`note`は条件の次の行に出る                                                                                                                         |
 
 ## 内容の規則
 
@@ -60,7 +60,7 @@
       },
       "path": "src/auth/session.ts",
       "line": 142,
-      "category": "セッション残留",
+      "impact": "high",
       "summary": "logout 後も古い session が有効なまま残る",
       "problem": "logout と refresh が同時に走ると、refresh が logout 後に完了して古い session を書き戻す。書き戻された session はそのまま有効なので、利用者は logout したつもりで認証済みのままになる。",
       "execution_path": [
@@ -85,7 +85,7 @@
       },
       "path": "src/auth/session.ts",
       "line": 60,
-      "category": "検証結果の不一致",
+      "impact": "medium",
       "summary": "logout 後も他端末の session が残り、PR本文の検証結果と合わない",
       "problem": "PR本文は、logout で同じ利用者の全端末の session が失効することを確かめたと述べている。同じテストを実行すると、他端末の session が1件残る。",
       "basis": [
