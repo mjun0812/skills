@@ -27,7 +27,7 @@ To file or polish an issue instead, use [`github-issue-create`](../github-issue-
 
 ## Behavior
 
-- On the default branch or with uncommitted changes, it proposes a branch name and commit split, and after approval hands branch creation and commit to `git-commit`.
+- On the default branch, it creates a branch named after the changes. With uncommitted changes, it hands the commit to `git-commit` along with the PR language, and `git-commit` decides how to split the commits. Neither step waits for the user's approval.
 - The base branch is the one the user named in conversation, otherwise the default branch. If unrelated commits would be included, it picks the open PR head branch that HEAD is stacked on, or asks. The chosen base, the reason, and the commit list are reported so a wrong guess is visible.
 - Stops and shows the URL and state when a PR already exists for the current branch.
 - Uses the repository's PR template when present (headings and order kept as is), marking sections with nothing to say as `N/A`. Otherwise uses `references/pr_template.md` or `pr_template_ja.md`, omitting optional sections with nothing to say.
@@ -41,7 +41,7 @@ To file or polish an issue instead, use [`github-issue-create`](../github-issue-
 
 ## Dependencies
 
-- [`git-commit`](../../git/git-commit/README.md) for branch creation and commits
+- [`git-commit`](../../git/git-commit/README.md) for commits
 - `git` and `gh` CLI
 
 The full procedure lives in [SKILL.md](SKILL.md).
