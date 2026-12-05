@@ -4,15 +4,16 @@
 
 ## 文書の項目
 
-| 項目       | 型        | 内容                                                                                  |
-| ---------- | --------- | ------------------------------------------------------------------------------------- |
-| `language` | `ja`/`en` | 出力言語。`render_review.py --pr-text` がPRのタイトルと本文から決めた値をそのまま書く |
-| `reviewer` | string    | 実行中のレビュワー名。Claude Codeでは `Claude`                                        |
-| `model`    | string    | 実行中のmodelの名前。system promptにある表記をそのまま書く。フッターに入る            |
-| `commit`   | string    | レビュー対象の `<latest-commit-sha>`。フッターには先頭7文字が入る                     |
-| `summary`  | string    | PRの変更内容だけを1〜2文で書く。レビュー結果や指摘件数は書かない                      |
-| `notes`    | string[]  | 任意。CIが失敗している場合に1行追加する                                               |
-| `findings` | finding[] | 確定指摘。0件なら空配列                                                               |
+| 項目            | 型        | 内容                                                                                  |
+| --------------- | --------- | ------------------------------------------------------------------------------------- |
+| `language`      | `ja`/`en` | 出力言語。`render_review.py --pr-text` がPRのタイトルと本文から決めた値をそのまま書く |
+| `reviewer`      | string    | 実行中のレビュワー名。Claude Codeでは `Claude`                                        |
+| `model`         | string    | 実行中のmodelの名前。system promptにある表記をそのまま書く。フッターに入る            |
+| `commit`        | string    | レビュー対象の `<latest-commit-sha>`。フッターには先頭7文字が入る                     |
+| `summary`       | string    | PRの変更内容だけを1〜2文で書く。レビュー結果や指摘件数は書かない                      |
+| `notes`         | string[]  | 任意。CIが失敗している場合に1行追加する                                               |
+| `change_impact` | object    | 任意。変更全体の影響。どちらのFinderも段階を出さなかった場合は書かない                |
+| `findings`      | finding[] | 確定指摘。0件なら空配列                                                               |
 
 ## 指摘の項目
 
@@ -36,6 +37,9 @@
 - 人間が一読で問題を理解できる平易で自然な表現にし、必要な技術概念だけを一般的な言葉で説明する。推測、修正案、実装方法を追加せず、検証過程は出力しない
 - `finder` の `problem` は、発生条件、原因、具体的な実害をこの順で3文以内の1段落に書く。必要な前提とコード上の名称を残し、検証過程、証拠の列挙、重複を除く
 - `claim` の `problem` は、PR本文が述べていることと、実行して観察した結果との食い違いをこの順で書く
+- `change_impact` の `level` は、2つのFinderが出した段階のうち高いほうを、`高` は `high`、`中` は `medium`、`低` は `low` として書く。片方のFinderだけが段階を出した場合は、その段階を書く
+- `change_impact` の `description` は、両方のFinderの段落をもとに、変更がrepositoryのどこまで及ぶかを3文以内の1段落に書く。片方だけが段落を出した場合は、その段落を使う。Finderの出力に無い段階や段落は作らない
+- `change_impact` は指摘の `impact` とは別のもので、Verdictを変えない
 - `reproduction` の `output` は、問題を示す行だけに絞る。長いログをそのまま貼らない
 - `other_locations` と `notes` に分けた内容は `problem` に残さない
 - Finderとverifierの生の `証拠` と検証ログは書かない。到達経路は `execution_path` として校正した形で書く
@@ -50,6 +54,10 @@
   "commit": "0123456789abcdef0123456789abcdef01234567",
   "summary": "session refresh を logout と独立した非同期処理に分離する。",
   "notes": ["CI: `test (unit)` が失敗している"],
+  "change_impact": {
+    "level": "high",
+    "description": "session の更新が logout と独立した非同期処理になり、認証の扱いが変わる。diff の外の `src/api/me.ts` は、残った session があれば認証を通す。"
+  },
   "findings": [
     {
       "origin": "finder",
