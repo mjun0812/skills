@@ -36,7 +36,6 @@ To review, leave the skill unedited, run the same scenario without and with the 
 - Subagents, used to run the baseline and compliance scenarios and the trigger test.
 - Optional: `codex` and `claude`, used for the trigger test with the other client. That part is skipped when they are missing.
 - Optional: `git`, used by `scripts/description-changed.sh` to decide whether the description changed.
-- Optional: `scripts/render-graphs.js` renders the `dot` diagrams in a `SKILL.md` to SVG and requires Node.js and Graphviz (`dot`).
 
 Adapted from the `writing-skills` skill in obra/superpowers v6.4.2 (MIT License, see [LICENSE](LICENSE)).
 

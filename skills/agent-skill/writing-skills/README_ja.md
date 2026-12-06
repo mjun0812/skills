@@ -36,7 +36,6 @@ agent skillをテストファーストで作成・編集し、既存のskillを�
 - subagent: baselineと遵守確認のシナリオ実行、およびtrigger testに使う。
 - 任意: `codex`、`claude`は、別のclientでのtrigger testに使う。無ければその部分をskipする。
 - 任意: `git`は、`scripts/description-changed.sh`がdescriptionを変えたかどうかを判定するのに使う。
-- 任意: `scripts/render-graphs.js`は`SKILL.md`内の`dot`図をSVGに描画する。Node.jsとGraphviz(`dot`)が必要。
 
 obra/superpowers v6.4.2の`writing-skills` skillをもとに改変した(MIT License、[LICENSE](LICENSE)を参照)。
 

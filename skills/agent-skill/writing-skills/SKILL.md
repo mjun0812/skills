@@ -359,13 +359,6 @@ digraph when_flowchart {
 
 graphvizのスタイル規則は `references/graphviz-conventions.dot` を参照すること。
 
-**人間のパートナーに見せるために可視化する:** `scripts/render-graphs.js` を使うと、skillのflowchartをSVGに描画できる。
-
-```bash
-node scripts/render-graphs.js ../some-skill           # Each diagram separately
-node scripts/render-graphs.js ../some-skill --combine # All diagrams in one SVG
-```
-
 ## コード例
 
 **優れた例1つは、平凡な例を多数載せるより価値がある**
