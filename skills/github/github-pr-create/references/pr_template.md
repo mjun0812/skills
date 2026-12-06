@@ -12,7 +12,7 @@
 
 ## Design Decisions
 
-<!-- Optional. Include when another approach could have been chosen somewhere. Collect here the reasons for the chosen approach and the rejected alternatives found in commit messages, related Issues, and the conversation. For each decision, write the chosen approach, the reason, and the rejected alternative. Include in the reason any limitation the decision accepts. Use two sentences at most for a single decision, and a "Decision | Reason" table for two or more. -->
+<!-- Optional. Include when the final diff of the PR passes over a simpler approach or an existing convention somewhere, or accepts a limitation or trade-off. For each such place, write the chosen approach, the rejected alternative, and the reason, including any limitation the decision accepts. Take the reason from commit messages, related Issues, and the conversation. Use two sentences at most for a single decision, and a "Decision | Reason" table for two or more. For a decision that has an ADR in the diff, give the ADR's path on one line instead of repeating its content. -->
 
 ## Blast Radius
 
