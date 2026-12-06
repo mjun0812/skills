@@ -21,6 +21,7 @@ Use it when you ask "read this post", "search X for ...", or "fetch my bookmarks
 - Narrows the search period with `--start-time` and `--end-time`. `--since-id` fetches only posts newer than the previous search, and `--next-token` fetches the next page.
 - Fetches your own bookmarks and likes with `scripts/xapi_read.sh bookmarks` and `likes`.
 - Requests only post objects from the X API, because requesting author details along with them may be billed as additional reads. Posts whose author name or images are needed are read with `read_post.sh`.
+- Searches a language again with different terms when it returned no posts, because an empty search costs nothing.
 - Before fetching a next page, searching with a larger count or different terms, or doing a read this skill does not cover, it tells the user the number of posts and the cost and gets their agreement.
 
 ## Cost
