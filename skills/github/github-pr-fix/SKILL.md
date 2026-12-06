@@ -1,12 +1,13 @@
 ---
 name: github-pr-fix
 description: PRの全問題(コンフリクト、CI失敗、レビューコメント)を自動検出してgit worktree内で修正するSkill。ユーザーが「PRの問題を全部直して」「PRをまとめて修正して」「レビューコメントが来たので対応して」「レビューが返ってきたので修正して」のように依頼したら使うこと。コンフリクト解消だけ、CI修正だけの依頼には使わない。
-allowed-tools: Skill, Bash(git:*), Bash(gh:*), Bash(cat:*), Bash(ls:*), Bash(bat:*), Bash(eza:*), Bash(grep:*), Bash(head:*), Bash(tail:*), Bash(jq:*), Bash(bash:*)
+allowed-tools: Skill, Write, Bash(git:*), Bash(gh:*), Bash(cat:*), Bash(ls:*), Bash(bat:*), Bash(eza:*), Bash(grep:*), Bash(head:*), Bash(tail:*), Bash(jq:*), Bash(bash:*)
 ---
 
 # GitHub PR Fix
 
 指定されたPRをmerge可能な状態へ戻すために、コンフリクト・CI失敗・未対応レビューコメントを検出し、該当するものだけを解消してPR head branchへ反映するSkill。
+修正でPR本文の記述が古くなった場合は、本文も更新する。
 修正作業はPRごとの専用Git worktree内で行い、修正内容はPRの言語に合わせて生成し、ユーザーへの報告も同じ言語で行う。
 **3つのサブSkillを正しい順序でオーケストレーションし、検出された問題に対応するSkillだけを呼び出す**。
 
@@ -102,14 +103,29 @@ Phase 3で未対応レビューコメントが検出された場合のみ、次�
 2. commit済みだが未pushの変更が残っている場合は、`<worktree-path>` 内から `git push <push-remote> HEAD:<head-ref-name>` でPR head branchへpushする
 3. 未commit変更が残っている場合は、対象サブSkillの失敗として扱い、内容を検出された言語で報告する
 
-### Phase 6: 最終サマリー
+### Phase 6: PR本文の更新
+
+PR本文は修正後のPRを説明するものなので、Phase 4の修正で内容が変わった箇所を本文へ反映する。`git rev-parse HEAD` が `refs/pr-fix/<number>/head` と同じ場合 (今回の実行で何もpushしていない) は、このPhaseを飛ばす。
+
+1. `gh pr view <number> --json body --jq '.body'` で現在の本文を、`gh pr diff <number>` でpush後のPR全体の差分を取得する
+2. 差分とPhase 4の各サブSkillの報告を根拠に、本文から次の2つを探し、書き換える箇所を特定する。どちらも無ければ本文を変更せず、手順3〜5を飛ばす (コンフリクト解消やlint修正だけの実行は、通常こちらに当たる)
+   - 今回の修正で事実と合わなくなった記述 (変えた既定値、取り下げた変更、扱わないと書いた範囲の実装など)
+   - 今回の修正で加わったが、本文に書かれていない挙動の変更と検証結果
+3. 特定した箇所だけを書き換えた本文の全文を、Write toolで `/tmp/pr-body-<number>.md` に書き出す
+   - 見出し、順序、言語、文体は既存の本文に合わせ、特定した箇所以外の記述は元のまま残す
+   - 書き換えた箇所は、push後の差分から初めて本文を書いた場合と同じ記述にする。修正の経緯はcommitとreview threadに残るため、本文には載せない
+   - 差分と報告から確認できる事実だけを書く
+4. PRの作成者 (`gh pr view <number> --json author --jq '.author.login'`) が認証ユーザー (`gh api user --jq '.login'`) と同じ場合だけ、`gh pr edit <number> --body-file /tmp/pr-body-<number>.md` で本文を更新する。異なる場合は本文を更新せず、書き換える箇所の変更前と変更後をPhase 7のサマリーに載せる
+5. 更新した場合は `gh pr view <number> --json body --jq '.body'` を再取得し、書き出した本文と一致することを確認する
+
+### Phase 7: 最終サマリー
 
 Phase 1で決定したテンプレートを使い、最終出力として表示する。
 
-- 「対応内容」には、Phase 3で検出した問題の行だけを載せる
+- 「対応内容」には、Phase 3で検出した問題の行と、Phase 6の結果の行だけを載せる
 - その下に、Phase 4で呼び出した各サブSkillが返した報告の全文を、呼び出した順に載せる
 
-### Phase 7: クリーンアップ
+### Phase 8: クリーンアップ
 
 対象は今回の実行で作成したworktreeとbranchだけにする。途中のエラー、ユーザーの中止、未commit変更、未pushのcommitがある場合は削除せず、残したパス、branch名、理由を報告する。
 
