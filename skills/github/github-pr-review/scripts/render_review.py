@@ -39,6 +39,9 @@ from typing import NotRequired, TypedDict, cast
 ORIGINS = ("finder", "claim")
 PROOFS = ("reproduced", "traced")
 IMPACTS = ("high", "medium", "low")
+# The confidence shown for a finding: reproduced by a command, or only traced
+# through the code.
+CONFIDENCE = {"reproduced": "high", "traced": "medium"}
 SIDES = ("RIGHT", "LEFT")
 
 # Code and URLs are English in both languages, so they do not count as prose.
@@ -111,8 +114,6 @@ LABELS = {
         "findings": "指摘事項",
         "none": "なし",
         "finding_heading": "指摘{number}.",
-        "reproduced": "再現",
-        "traced": "未再現",
         "high": "高",
         "medium": "中",
         "low": "低",
@@ -136,8 +137,6 @@ LABELS = {
         "findings": "Findings",
         "none": "N/A",
         "finding_heading": "Finding {number}.",
-        "reproduced": "Reproduced",
-        "traced": "Not reproduced",
         "high": "High",
         "medium": "Medium",
         "low": "Low",
@@ -367,7 +366,7 @@ def _assessment(finding: Finding, lb: dict[str, str]) -> str:
     """
     return (
         f"{lb['impact']}: {lb[finding['impact']]}"
-        f" / {lb['confidence']}: {lb[finding['proof']]}"
+        f" / {lb['confidence']}: {lb[CONFIDENCE[finding['proof']]]}"
     )
 
 
@@ -494,7 +493,7 @@ def _table(
         summary = " ".join(f["summary"].split()).replace("|", "\\|")
         lines.append(
             f"| {number} | {_location(f)} | {summary}"
-            f" | {lb[f['impact']]} | {lb[f['proof']]} |"
+            f" | {lb[f['impact']]} | {lb[CONFIDENCE[f['proof']]]} |"
         )
     return "\n".join(lines)
 
