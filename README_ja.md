@@ -12,7 +12,6 @@ My [Agent Skills](https://agentskills.io).
 | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | [git-commit](skills/git/git-commit/README_ja.md)                                  | 現在の変更を確認してConventional Commits形式でコミットする                                 |
 | [git-fix-conflict](skills/git/git-fix-conflict/README_ja.md)                      | merge・rebase・cherry-pickなどで発生したコンフリクトを検出して解消する                     |
-| [git-squash](skills/git/git-squash/README_ja.md)                                  | 現在のbranchのcommitをsquash・整理し、必要に応じてforce-with-leaseでpushする               |
 | [github-fix-ci](skills/github/github-fix-ci/README_ja.md)                         | CIの失敗を分析して自動修正する                                                             |
 | [github-issue-create](skills/github/github-issue-create/README_ja.md)             | 素材の主張を裏取りし、関連Issueを検索してからGitHub Issueを1件作成する                     |
 | [github-issue-polish](skills/github/github-issue-polish/README_ja.md)             | GitHub issueを「issueだけで実装できる」状態まで磨き上げる                                  |
@@ -118,7 +117,6 @@ flowchart LR
 | --------------------------- | ------------------------------------ | ------------------------- |
 | `git-commit`                | `git`                                | -                         |
 | `git-fix-conflict`          | `git`, `gh`                          | -                         |
-| `git-squash`                | `git`, `gh`                          | -                         |
 | `github-fix-ci`             | `git`, `gh`                          | -                         |
 | `github-issue-create`       | `gh`                                 | -                         |
 | `github-issue-polish`       | `git`, `gh`                          | -                         |
