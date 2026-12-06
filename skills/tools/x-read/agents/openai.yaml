@@ -1,0 +1,4 @@
+interface:
+  display_name: "x-read"
+  short_description: "Xの投稿をURLから無料で読み、検索とブックマークの取得だけX APIを使う"
+  default_prompt: "$x-read を使って、指定したXの投稿を読むか、Xの投稿を検索して結果を示してください。"
