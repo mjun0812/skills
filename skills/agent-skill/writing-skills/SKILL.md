@@ -712,6 +712,7 @@ helper1、helper2、step3、pattern4
 - [ ] 必須の `name` と `description` を持つYAML frontmatter (最大1024文字。[仕様](https://agentskills.io/specification)を参照)
 - [ ] descriptionの1文目で何をするskillかを示し、具体的な発動条件や依頼フレーズを含む
 - [ ] descriptionで「私が」「あなたは」を主語にせず、語りかけない
+- [ ] descriptionを書いた、または変えた場合は、[references/trigger-test.md](references/trigger-test.md) の手順でtrigger testを行う。git管理下のskillでは、変えたかどうかを `bash scripts/description-changed.sh <skillのパス>` の出力で判定し、`UNCHANGED` ならこの項目はN/A
 - [ ] 検索のためのキーワードを全体に入れる (エラー、症状、ツール)
 - [ ] 中心原則を含む明確な概要
 - [ ] REDで特定した具体的なbaselineの失敗に対処する

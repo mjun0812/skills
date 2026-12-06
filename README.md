@@ -108,27 +108,27 @@ Solid lines are required calls; dotted lines are optional calls, loaded when ins
 
 External tools each skill depends on are listed below. Without an optional tool, only the part that uses it is skipped. See each skill's README for details.
 
-| Skill                       | Required                             | Optional                                             |
-| --------------------------- | ------------------------------------ | ---------------------------------------------------- |
-| `git-commit`                | `git`                                | -                                                    |
-| `git-fix-conflict`          | `git`, `gh`                          | -                                                    |
-| `github-fix-ci`             | `git`, `gh`                          | -                                                    |
-| `github-issue-create`       | `gh`                                 | -                                                    |
-| `github-issue-resolve`      | `git`, `gh`                          | -                                                    |
-| `github-issue-update`       | `gh`                                 | -                                                    |
-| `github-pr-create`          | `git`, `gh`                          | -                                                    |
-| `github-pr-fix`             | `git`, `gh`, `jq`                    | -                                                    |
-| `github-pr-review`          | `git`, `gh`, `jq`, `python3`         | -                                                    |
-| `github-resolve-pr-comment` | `git`, `gh`, `jq`                    | -                                                    |
-| `work-report`               | `git`, `gh`, `jq`, `python3` (3.11+) | -                                                    |
-| `resume-other-agent`        | `git`, `rg`, `jq`                    | -                                                    |
-| `experiment-plan`           | -                                    | `oxfmt`                                              |
-| `self-review`               | `git`, `gh`, `jq`                    | `hunk`, `herdr`                                      |
-| `writing-skills`            | -                                    | Node.js, Graphviz (`dot`), `claude` CLI, `codex` CLI |
-| `exhtml`                    | `python3`                            | -                                                    |
-| `duckdb`                    | `duckdb` CLI (1.5+)                  | -                                                    |
-| `ghostty-control`           | macOS, Ghostty (1.4+)                | -                                                    |
-| `wezterm-control`           | `wezterm` CLI                        | -                                                    |
+| Skill                       | Required                             | Optional                                                    |
+| --------------------------- | ------------------------------------ | ----------------------------------------------------------- |
+| `git-commit`                | `git`                                | -                                                           |
+| `git-fix-conflict`          | `git`, `gh`                          | -                                                           |
+| `github-fix-ci`             | `git`, `gh`                          | -                                                           |
+| `github-issue-create`       | `gh`                                 | -                                                           |
+| `github-issue-resolve`      | `git`, `gh`                          | -                                                           |
+| `github-issue-update`       | `gh`                                 | -                                                           |
+| `github-pr-create`          | `git`, `gh`                          | -                                                           |
+| `github-pr-fix`             | `git`, `gh`, `jq`                    | -                                                           |
+| `github-pr-review`          | `git`, `gh`, `jq`, `python3`         | -                                                           |
+| `github-resolve-pr-comment` | `git`, `gh`, `jq`                    | -                                                           |
+| `work-report`               | `git`, `gh`, `jq`, `python3` (3.11+) | -                                                           |
+| `resume-other-agent`        | `git`, `rg`, `jq`                    | -                                                           |
+| `experiment-plan`           | -                                    | `oxfmt`                                                     |
+| `self-review`               | `git`, `gh`, `jq`                    | `hunk`, `herdr`                                             |
+| `writing-skills`            | -                                    | Node.js, Graphviz (`dot`), `claude` CLI, `codex` CLI, `git` |
+| `exhtml`                    | `python3`                            | -                                                           |
+| `duckdb`                    | `duckdb` CLI (1.5+)                  | -                                                           |
+| `ghostty-control`           | macOS, Ghostty (1.4+)                | -                                                           |
+| `wezterm-control`           | `wezterm` CLI                        | -                                                           |
 
 ### Agents
 

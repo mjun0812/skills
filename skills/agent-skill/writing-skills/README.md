@@ -17,6 +17,7 @@ To review, leave the skill unedited, run the same scenario without and with the 
 
 - Defines test cases as pressure scenarios run by subagents, observes the baseline failure without the skill, writes the minimum skill that addresses those failures, and verifies compliance.
 - Refactors by finding new excuses the agent uses, closing them, and re-verifying.
+- When the description is written or changed, runs the trigger test to check that the description selects the skill ([references/trigger-test.md](references/trigger-test.md)). For a skill under git, `scripts/description-changed.sh` decides whether the description changed.
 - Covers skill types (technique, pattern, reference), directory layout, `SKILL.md` structure, and description optimization for discovery.
 - Personal skills go in the skills directory of the runtime (`~/.claude/skills/` for Claude Code).
 - The test-driven development background it requires is bundled in `references/test-driven-development.md`, so it is read only from this skill and is not triggered on its own for regular implementation work.
@@ -34,6 +35,7 @@ To review, leave the skill unedited, run the same scenario without and with the 
 
 - Subagents, used to run the baseline and compliance scenarios and the trigger test.
 - Optional: `codex` and `claude`, used for the trigger test with the other client. That part is skipped when they are missing.
+- Optional: `git`, used by `scripts/description-changed.sh` to decide whether the description changed.
 - Optional: `scripts/render-graphs.js` renders the `dot` diagrams in a `SKILL.md` to SVG and requires Node.js and Graphviz (`dot`).
 
 Adapted from the `writing-skills` skill in obra/superpowers v6.4.2 (MIT License, see [LICENSE](LICENSE)).

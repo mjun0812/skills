@@ -17,6 +17,7 @@ agent skillをテストファーストで作成・編集し、既存のskillを�
 
 - テストケースをsubagentによるプレッシャーシナリオとして定義し、skillなしのbaselineの失敗を観察し、その失敗に対処する最小限のskillを書き、従うことを検証する。
 - agentが使う新しい言い訳を見つけて塞ぎ、再検証することでrefactorする。
+- descriptionを書いた、または変えたときは、trigger testでskillが選ばれるかを確かめる([references/trigger-test.md](references/trigger-test.md))。git管理下のskillでは、`scripts/description-changed.sh`がdescriptionを変えたかどうかを判定する。
 - skillの種類(technique、pattern、reference)、ディレクトリ構成、`SKILL.md`の構造、発見されやすいdescriptionの最適化を扱う。
 - 個人用のskillは実行環境のskillsディレクトリに置く(Claude Codeでは`~/.claude/skills/`)。
 - 必須の前提知識であるテスト駆動開発は`references/test-driven-development.md`に同梱している。このskillからだけ読まれ、通常の実装作業では単独で発動しない。
@@ -34,6 +35,7 @@ agent skillをテストファーストで作成・編集し、既存のskillを�
 
 - subagent: baselineと遵守確認のシナリオ実行、およびtrigger testに使う。
 - 任意: `codex`、`claude`は、別のclientでのtrigger testに使う。無ければその部分をskipする。
+- 任意: `git`は、`scripts/description-changed.sh`がdescriptionを変えたかどうかを判定するのに使う。
 - 任意: `scripts/render-graphs.js`は`SKILL.md`内の`dot`図をSVGに描画する。Node.jsとGraphviz(`dot`)が必要。
 
 obra/superpowers v6.4.2の`writing-skills` skillをもとに改変した(MIT License、[LICENSE](LICENSE)を参照)。
