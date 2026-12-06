@@ -4,7 +4,7 @@
 
 Scan all open issues and propose three kinds of updates: closing (resolved, duplicate, stale), adding comments (extra information, or a body that no longer matches the code), and adding or removing labels. A summary is shown first and nothing is written until the user approves it.
 
-Only open issues are inspected; closed issues and PRs are not. To rewrite a single issue in depth, use [`github-issue-polish`](../github-issue-polish/README.md).
+Only open issues are inspected; closed issues and PRs are not.
 
 ## Usage
 

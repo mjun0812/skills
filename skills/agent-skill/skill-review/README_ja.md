@@ -15,7 +15,7 @@ skillを作成・編集し、agentが実際に従うかを検証するなら[`wr
 
 ```text
 /skill-review skills/docs/doc-sync
-/skill-review skills/docs/exmd skills/docs/exhtml
+/skill-review skills/git/git-commit skills/docs/exhtml
 /skill-review --propose
 ```
 

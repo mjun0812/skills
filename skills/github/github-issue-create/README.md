@@ -4,7 +4,7 @@
 
 Turn a todo, note, or bug report (plus the facts established in the current conversation) into one GitHub issue. Claims in the material are verified against the repository (and official docs for external tools) and classified as confirmed, inferred, or unverified before the draft is shown for approval. Related issues are searched first. The skill records facts and does not choose a solution.
 
-The output is a single issue with a title, a body structured by an issue template, and labels. To rewrite an existing issue until it can be implemented from the text alone, use [`github-issue-polish`](../github-issue-polish/README.md) instead.
+The output is a single issue with a title, a body structured by an issue template, and labels.
 
 ## Usage
 

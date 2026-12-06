@@ -1,6 +1,3 @@
 {
-  "ignorePatterns": [
-    "skills/docs/exmd/assets/template.md",
-    "skills/agent-skill/writing-skills/references/anthropic-best-practices.md"
-  ]
+  "ignorePatterns": ["skills/agent-skill/writing-skills/references/anthropic-best-practices.md"]
 }

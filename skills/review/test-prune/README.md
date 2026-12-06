@@ -4,15 +4,15 @@
 
 Examines every test in the codebase and lists the ones that can be deleted or merged. The criterion is "if this test were deleted, what realistic bug would go unnoticed?"; neither test count nor coverage is a goal.
 
-## Usage
+The skill has `disable-model-invocation: true`. It runs only when the user names it; the running agent never picks it from the request on its own.
 
-- "テストを減らして"
-- "不要なテストを洗い出して"
-- "テストを整理して"
+## Usage
 
 ```text
 /test-prune
 ```
+
+In Codex, name it with `$test-prune`.
 
 ## Behavior
 

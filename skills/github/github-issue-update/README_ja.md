@@ -4,7 +4,7 @@
 
 open issueを横断的に点検し、close(解決済み・重複・stale)、コメント追記(追加すべき情報がある、または本文が現状とズレている)、ラベルの追加/削除の3種類の更新を提案する。最初にsummaryを提示し、ユーザーが承認するまで何も書き込まない。
 
-点検対象はopen issueだけで、closed issueとPRは含めない。1件のissueを深く書き換える場合は[`github-issue-polish`](../github-issue-polish/README_ja.md)を使う。
+点検対象はopen issueだけで、closed issueとPRは含めない。
 
 ## 使い方
 
