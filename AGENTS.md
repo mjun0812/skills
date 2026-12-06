@@ -80,6 +80,7 @@ mise exec -- claude plugin validate . --strict
 
 ## Gitとrelease
 
+- このrepositoryへPRを出せるのはowner(mjun0812)だけである。ユーザーからmergeを依頼されたagentは、`main`のrulesetに止められた場合、レビューを待たずに`gh pr merge --admin`でmergeしてよい。
 - versionとtagはSemantic Versioningに従い、tagには`v` prefixを付ける。
 - releaseはcleanなworktreeで`mise run release <version>`を実行する。
 - release taskはmanifestのversion更新、commit、tag、pushまで行うため、明示的なrelease依頼がある場合だけ実行する。
