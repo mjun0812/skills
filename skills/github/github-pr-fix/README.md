@@ -38,6 +38,6 @@ To fix only conflicts or only CI, use [`git-fix-conflict`](../../git/git-fix-con
 ## Dependencies
 
 - Skills: [`git-fix-conflict`](../../git/git-fix-conflict/README.md), [`github-fix-ci`](../github-fix-ci/README.md), [`github-resolve-pr-comment`](../github-resolve-pr-comment/README.md)
-- `git` and `gh` CLI
+- `git`, `gh`, and `jq` CLIs
 
 The full procedure lives in [SKILL.md](SKILL.md).

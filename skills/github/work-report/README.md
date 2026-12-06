@@ -4,7 +4,7 @@
 
 Turn the work a user did in a period into a report on a single HTML page. The period is a day, a week, a month, or a quarter. It defaults to a week. The material is the pull requests, issues, and reviews under a GitHub owner (an org or a user), plus conversations with Claude Code and Codex.
 
-The page has four sections: Pull Request, Issue, Review, and Work with agents. Pull requests are grouped by repository and theme, and each row carries one sentence of background. The same change made in several repositories becomes one row, and bot dependency updates take one row per repository. Each conversation becomes a row per session that sums up what was done.
+The page has four sections: Pull Request, Issue, Review, and Work with agents. Pull requests are grouped by repository and theme, and rows whose title does not say enough carry one sentence of background. The same change made in several repositories becomes one row, and bot dependency updates take one row per repository. Each conversation becomes a row per session that sums up what was done.
 
 Scripts do the collection and the rendering, and the agent writes only the grouping and the wording of each row, so every report looks the same.
 
@@ -36,8 +36,8 @@ Weeks start on Monday, and quarters follow the calendar year (Q1 is January to M
   - a review request to the user is still pending
   - they were closed within the range
 - It picks the user's actions within the range (opening, merging, reviewing, assigning) from each item's timeline. Items without any are dropped, and every timestamp is converted to the given time zone.
-- When a search hits the API limit of 1,000 items, it warns, and the agent collects again over shorter ranges.
-- `scripts/collect_sessions.py` collects the Claude Code and Codex sessions in which the user typed a prompt within the range. The logs live in `${CLAUDE_CONFIG_DIR:-~/.claude}/projects` and `${CODEX_HOME:-~/.codex}/sessions`. Subagent threads and non-interactive Codex runs are skipped, and every other session counts, whatever its repository.
+- When a search hits the API limit of 1,000 items, it warns. The agent collects the closed-items search again over shorter ranges and merges the results; for the other searches it notes in the footer and the report that they could not be read in full.
+- `scripts/collect_sessions.py` collects the Claude Code and Codex sessions in which the user typed a prompt within the range. The logs live in `${CLAUDE_CONFIG_DIR:-~/.claude}/projects` and in `sessions` and `archived_sessions` under `${CODEX_HOME:-~/.codex}`. Subagent threads and non-interactive Codex runs are skipped, and every other session counts, whatever its repository.
 - The agent sorts the items and sessions into sections and groups, writes each row from the pull request and issue bodies and from the session prompts and replies, and saves the report JSON. Conversations are summed up and never quoted. Secrets, credentials, personal information, and working directory paths are left out.
 - `scripts/render_report.py` validates the report JSON and renders the HTML with a fixed layout and style. Violations are reported one per line, so the agent fixes the JSON and runs it again.
 - When a tool can publish HTML as a page (such as Claude Code's Artifact tool), the page is published as a new one; otherwise the HTML path is reported. The previous report's page is never overwritten.

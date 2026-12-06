@@ -4,7 +4,7 @@
 
 Push the current branch and open a Pull Request. The title and body are generated from the commits and diff against the base branch. The body always has an overview and validation; changes, scope, design decisions, and blast radius appear only when there is something to say. Labels are chosen from the repository's existing ones, and the PR is always assigned to `@me`.
 
-To file or polish an issue instead, use [`github-issue-create`](../github-issue-create/README.md). To implement an issue and open the PR in one run, use [`github-issue-resolve`](../github-issue-resolve/README.md), which calls this skill at the end.
+To file an issue instead, use [`github-issue-create`](../github-issue-create/README.md). To implement an issue and open the PR in one run, use [`github-issue-resolve`](../github-issue-resolve/README.md), which calls this skill at the end.
 
 ## Usage
 

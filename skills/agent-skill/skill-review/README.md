@@ -21,10 +21,10 @@ To create or edit a skill and check that agents actually follow it, use [`writin
 
 ## Arguments
 
-| Argument    | Effect                                                                                                                       |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `<path>`    | Skill directory or `SKILL.md` to evaluate. Several may be given. Without it, the repository is scanned and the user chooses. |
-| `--propose` | Skip evaluation and only confirm criteria candidates noted earlier in the conversation.                                      |
+| Argument    | Effect                                                                                                                                                      |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<path>`    | Skill directory or `SKILL.md` to evaluate. Several may be given. Without it, the repository is scanned and the user chooses specific skills or all of them. |
+| `--propose` | Skip evaluation and only confirm criteria candidates noted earlier in the conversation.                                                                     |
 
 ## Behavior
 

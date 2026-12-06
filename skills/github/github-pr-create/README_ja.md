@@ -4,7 +4,7 @@
 
 現在のbranchをpushしてPull Requestを作成する。タイトルと本文は、base branchとの差分とcommitから生成する。本文には概要と検証を必ず書き、変更内容、範囲、設計判断、影響範囲は書くことがあるときだけ置く。labelはrepositoryの既存labelから選び、assigneeは常に`@me`にする。
 
-Issueの起票や磨き上げには[`github-issue-create`](../github-issue-create/README_ja.md)を使う。Issueの実装からPR作成までを一気通貫で行うには、最後に本skillを呼ぶ[`github-issue-resolve`](../github-issue-resolve/README_ja.md)を使う。
+Issueの起票には[`github-issue-create`](../github-issue-create/README_ja.md)を使う。Issueの実装からPR作成までを一気通貫で行うには、最後に本skillを呼ぶ[`github-issue-resolve`](../github-issue-resolve/README_ja.md)を使う。
 
 ## 使い方
 

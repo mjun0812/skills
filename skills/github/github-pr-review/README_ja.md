@@ -47,7 +47,7 @@ GitHubのPull Requestを敵対的にコードレビューし、検証を通過�
 
 ## 依存
 
-- agent: [`code-reviewer-finder`](../../../agents/.apm/agents/code-reviewer-finder.md)、[`code-reviewer-claim`](../../../agents/.apm/agents/code-reviewer-claim.md)、[`code-reviewer-verifier`](../../../agents/.apm/agents/code-reviewer-verifier.md)。Claude Code pluginとapmで配布される。`apm install -t codex`ではCodexのagent形式へ変換され、tools制限は失われる。その他の方法でinstallした場合は、同じpromptを汎用のSubAgentへ渡して代替する。
+- agent: [`code-reviewer-finder`](../../../agents/.apm/agents/code-reviewer-finder.md)、[`code-reviewer-claim`](../../../agents/.apm/agents/code-reviewer-claim.md)、[`code-reviewer-verifier`](../../../agents/.apm/agents/code-reviewer-verifier.md)。Claude Code pluginとapmで配布される。`apm install -t codex`ではCodexのagent形式へ変換される。その他の方法でinstallした場合は、同じpromptを汎用のSubAgentへ渡して代替する。
 - `git`、`gh`、`jq`、Python
 
 手順の詳細は[SKILL.md](SKILL.md)を参照。

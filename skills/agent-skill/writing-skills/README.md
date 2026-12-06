@@ -24,7 +24,7 @@ To score an existing skill against fixed criteria, use [`skill-review`](../skill
 ## Dependencies
 
 - Subagents, used to run the baseline and compliance scenarios.
-- Optional: `scripts/render-graphs.js` renders the `dot` diagrams in a `SKILL.md` to SVG and requires Graphviz (`dot`).
+- Optional: `scripts/render-graphs.js` renders the `dot` diagrams in a `SKILL.md` to SVG and requires Node.js and Graphviz (`dot`).
 
 Adapted from the `writing-skills` skill in obra/superpowers v6.4.2 (MIT License, see [LICENSE](LICENSE)).
 

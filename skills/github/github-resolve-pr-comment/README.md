@@ -36,6 +36,6 @@ A request such as "レビューコメントが来たので対応して" goes to 
 
 ## Dependencies
 
-- `git` and `gh` CLI
+- `git`, `gh`, and `jq` CLIs
 
 The full procedure lives in [SKILL.md](SKILL.md).
