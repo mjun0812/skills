@@ -2,7 +2,8 @@
 name: test-prune
 description: >-
   コードベース内の全テストを精査し、削除・統合できるテストをリストアップするSkill。
-  ユーザーが「テストを減らして」「不要なテストを洗い出して」「テストを整理して」のように依頼したら使うこと。
+  ユーザーがこのSkillを名前で指定したときだけ使うこと。
+disable-model-invocation: true
 ---
 
 # test-prune
