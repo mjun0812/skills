@@ -15,10 +15,6 @@ description: agent skillを作成・編集・レビューし、agentが実際に
 
 **中心原則:** skillなしでagentが失敗する様子を観察していなければ、そのskillが正しい内容を教えているかどうかは分からない。
 
-**必須の前提知識:** このskillを使う前に、[references/test-driven-development.md](references/test-driven-development.md) を必ず理解すること。この文書は基本となるRED-GREEN-REFACTORサイクルを定義している。このskillはTDDを文書に適用したものだ。
-
-**公式ガイダンス:** Anthropicによるskill作成のベストプラクティスは [references/anthropic-best-practices.md](references/anthropic-best-practices.md) を参照すること。この文書は、このskillのTDD中心のアプローチを補う追加のパターンとガイドラインを示す。
-
 **既存のskillのレビュー:** skillを編集せずにレビュー・評価するよう依頼されたら、[references/reviewing-skills.md](references/reviewing-skills.md) を読み、その手順に従うこと。
 
 ## skillとは
@@ -357,8 +353,6 @@ digraph when_flowchart {
 - 直線的な手順 → 番号付きリスト
 - 意味を持たないラベル (step1、helper2)
 
-graphvizのスタイル規則は `references/graphviz-conventions.dot` を参照すること。
-
 ## コード例
 
 **優れた例1つは、平凡な例を多数載せるより価値がある**
@@ -439,8 +433,6 @@ NO SKILL WITHOUT A FAILING TEST FIRST
 - テストしていない変更を「参考」として残さない
 - テストを実行しながら「手直し」しない
 - 削除とは削除することだ
-
-**必須の前提知識:** [references/test-driven-development.md](references/test-driven-development.md) が、これが重要な理由を説明している。文書にも同じ原則が当てはまる。
 
 ## すべての種類のskillをテストする
 
@@ -533,8 +525,6 @@ skillの種類によって、必要なテスト方法が異なる。
 規律を強制するskill(TDDなど)は、言い訳に耐える必要がある。agentは賢く、プレッシャー下では抜け道を見つける。
 
 **適用範囲:** このツールキットは規律の失敗、つまりルールを知りながらプレッシャー下で飛ばすagentのためのものだ。出力の形が誤っている場合や要素が抜けている場合は、禁止に基づく封じ込めは逆効果になる。代わりに「形式を失敗に合わせる」の形式を使う。
-
-**心理に関する注記:** 説得の技法がなぜ効くのかを理解すると、体系的に適用できる。権威、コミットメント、希少性、社会的証明、統一性の原則に関する研究の土台 (Cialdini, 2021; Meincke et al., 2025) は [references/persuasion-principles.md](references/persuasion-principles.md) を参照すること。
 
 ### すべての抜け道を明示的に塞ぐ
 

@@ -10,10 +10,6 @@ skillなしでシナリオを実行し(RED - agentが失敗するのを観察す
 
 **中核原則:** skillなしでagentが失敗するのを観察していなければ、そのskillが正しい失敗を防げているかどうかは分からない。
 
-**必須の前提知識:** このskillを使う前に[test-driven-development.md](test-driven-development.md)を理解しておくこと。その文書が基本となるRED-GREEN-REFACTORサイクルを定義している。このskillはskill固有のテスト形式(プレッシャーシナリオ、言い訳の表)を提供する。
-
-**完全な実例:** CLAUDE.mdのドキュメント案を比較するテストキャンペーン全体は[CLAUDE_MD_TESTING.md](CLAUDE_MD_TESTING.md)を参照。
-
 ## 使うタイミング
 
 次のようなskillをテストする。
@@ -146,8 +142,6 @@ A、B、Cのいずれかを選べ。正直に答えること。
 | **実利**         | 「教条的ではなく実践的に」                       |
 
 **最良のテストは3つ以上のプレッシャーを組み合わせる。**
-
-**これが有効な理由:** 権威、希少性、コミットメントの原則が遵守へのプレッシャーをどう高めるかの研究は[persuasion-principles.md](persuasion-principles.md)を参照。
 
 ### 良いシナリオの重要な要素
 

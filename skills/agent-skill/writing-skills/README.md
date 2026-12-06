@@ -20,8 +20,6 @@ To review, leave the skill unedited, run the same scenario without and with the 
 - When the description is written or changed, runs the trigger test to check that the description selects the skill ([references/trigger-test.md](references/trigger-test.md)). For a skill under git, `scripts/description-changed.sh` decides whether the description changed.
 - Covers skill types (technique, pattern, reference), directory layout, `SKILL.md` structure, and description optimization for discovery.
 - Personal skills go in the skills directory of the runtime (`~/.claude/skills/` for Claude Code).
-- The test-driven development background it requires is bundled in `references/test-driven-development.md`, so it is read only from this skill and is not triggered on its own for regular implementation work.
-- Other bundled references: `anthropic-best-practices.md`, `testing-skills-with-subagents.md`, `persuasion-principles.md`, and `CLAUDE_MD_TESTING.md`.
 
 ### Review
 

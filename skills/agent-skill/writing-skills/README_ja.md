@@ -20,8 +20,6 @@ agent skillをテストファーストで作成・編集し、既存のskillを�
 - descriptionを書いた、または変えたときは、trigger testでskillが選ばれるかを確かめる([references/trigger-test.md](references/trigger-test.md))。git管理下のskillでは、`scripts/description-changed.sh`がdescriptionを変えたかどうかを判定する。
 - skillの種類(technique、pattern、reference)、ディレクトリ構成、`SKILL.md`の構造、発見されやすいdescriptionの最適化を扱う。
 - 個人用のskillは実行環境のskillsディレクトリに置く(Claude Codeでは`~/.claude/skills/`)。
-- 必須の前提知識であるテスト駆動開発は`references/test-driven-development.md`に同梱している。このskillからだけ読まれ、通常の実装作業では単独で発動しない。
-- そのほかの同梱資料: `anthropic-best-practices.md`、`testing-skills-with-subagents.md`、`persuasion-principles.md`、`CLAUDE_MD_TESTING.md`。
 
 ### レビュー
 

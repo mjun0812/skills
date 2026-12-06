@@ -61,7 +61,7 @@ The `test-prune` skill is based on [catnose's post](https://x.com/catnose99/stat
 | --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
 | [writing-skills](skills/agent-skill/writing-skills) | Create, edit, or review a skill: run subagents without and with it to check that agents comply |
 
-The `writing-skills` skill is adapted from the [`writing-skills` skill in obra/superpowers v6.4.2](https://github.com/obra/superpowers/tree/v6.4.2/skills/writing-skills). Its `test-driven-development` skill is bundled under `references/` instead of being installed as a separate skill. The original is released under the MIT License, kept in `skills/agent-skill/writing-skills/LICENSE`.
+The `writing-skills` skill is adapted from the [`writing-skills` skill in obra/superpowers v6.4.2](https://github.com/obra/superpowers/tree/v6.4.2/skills/writing-skills). The original is released under the MIT License, kept in `skills/agent-skill/writing-skills/LICENSE`.
 
 ### [writing](skills/writing)
 
