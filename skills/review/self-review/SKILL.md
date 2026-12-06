@@ -6,7 +6,8 @@ description: 自分で書いた変更 (現在のbranchの変更と未commit変�
 # Self Review
 
 自分のbranchの変更または指定commitを一時worktreeへ固定し、ユーザーのworking treeを変更せずにレビューする。
-Finderが出した候補を、1件ずつVerifierが実コードを実行して確かめる。再現できた指摘を要修正として、再現はできないが反証も無い指摘を未証明として、localへ出力する。
+Finderが出した候補を、1件ずつVerifierが実コードを実行して確かめる。Verifierは確定した指摘に、再現できたかどうかと影響(高・中・低)を付ける。
+再現できて影響が中以上の指摘と、再現できなくても影響が高い指摘を要修正として、それ以外の確定指摘を参考として、localへ出力する。
 変更目的や作者の想定を未検証の仮説として扱い、変更を壊す入力・状態・実行順序を積極的に探す。厳しさは探索範囲と反証の深さに使い、指摘の証拠基準は下げない。
 PRがあってもレビューやcommentは投稿しない。GitHubからはPRのタイトル、本文、base branchを読むだけとする。
 
@@ -154,7 +155,7 @@ FinderとClaimには、テストや再現コードの実行を許可する。実
 Finder候補では`<candidate-type>`を`Finder`、`<candidate>`を候補全文とする。他のplaceholderはPhase 2.1と同じ値を使用する。
 
 Verifierには、候補の`再現`のコマンド列と、関連する最小のテストや再現コードの実行を許可する。実行は実行用コピーで行わせ、snapshotのファイルは変更させない。
-verdictが`confirmed`の候補だけを確定指摘とし、`refuted`と`uncertain`は破棄して、verdictごとの件数を数える。確定指摘は、Verifierの`証明`で2つに分ける。`再現`の指摘は要修正とし、Verifierの`実行結果`のコマンド列と出力を添える。`追跡`の指摘は未証明とする。
+verdictが`confirmed`の候補だけを確定指摘とし、`refuted`と`uncertain`は破棄して、verdictごとの件数を数える。Verifierは確定指摘に、`証明`として`再現`か`追跡`を、案を踏まえて確定した`影響`として`高`、`中`、`低`のどれかを付ける。`再現`で影響が高か中の指摘と、`追跡`で影響が高の指摘を要修正とし、それ以外の確定指摘を参考とする。`再現`の指摘には、Verifierの`実行結果`のコマンド列と出力を添える。出力に使う影響は、FinderとClaimの案ではなく、Verifierが確定した`影響`とする。
 
 #### Phase 2.3: Claim候補の検証
 
@@ -174,12 +175,12 @@ bash "<skill-dir>/scripts/self_review_snapshot.sh" verify --metadata "$metadata_
 
 ### Phase 4: hunkへの表示
 
-`hunk`があれば、要修正の指摘と未証明の指摘をhunkのnoteとして対象差分の上に表示する。このrepositoryのhunk sessionがあればそれを使い、無ければherdrのpaneでhunkを起動する。どちらもできない環境ではscriptが終了コード3を返すので、このPhaseをスキップしてPhase 5へ進む。
+`hunk`があれば、確定指摘をhunkのnoteとして対象差分の上に表示する。このrepositoryのhunk sessionがあればそれを使い、無ければherdrのpaneでhunkを起動する。どちらもできない環境ではscriptが終了コード3を返すので、このPhaseをスキップしてPhase 5へ進む。
 
 1. 指摘ごとに次のentryを作り、`metadata.json`と同じdirectoryの`hunk-notes.json`へ`{"comments": [...]}`の形で書き出す。指摘が0件なら空の配列にする。古いnoteを消すため、0件でもscriptを実行する。このrepositoryのhunk sessionが無く指摘も0件の場合、scriptはpaneを開かずに終了コード3を返す
    - `filePath`: `path:line`のpath
    - `newLine`: `path:line`のline。`(side=LEFT)`が付いた削除行への指摘では`newLine`を書かず、`oldLine`にlineを書く。renameしたファイルの削除行への指摘では`filePath`に変更前のpathを、追加行への指摘では変更後のpathを使う。`git mv`していない未commitのrenameを、hunkは削除と追加の2ファイルとして表示するためである
-   - `summary`: `<Phase 5の連番>. [カテゴリ] 要約`。未証明の指摘は`[カテゴリ]`の前に`[未再現]`を付ける
+   - `summary`: `<Phase 5の連番>. <要約> [影響: <値>, 確信度: <値>]`
    - `rationale`: 問題と完了条件を改行で区切った文。Claim由来の指摘では根拠も含める
 2. scriptを実行する。scriptは以前のself-reviewが付けたnoteのうち返信が付いていないものを消し、sessionの内容をbranch modeでは`diff <baselineSha>`、commit modeでは`diff <baselineSha> <headSha>`へ切り替えてから、作成者`self-review`としてnoteを付ける。他のagentやユーザーが付けたnoteは消さない
 
@@ -194,11 +195,11 @@ bash "<skill-dir>/scripts/self_review_hunk.sh" show --metadata "$metadata_path" 
 結果はユーザーの言語に合わせ、チャットまたはterminalへ出力する。hunkへ表示した場合も、すべての指摘をチャットへ出力する。ファイルへの保存やGitHubへの投稿は行わない。
 
 - 要修正の指摘が1件以上: `CHANGES_REQUIRED`
-- 要修正の指摘が0件: `PASS`。未証明の指摘が何件あっても、Verdictは変えない
+- 要修正の指摘が0件: `PASS`。参考の指摘が何件あっても、Verdictは変えない
 
 冒頭にVerdict、対象範囲、言い直した変更の意図、指摘件数、hunkへの表示結果、レビュワー名と実行中のmodelの名前を記載する。対象範囲はbaseline SHAとhead SHAの先頭7文字で示し、branch modeではbaseのref、PRがあればPR番号、`hasUncommitted`がtrueなら未commit変更を含むことを添える。レビュワー名は実行中のagentの名前で、Claude Codeでは`Claude`と書く。modelの名前は、system promptにある表記をそのまま書く。
-指摘は、要修正の指摘、未証明の指摘の順に通しの連番を付け、1つの一覧表に並べる。表の「再現」の列は、要修正の指摘を`✓`、未証明の指摘を`–`にする。指摘が0件なら、表の代わりに`なし`と書く。
-表の後に、指摘ごとの詳細を下の形式で連番の順に並べ、項目をすべて埋める。再現には、Verifierが実行したコマンド列と出力を書く。Claim由来の指摘では、`発生経路`の代わりに`根拠`として、説明の該当記述の引用を書く。未証明の指摘では、`再現`の代わりに`再現できなかった理由`として、実行で確かめられなかった理由を書く。
+指摘は、影響の高い順、同じ影響なら再現が先、さらに同じならFinder由来が先に並べ、その順に1から連番を付けて、1つの一覧表にする。表の列は、順に`#`、場所、指摘、影響、確信度とする。影響の値は`高`、`中`、`低`、確信度の値はVerifierの`証明`が`再現`の指摘を`高`、`追跡`の指摘を`中`とする。指摘が0件なら、表の代わりに`なし`と書く。
+表の後に、指摘ごとの詳細を下の形式で連番の順に並べ、項目をすべて埋める。詳細は、場所の次に`影響: <値> / 確信度: <値>`の行を持つ。確信度が高の指摘では、再現にVerifierが実行したコマンド列と出力を書く。Claim由来の指摘では、`発生経路`の代わりに`根拠`として、説明の該当記述の引用を書く。確信度が中の指摘では、`再現`の代わりに`再現できなかった理由`として、実行で確かめられなかった理由を書く。
 Claim軸をスキップした場合は、件数の代わりにその旨を記載する。起動した場合は、説明の主張のうち実行して一致した件数と、実行できなかった件数を添える。
 hunkへの表示をスキップした場合はその理由を、hunk外のため表示できなかった指摘があればその件数を、返信が付いているため残した以前のnoteがあればその件数を記載する。
 Verifierが破棄した候補は、`refuted`と`uncertain`の件数だけを記載する。Verifierの検証過程、破棄した候補の内容、内部証拠は出力しない。
@@ -207,21 +208,23 @@ Verifierが破棄した候補は、`refuted`と`uncertain`の件数だけを記�
 Verdict: CHANGES_REQUIRED
 Range: <baseline-short-sha>..<head-short-sha> (base: <baseRef>, PR #<N>, 未commit変更を含む)
 Intent: <言い直した変更の意図>
-Findings: 再現 <n>, 未再現 <n>, Claim: 不一致 <n> / 一致 <n> / 未確認 <n> | skipped
+Findings: 要修正 <n>, 参考 <n>, Claim: 不一致 <n> / 一致 <n> / 未確認 <n> | skipped
 Dropped: refuted <n>, uncertain <n>
 Hunk: <applied>件を表示, <omitted>件はhunk外, 以前のnote <kept>件を残した | skipped (<理由>)
 Reviewer: <レビュワー名> (<model>)
 
 ## 指摘事項
 
-| #   | 再現 | 種別     | 場所        | 指摘 |
-| --- | :--: | -------- | ----------- | ---- |
-| 1   |  ✓   | カテゴリ | `path:line` | 要約 |
-| 2   |  –   | カテゴリ | `path:line` | 要約 |
+| #   | 場所        | 指摘 | 影響 | 確信度 |
+| --- | ----------- | ---- | ---- | ------ |
+| 1   | `path:line` | 要約 | 高   | 高     |
+| 2   | `path:line` | 要約 | 中   | 中     |
 
 ### 指摘1. 要約
 
 `path:line`
+
+影響: 高 / 確信度: 高
 
 <問題>
 
@@ -244,6 +247,8 @@ $ <コマンド列>
 ### 指摘2. 要約
 
 `path:line`
+
+影響: 中 / 確信度: 中
 
 <問題>
 
