@@ -1,0 +1,7 @@
+interface:
+  display_name: "agent-text-prune"
+  short_description: "agent向けテキストを監査し、コード・型・lint・テストへ置き換えて削減する"
+  default_prompt: "$agent-text-prune を使って、このリポジトリのagent向けテキストを監査し、コード・型・lint・テストへ置き換えたうえで、残すテキストをablation評価で決めてください。"
+
+policy:
+  allow_implicit_invocation: false

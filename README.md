@@ -43,7 +43,15 @@ My [Agent Skills](https://agentskills.io).
 | skill                                    | Description                                                                                                            |
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | [self-review](skills/review/self-review) | Adversarially review your own branch changes or one commit and report only verified findings without posting to GitHub |
-| [test-prune](skills/review/test-prune)   | Examine every test in the codebase and list the ones that can be deleted or merged                                     |
+
+### [prompts](skills/prompts)
+
+| skill                                               | Description                                                                             |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| [agent-text-prune](skills/prompts/agent-text-prune) | Audit agent-facing text and prune it by replacing it with code, types, lints, and tests |
+| [test-prune](skills/prompts/test-prune)             | Examine every test in the codebase and list the ones that can be deleted or merged      |
+
+The `agent-text-prune` skill is based on [poteto's post](https://x.com/poteto/status/2128595523787431957).
 
 The `test-prune` skill is based on [catnose's post](https://x.com/catnose99/status/2098238001403113924).
 
