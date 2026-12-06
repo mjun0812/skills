@@ -43,7 +43,15 @@ My [Agent Skills](https://agentskills.io).
 | skill                                                 | 説明                                                                                                 |
 | ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | [self-review](skills/review/self-review/README_ja.md) | 自分のbranchの変更または1 commitを敵対的にレビューし、検証を通過した指摘だけをGitHubへ投稿せずに返す |
-| [test-prune](skills/review/test-prune/README_ja.md)   | コードベース内の全テストを精査し、削除・統合できるテストをリストアップする                           |
+
+### [prompts](skills/prompts)
+
+| skill                                                            | 説明                                                                       |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| [agent-text-prune](skills/prompts/agent-text-prune/README_ja.md) | agent向けテキストを監査し、コード・型・lint・テストへ置き換えて削減する    |
+| [test-prune](skills/prompts/test-prune/README_ja.md)             | コードベース内の全テストを精査し、削除・統合できるテストをリストアップする |
+
+`agent-text-prune` skillは、[poteto氏の投稿](https://x.com/poteto/status/2128595523787431957)を元に作成。
 
 `test-prune` skillは、[catnose氏の投稿](https://x.com/catnose99/status/2098238001403113924)を元に作成。
 
