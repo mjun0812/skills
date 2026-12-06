@@ -21,16 +21,16 @@ skillを作成・編集し、agentが実際に従うかを検証するなら[`wr
 
 ## 引数
 
-| 引数        | 効果                                                                                                              |
-| ----------- | ----------------------------------------------------------------------------------------------------------------- |
-| `<path>`    | 評価対象のskillディレクトリまたは`SKILL.md`。複数指定できる。省略時はリポジトリを探索し、ユーザーに指定を求める。 |
-| `--propose` | 評価を行わず、同じ会話で控えた基準候補の確認だけを行う。                                                          |
+| 引数        | 効果                                                                                                                                |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `<path>`    | 評価対象のskillディレクトリまたは`SKILL.md`。複数指定できる。省略時はリポジトリを探索し、ユーザーに指定か全件評価かを選んでもらう。 |
+| `--propose` | 評価を行わず、同じ会話で控えた基準候補の確認だけを行う。                                                                            |
 
 ## 動作
 
 - 評価の前に基準の記録状態を点検する。`scripts/check_criteria.sh`が`references/criteria.md`を記録時点のbaselineと比較し、変更があればユーザーの確認を経て`references/CHANGELOG.md`に記録する。
 - 仕様ゲート(Agent Skillsのfrontmatterと構造。descriptionの文字数は`scripts/check_description_length.sh`で判定)を通したあと、11観点で採点する。観点は、目標と境界、description品質、コマンド例の量、完了条件、早期リターン、自己完結性、簡潔さ、分割、可読性、鮮度、クライアント互換性。
-- description品質では、trigger testを行う。発動すべき場面と紛らわしい隣接場面を10件前後作ってユーザーに確認し、skill一覧のdescriptionだけを渡したsubagent 5つに、どのskillを読み込むかを並列で答えさせる。main sessionと別のclientのCLI (Claude Codeなら`codex exec`、Codexなら`claude -p`) でも同じpromptを5回試し、CLIが無ければskipする。期待どおりだったのが5回中3回以下の場面があれば要改善にする。レポートには、場面ごとの回数と選ばれたskillの内訳、期待と違う判定の理由、clientごとの消費tokenと使ったモデルを載せる([references/trigger-test.md](references/trigger-test.md))。
+- description品質では、trigger testを行う。発動すべき場面と紛らわしい隣接場面を10件前後作ってユーザーに確認し、skillの一覧(nameとdescriptionだけ)を渡したsubagent 5つに、どのskillを読み込むかを並列で答えさせる。main sessionと別のclientのCLI (Claude Codeなら`codex exec`、Codexなら`claude -p`) でも同じpromptを5回試し、CLIが無ければskipする。期待どおりだったのが5回中3回以下の場面があれば要改善にする。レポートには、場面ごとの回数と選ばれたskillの内訳、期待と違う判定の理由、clientごとの消費tokenと使ったモデルを載せる([references/trigger-test.md](references/trigger-test.md))。
 - 判定は合格・要改善・該当なし・判定保留の4値。要改善には必ず該当行の引用と修正案を付ける。
 - 鮮度では、付属scriptに`shellcheck`、`shfmt`、`ruff`を適用し、副作用の無い引数(`--help`、dry-run、読み取り専用)で実行する。書き込みや投稿を伴う引数では実行しない。
 - 出力はskillごとのレポートで、複数skillを評価した場合は全体サマリーを付ける。指定パスが存在しない、または`SKILL.md`が見つからない場合は、その旨を報告して終了する。

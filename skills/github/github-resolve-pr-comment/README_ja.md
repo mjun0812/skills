@@ -36,6 +36,6 @@ PRのレビューコメントを確認し、対応方針を決めてコードを
 
 ## 依存
 
-- `git`と`gh` CLI
+- `git`、`gh`、`jq` CLI
 
 手順の詳細は[SKILL.md](SKILL.md)を参照。

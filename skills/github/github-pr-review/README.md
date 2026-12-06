@@ -47,7 +47,7 @@ To grade your own changes without posting anything, use `self-review` instead.
 
 ## Dependencies
 
-- Agents: [`code-reviewer-finder`](../../../agents/.apm/agents/code-reviewer-finder.md), [`code-reviewer-claim`](../../../agents/.apm/agents/code-reviewer-claim.md), [`code-reviewer-verifier`](../../../agents/.apm/agents/code-reviewer-verifier.md). They ship through the Claude Code plugin and apm; with `apm install -t codex` they are converted to Codex agent format and the `tools` restriction is dropped. On other install methods, generic subagents receive the same prompts.
+- Agents: [`code-reviewer-finder`](../../../agents/.apm/agents/code-reviewer-finder.md), [`code-reviewer-claim`](../../../agents/.apm/agents/code-reviewer-claim.md), [`code-reviewer-verifier`](../../../agents/.apm/agents/code-reviewer-verifier.md). They ship through the Claude Code plugin and apm; with `apm install -t codex` they are converted to Codex agent format. On other install methods, generic subagents receive the same prompts.
 - `git`, `gh`, `jq`, and Python
 
 The full procedure lives in [SKILL.md](SKILL.md).

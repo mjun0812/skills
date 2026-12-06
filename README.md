@@ -118,15 +118,15 @@ External tools each skill depends on are listed below. Without an optional tool,
 | `github-issue-resolve`      | `git`, `gh`                          | -                         |
 | `github-issue-update`       | `gh`                                 | -                         |
 | `github-pr-create`          | `git`, `gh`                          | -                         |
-| `github-pr-fix`             | `git`, `gh`                          | -                         |
+| `github-pr-fix`             | `git`, `gh`, `jq`                    | -                         |
 | `github-pr-review`          | `git`, `gh`, `jq`, `python3`         | -                         |
-| `github-resolve-pr-comment` | `git`, `gh`                          | -                         |
+| `github-resolve-pr-comment` | `git`, `gh`, `jq`                    | -                         |
 | `work-report`               | `git`, `gh`, `jq`, `python3` (3.11+) | -                         |
 | `resume-other-agent`        | `git`, `rg`, `jq`                    | -                         |
 | `experiment-plan`           | -                                    | `oxfmt`                   |
 | `self-review`               | `git`, `gh`, `jq`                    | `hunk`, `herdr`           |
 | `skill-review`              | `shellcheck`, `shfmt`, `ruff`        | `claude` CLI, `codex` CLI |
-| `writing-skills`            | -                                    | Graphviz (`dot`)          |
+| `writing-skills`            | -                                    | Node.js, Graphviz (`dot`) |
 | `exhtml`                    | `python3`                            | -                         |
 | `duckdb`                    | `duckdb` CLI (1.5+)                  | -                         |
 | `ghostty-control`           | macOS, Ghostty (1.4+)                | -                         |
@@ -274,4 +274,4 @@ Releases are cut with the mise task:
 mise run release 0.2.0
 ```
 
-It syncs the version into `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json`, commits, tags `v0.2.0`, and pushes. The tag push triggers [release.yml](.github/workflows/release.yml), which verifies that the tag matches the manifest versions and creates a GitHub Release with auto-generated notes.
+It syncs the version into `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, and `agents/apm.yml`, commits, tags `v0.2.0`, and pushes. The tag push triggers [release.yml](.github/workflows/release.yml), which verifies that the tag matches the manifest versions and creates a GitHub Release with auto-generated notes.

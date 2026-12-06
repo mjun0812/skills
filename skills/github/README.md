@@ -1,6 +1,6 @@
 # github
 
-Skills for the GitHub side of a change: issues, pull requests, CI, and review. They all drive GitHub through the `gh` CLI, and the ones that write to a PR or issue detect the language from its title and body and reply in kind.
+Skills for the GitHub side of a change: issues, pull requests, CI, and review. They all drive GitHub through the `gh` CLI. The ones that reply on an existing PR or issue detect the language from its title and body and reply in kind; `github-issue-create`, `github-issue-update`, and `github-pr-create` take a `language` argument instead.
 
 ## Which skill to use
 

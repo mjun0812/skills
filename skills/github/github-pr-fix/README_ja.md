@@ -38,6 +38,6 @@ PRをmerge可能な状態へ戻すSkill。コンフリクト、CI失敗、未対
 ## 依存
 
 - skill: [`git-fix-conflict`](../../git/git-fix-conflict/README_ja.md)、[`github-fix-ci`](../github-fix-ci/README_ja.md)、[`github-resolve-pr-comment`](../github-resolve-pr-comment/README_ja.md)
-- `git`と`gh` CLI
+- `git`、`gh`、`jq` CLI
 
 手順の詳細は[SKILL.md](SKILL.md)を参照。

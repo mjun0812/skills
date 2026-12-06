@@ -24,7 +24,7 @@ agent skillをテストファーストで作成・編集する。skillが存在�
 ## 依存
 
 - subagent: baselineと遵守確認のシナリオ実行に使う。
-- 任意: `scripts/render-graphs.js`は`SKILL.md`内の`dot`図をSVGに描画する。Graphviz(`dot`)が必要。
+- 任意: `scripts/render-graphs.js`は`SKILL.md`内の`dot`図をSVGに描画する。Node.jsとGraphviz(`dot`)が必要。
 
 obra/superpowers v6.4.2の`writing-skills` skillをもとに改変した(MIT License、[LICENSE](LICENSE)を参照)。
 

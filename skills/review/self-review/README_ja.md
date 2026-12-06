@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-自分で書いた変更を敵対的にコードレビューし、検証を通過した指摘だけをチャットへ返す。PRの作成前後に、自分の変更を自己採点するために使う。対象はbranchの変更(baseとのmerge-base以降のcommitと未commit変更)を基本とし、引数を省略するとbranchの状態から対象を提案する。commitを指定すればその1 commitを対象にする。変更を一時worktreeへsnapshotとして固定し、重点の異なる2つのFinder SubAgentが指摘候補を探す。PRがあれば、Claim SubAgentがPR本文の主張を実コードで確かめる。すべての候補は独立したVerifier SubAgentが実コードを実行して反証を試みる。確定した指摘には、再現できたかどうかを示す確信度と、影響を付ける。再現できて影響が中以上の指摘と、再現できなくても影響が高い指摘を要修正として、それ以外の確定指摘を参考として出力する。あわせて、変更全体の影響を高・中・低の1段階と短い段落で示す。
+自分で書いた変更を敵対的にコードレビューし、検証を通過した指摘だけをチャットへ返す。PRの作成前後に、自分の変更を自己採点するために使う。対象はbranchの変更(baseとのmerge-base以降のcommitと未commit変更)を基本とし、引数を省略するとbranchの状態から対象を提案する。commitを指定すればその1 commitを対象にする。変更を一時worktreeへsnapshotとして固定し、重点の異なる2つのFinder SubAgentが指摘候補を探す。PRのタイトルと本文を変更目的に使う場合は、Claim SubAgentがPR本文の主張を実コードで確かめる。すべての候補は独立したVerifier SubAgentが実コードを実行して反証を試みる。確定した指摘には、再現できたかどうかを示す確信度と、影響を付ける。再現できて影響が中以上の指摘と、再現できなくても影響が高い指摘を要修正として、それ以外の確定指摘を参考として出力する。あわせて、変更全体の影響を高・中・低の1段階と短い段落で示す。
 
 PRがあっても、レビューやcommentはGitHubへ投稿しない。PRを他人の立場でレビューして投稿するには`github-pr-review`を使う。
 
@@ -39,7 +39,7 @@ PRがあっても、レビューやcommentはGitHubへ投稿しない。PRを他
 
   HEADがmerge commitの場合は、取り込んだ他人の変更をレビューしないよう「最新commitのみ」を選択肢から外す。
 
-- commitを省略すると、baseとHEADのmerge-baseからHEADまでのcommitと、未commit変更をまとめて対象にする。`--base`を省略した場合は、PRのbase repositoryを指すremoteからbase branchをfetchして使うので、fork構成でも古い`origin/main`をbaseにしない。ただし、PRがまだ無く`upstream` remoteも無いforkでは、`gh`がfork自身を返すため`origin/main`がbaseになる。対象がbranchの変更でopen PRがあれば、そのタイトルと本文を変更目的としてSubAgentへ渡す。remoteが無い、offlineなどでbaseを解決できない場合は、未commit変更があれば未commit変更のみをレビューし、無ければ`--base`の指定を求める。
+- commitを省略すると、baseとHEADのmerge-baseからHEADまでのcommitと、未commit変更をまとめて対象にする。`--base`を省略した場合は、PRのbase repositoryを指すremoteからbase branchをfetchして使うので、fork構成でも古い`origin/main`をbaseにしない。ただし、PRがまだ無く`upstream` remoteも無いforkでは、`gh`がfork自身を返すため`origin/main`がbaseになる。対象がbranchの変更でopen PRがあり、`--base`を省略したかPRのbaseと同じ値を指定した場合は、そのタイトルと本文を変更目的としてSubAgentへ渡す。remoteが無い、offlineなどでbaseを解決できない場合は、未commit変更があれば未commit変更のみをレビューし、無ければ`--base`の指定を求める。
 - commit指定時は、そのcommitとfirst parentの差分だけを対象にする。root commit、checkoutしていないbranchやPRは対象外。
 - `scripts/self_review_snapshot.sh`がsnapshot用のworktreeを`/tmp/self-review.*`に作る。レビューはこのsnapshotだけを読み、ユーザーのworking treeは変更しない。
 - 最初に、変更の説明、commit、diffから変更の意図を2〜3文で言い直し、SubAgentへ渡す。指摘は、この意図が破られるかどうかで判定される。意図を1つに決められない場合はユーザーに確認する。
@@ -55,7 +55,7 @@ PRがあっても、レビューやcommentはGitHubへ投稿しない。PRを他
 
 ## 依存
 
-- agent: [`code-reviewer-finder`](../../../agents/.apm/agents/code-reviewer-finder.md)、[`code-reviewer-claim`](../../../agents/.apm/agents/code-reviewer-claim.md)、[`code-reviewer-verifier`](../../../agents/.apm/agents/code-reviewer-verifier.md)。Claude Code pluginとapmで配布される。`apm install -t codex`ではCodexのagent形式へ変換され、tools制限は失われる。その他の方法でinstallした場合は、同じpromptを汎用のSubAgentへ渡して代替する。
+- agent: [`code-reviewer-finder`](../../../agents/.apm/agents/code-reviewer-finder.md)、[`code-reviewer-claim`](../../../agents/.apm/agents/code-reviewer-claim.md)、[`code-reviewer-verifier`](../../../agents/.apm/agents/code-reviewer-verifier.md)。Claude Code pluginとapmで配布される。`apm install -t codex`ではCodexのagent形式へ変換される。その他の方法でinstallした場合は、同じpromptを汎用のSubAgentへ渡して代替する。
 - `git`、`jq`、bash。`--base`を省略したときのbaseの解決とPRの情報の取得には`gh`
 - 任意: [`hunk`](https://github.com/modem-dev/hunk)。hunk sessionが無いときにpaneを開くには[Herdr](https://github.com/herdrdev/herdr)
 

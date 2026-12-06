@@ -118,15 +118,15 @@ flowchart LR
 | `github-issue-resolve`      | `git`, `gh`                          | -                         |
 | `github-issue-update`       | `gh`                                 | -                         |
 | `github-pr-create`          | `git`, `gh`                          | -                         |
-| `github-pr-fix`             | `git`, `gh`                          | -                         |
+| `github-pr-fix`             | `git`, `gh`, `jq`                    | -                         |
 | `github-pr-review`          | `git`, `gh`, `jq`, `python3`         | -                         |
-| `github-resolve-pr-comment` | `git`, `gh`                          | -                         |
+| `github-resolve-pr-comment` | `git`, `gh`, `jq`                    | -                         |
 | `work-report`               | `git`, `gh`, `jq`, `python3` (3.11+) | -                         |
 | `resume-other-agent`        | `git`, `rg`, `jq`                    | -                         |
 | `experiment-plan`           | -                                    | `oxfmt`                   |
 | `self-review`               | `git`, `gh`, `jq`                    | `hunk`, `herdr`           |
 | `skill-review`              | `shellcheck`, `shfmt`, `ruff`        | `claude` CLI, `codex` CLI |
-| `writing-skills`            | -                                    | Graphviz (`dot`)          |
+| `writing-skills`            | -                                    | Node.js, Graphviz (`dot`) |
 | `exhtml`                    | `python3`                            | -                         |
 | `duckdb`                    | `duckdb` CLI (1.5+)                  | -                         |
 | `ghostty-control`           | macOS, Ghostty (1.4+)                | -                         |
@@ -274,4 +274,4 @@ symlinkは [scripts/link_skills.py](scripts/link_skills.py) が生成する。sk
 mise run release 0.2.0
 ```
 
-`.claude-plugin/plugin.json` と `.codex-plugin/plugin.json` へversionをsyncしてcommitし、`v0.2.0` タグを作成してpushする。tagのpushで [release.yml](.github/workflows/release.yml) が起動し、tagとmanifestのversion一致を検証した上でGitHub Releaseを自動作成する。
+`.claude-plugin/plugin.json`、`.codex-plugin/plugin.json`、`agents/apm.yml` へversionをsyncしてcommitし、`v0.2.0` タグを作成してpushする。tagのpushで [release.yml](.github/workflows/release.yml) が起動し、tagとmanifestのversion一致を検証した上でGitHub Releaseを自動作成する。

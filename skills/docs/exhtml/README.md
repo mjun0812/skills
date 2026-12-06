@@ -9,8 +9,6 @@ The look is fixed by a bundled template; the agent writes only the content. It i
 ## Usage
 
 - 「HTMLで解説して」
-- 「exhtmlで作って」
-- 「解説ページにして」
 - 「HTMLにまとめて」
 
 ## Behavior
@@ -19,8 +17,8 @@ The look is fixed by a bundled template; the agent writes only the content. It i
 - The glossary is written after the body and holds only terms the intended reader does not know, in the order they first appear in the body. It has at most 20 entries, and every entry is linked from the body.
 - Fills `assets/template.html`. The template part, the runtime block (theme toggle and table of contents generation), and page-specific `<style>` / `<script>` are not edited. Unused optional blocks (MathJax, Shiki, Mermaid) are removed.
 - Runs `scripts/check_exhtml.py` and fixes the file until it reports `ok`. A file that has not passed is not reported as a result.
-- Output goes to `/tmp/YYYY-MM-DD-<slug>.html`, overwriting a file with the same name. An existing exhtml page is updated in place: the file name stays and only the body, glossary, and `updated` change.
-- On macOS it opens the file with `open`; if that fails the path is simply reported.
+- Output goes to `/tmp/YYYY-MM-DD-<slug>.html`, overwriting a file with the same name. An existing exhtml page is updated by changing only the body, glossary, and `updated`.
+- On macOS it opens the file with `open`.
 - Design rules: template tokens only for color, rounded corners only on chips, and no emoji, gradients, shadows, or external images. Figures use hand-drawn SVG for structure and Mermaid for branching, sequence, ER, and state diagrams. Simple one-way procedures are numbered lists, not figures.
 
 ## Dependencies
