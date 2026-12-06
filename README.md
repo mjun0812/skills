@@ -59,12 +59,6 @@ The `test-prune` skill is based on [catnose's post](https://x.com/catnose99/stat
 
 The `writing-skills` skill is adapted from the [`writing-skills` skill in obra/superpowers v6.4.2](https://github.com/obra/superpowers/tree/v6.4.2/skills/writing-skills). Its `test-driven-development` skill is bundled under `references/` instead of being installed as a separate skill. The original is released under the MIT License, kept in `skills/agent-skill/writing-skills/LICENSE`.
 
-### [research](skills/research)
-
-| skill                                          | Description                                                                                                           |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| [deep-research](skills/research/deep-research) | Deep-research a topic with web search, present a cited Markdown note, and save it in the current directory on request |
-
 ### [writing](skills/writing)
 
 | skill                                                               | Description                                                                |
@@ -134,7 +128,6 @@ External tools each skill depends on are listed below. Without an optional tool,
 | `self-review`               | `git`, `gh`, `jq`                    | `hunk`, `herdr`           |
 | `skill-review`              | `shellcheck`, `shfmt`, `ruff`        | `claude` CLI, `codex` CLI |
 | `writing-skills`            | -                                    | Graphviz (`dot`)          |
-| `deep-research`             | `oxfmt`                              | -                         |
 | `exhtml`                    | `python3`                            | -                         |
 | `exmd`                      | `python3`                            | -                         |
 | `duckdb`                    | `duckdb` CLI (1.5+)                  | -                         |
