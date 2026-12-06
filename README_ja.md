@@ -59,12 +59,6 @@ My [Agent Skills](https://agentskills.io).
 
 `writing-skills` skillは、[obra/superpowers v6.4.2の`writing-skills` skill](https://github.com/obra/superpowers/tree/v6.4.2/skills/writing-skills)をもとに改変した。同じrepoの`test-driven-development` skillは、独立したskillとしてinstallせず`references/`へ同梱している。原文はMIT Licenseで公開されており、ライセンス文は`skills/agent-skill/writing-skills/LICENSE`に置いている。
 
-### [research](skills/research)
-
-| skill                                                       | 説明                                                                                          |
-| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| [deep-research](skills/research/deep-research/README_ja.md) | テーマをdeep researchして引用付きの調査メモを提示し、確認のうえカレントディレクトリに保存する |
-
 ### [writing](skills/writing)
 
 | skill                                                                            | 説明                                                     |
@@ -134,7 +128,6 @@ flowchart LR
 | `self-review`               | `git`, `gh`, `jq`                    | `hunk`, `herdr`           |
 | `skill-review`              | `shellcheck`, `shfmt`, `ruff`        | `claude` CLI, `codex` CLI |
 | `writing-skills`            | -                                    | Graphviz (`dot`)          |
-| `deep-research`             | `oxfmt`                              | -                         |
 | `exhtml`                    | `python3`                            | -                         |
 | `exmd`                      | `python3`                            | -                         |
 | `duckdb`                    | `duckdb` CLI (1.5+)                  | -                         |

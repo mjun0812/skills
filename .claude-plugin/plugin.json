@@ -33,7 +33,6 @@
     "./skills/planning/experiment-plan",
     "./skills/planning/grill-me",
     "./skills/planning/grill-self",
-    "./skills/research/deep-research",
     "./skills/review/self-review",
     "./skills/review/test-prune",
     "./skills/tools/duckdb",
