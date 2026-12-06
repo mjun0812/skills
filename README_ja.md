@@ -61,7 +61,7 @@ My [Agent Skills](https://agentskills.io).
 | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | [writing-skills](skills/agent-skill/writing-skills/README_ja.md) | skillを作成・編集・レビューする。skillなしとskillありでsubagentに実行させ、agentが従うかを確かめる |
 
-`writing-skills` skillは、[obra/superpowers v6.4.2の`writing-skills` skill](https://github.com/obra/superpowers/tree/v6.4.2/skills/writing-skills)をもとに改変した。同じrepoの`test-driven-development` skillは、独立したskillとしてinstallせず`references/`へ同梱している。原文はMIT Licenseで公開されており、ライセンス文は`skills/agent-skill/writing-skills/LICENSE`に置いている。
+`writing-skills` skillは、[obra/superpowers v6.4.2の`writing-skills` skill](https://github.com/obra/superpowers/tree/v6.4.2/skills/writing-skills)をもとに改変した。原文はMIT Licenseで公開されており、ライセンス文は`skills/agent-skill/writing-skills/LICENSE`に置いている。
 
 ### [writing](skills/writing)
 
