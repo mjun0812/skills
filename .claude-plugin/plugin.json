@@ -33,6 +33,7 @@
     "./skills/tools/duckdb",
     "./skills/tools/ghostty-control",
     "./skills/tools/wezterm-control",
+    "./skills/tools/x-read",
     "./skills/writing/cognitive-rhythm-writing",
     "./skills/writing/japanese-tech-writing",
     "./skills/writing/japanese-writing",
