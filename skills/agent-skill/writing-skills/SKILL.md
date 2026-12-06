@@ -1,6 +1,6 @@
 ---
 name: writing-skills
-description: agent skillを作成・編集し、agentが実際に従うかを検証するSkill。ユーザーが「skillを作って」「このskillを直して」と依頼したときや、deploy前にskillの動作を確かめるときに使うこと。既存のskillを固定の基準で採点する場合は使わない(skill-reviewを使う)
+description: agent skillを作成・編集・レビューし、agentが実際に従うかを検証するSkill。ユーザーが「skillを作って」「このskillを直して」「このskillをレビューして」「このskillを評価して」と依頼したときや、deploy前にskillの動作を確かめるときに使うこと。
 ---
 
 # Writing Skills
@@ -18,6 +18,8 @@ description: agent skillを作成・編集し、agentが実際に従うかを検
 **必須の前提知識:** このskillを使う前に、[references/test-driven-development.md](references/test-driven-development.md) を必ず理解すること。この文書は基本となるRED-GREEN-REFACTORサイクルを定義している。このskillはTDDを文書に適用したものだ。
 
 **公式ガイダンス:** Anthropicによるskill作成のベストプラクティスは [references/anthropic-best-practices.md](references/anthropic-best-practices.md) を参照すること。この文書は、このskillのTDD中心のアプローチを補う追加のパターンとガイドラインを示す。
+
+**既存のskillのレビュー:** skillを編集せずにレビュー・評価するよう依頼されたら、[references/reviewing-skills.md](references/reviewing-skills.md) を読み、その手順に従うこと。
 
 ## skillとは
 
