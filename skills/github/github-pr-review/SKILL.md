@@ -13,6 +13,7 @@ Claim SubAgentは、PR本文が述べる検証の結果、範囲、影響範囲�
 指摘候補は、1件ずつVerifier SubAgentが実コードを実行して反証を試みる。
 Verifierは確定した指摘に、再現できたかどうかと影響(高・中・低)を付ける。
 再現できて影響が中以上の指摘と、再現できなくても影響が高い指摘を要修正事項として、それ以外の確定指摘を参考の指摘として、レビューレポートとinline commentに投稿する。
+Finderは指摘候補とは別に、変更全体の影響を高・中・低の1段階と短い段落で出力する。レビューレポートには、2つのFinderの結果をまとめた変更全体の影響を、指摘とは別の節に載せる。変更全体の影響はVerdictを変えない。
 
 ## Arguments
 
@@ -122,12 +123,19 @@ FinderとClaimには、テストや再現コードの実行を許可する。実
 
 #### Phase 2.2: 候補の選別と検証
 
-各SubAgentの出力から候補を選別し、候補ごとに独立した `code-reviewer-verifier` を並列に起動して反証を試みる。verdictが `confirmed` の候補だけを確定指摘とし、`refuted` / `uncertain` は破棄して、verdictごとの件数を数える。verifierは確定指摘に、`証明` として `再現` か `追跡` を、案を踏まえて確定した `影響` として `高`、`中`、`低` のどれかを付ける。`再現` で影響が高か中の指摘と、`追跡` で影響が高の指摘を要修正事項とし、それ以外の確定指摘を参考の指摘とする。候補が0件ならこのステップをスキップする。
+各SubAgentの出力から候補を選別し、候補ごとに独立した `code-reviewer-verifier` を並列に起動して反証を試みる。verdictが `confirmed` の候補だけを確定指摘とし、`refuted` / `uncertain` は破棄して、verdictごとの件数を数える。verifierは確定指摘に、`証明` として `再現` か `追跡` を、案を踏まえて確定した `影響` として `高`、`中`、`低` のどれかを付ける。`再現` で影響が高か中の指摘と、`追跡` で影響が高の指摘を要修正事項とし、それ以外の確定指摘を参考の指摘とする。候補が0件ならverifierを起動せず、候補の選別と検証をスキップする。変更全体の影響は、候補が0件でも下の段落で決める。
 
 - 各SubAgentが出力した指摘をすべて候補とする。verifierの起動前に、同じ `filepath:line` または同じ根本原因の候補を1件にまとめる。重複統合はこの1回だけとする
 - 候補を `prior-findings.json` の以前の指摘と照合する。同じ根本原因の以前の指摘が見送りか却下で決着している候補は、その判断の前提が対象変更で崩れたことを候補自身が `file:line` で示していない限り、verifierの前で破棄する。修正済みとされた指摘と同じ根本原因の候補は、修正が不十分だという主張としてverifierへ渡す。照合した以前の指摘と返信は `<related-thread>` としてverifierの反証材料にする
 - Claim候補は、先に確定したFinder由来の指摘と同じ行または同じ根本原因のものを破棄する。Finder、Claimの順に確定する
 - Claimの出力の `一致` と `未確認` は候補にせず、主張の件数としてPhase 4の報告に使う
+
+候補の有無にかかわらず、Finderの出力の `変更の影響:` の行と段落から、変更全体の影響を1つに決める。この行と段落は候補にせず、verifierへも渡さない。
+
+- 2つのFinderが出した段階のうち高いほうを採り、両方の段落をもとに3文以内の段落を出力言語で書く
+- 片方のFinderだけが段階を出した場合は、その段階と段落を使う
+- どちらのFinderも段階を出さなかった場合は、変更全体の影響を持たない。専用agentを使えない環境では、同じpromptにagent定義の本文が含まれず、段階が返らないことがある
+- 呼び出し元は、Finderの出力に無い段階や段落を作らない
 
 次のprompt templateを使用する。
 
@@ -166,7 +174,7 @@ FinderとClaimには、テストや再現コードの実行を許可する。実
    python "<skill-dir>/scripts/render_review.py" --pr-text "<review-temp-dir>/pr.md"
    ```
 
-3. [確定指摘の書き方と findings.json](references/findings.md) に従い、確定指摘を出力言語で校正して `<review-temp-dir>/findings.json` に書き出す。件数、順序、採否、技術的な意味、対象範囲、`path` / `line` / `side` は変えない。`impact` には、verifierの `影響` を `高` は `high`、`中` は `medium`、`低` は `low` として書く
+3. [確定指摘の書き方と findings.json](references/findings.md) に従い、確定指摘を出力言語で校正して `<review-temp-dir>/findings.json` に書き出す。件数、順序、採否、技術的な意味、対象範囲、`path` / `line` / `side` は変えない。`impact` には、verifierの `影響` を `高` は `high`、`中` は `medium`、`低` は `low` として書く。Phase 2.2で変更全体の影響を決めた場合は、`change_impact` の `level` に同じ対応で段階を、`description` に段落を書く。決めなかった場合は `change_impact` を書かない
 4. public repositoryへ投稿するとき、private (internalを含む) repositoryの情報を書かない。参照先の公開状態は書く前に確認し、確認できなければprivateとして扱う。伏せるときはrepository名、Issue/PR番号、URL、branch名、参照先固有のファイルパスや固有名詞を書かず、参照先で確認した事実だけを残す
 5. 全文のレポートとinline commentsを生成する。並び順、連番、項目名、Verdict、フッターはscriptが決める。検証エラーが出た場合は`findings.json`を直して再実行する
 
@@ -177,7 +185,7 @@ FinderとClaimには、テストや再現コードの実行を許可する。実
      --out-dir "<review-temp-dir>"
    ```
 
-   `<review-temp-dir>/report.md`と`<review-temp-dir>/comments.json`が生成され、標準出力にVerdictとして`APPROVE`または`REQUEST_CHANGES`が出力される。`report.md`は全指摘の詳細を載せたチャット用のレポートで、GitHubへは投稿しない。GitHubへ投稿するreview本文は指摘の一覧表だけで、Phase 3.2で`post_review.sh`が生成する。指摘の詳細はinline commentに載る。要修正事項が1件以上なら `REQUEST_CHANGES`、0件なら `APPROVE` になる。参考の指摘は、レポートとinline commentに載るが、Verdictを変えない。self reviewを含め、レポート内では `COMMENT` を使用しない。GitHub APIへ渡すeventはPhase 3.1で決める
+   `<review-temp-dir>/report.md`と`<review-temp-dir>/comments.json`が生成され、標準出力にVerdictとして`APPROVE`または`REQUEST_CHANGES`が出力される。`report.md`は全指摘の詳細を載せたチャット用のレポートで、GitHubへは投稿しない。GitHubへ投稿するreview本文は指摘の一覧表だけで、Phase 3.2で`post_review.sh`が生成する。指摘の詳細はinline commentに載る。要修正事項が1件以上なら `REQUEST_CHANGES`、0件なら `APPROVE` になる。参考の指摘は、レポートとinline commentに載るが、Verdictを変えない。`change_impact` があれば、`report.md` と `body.md` の概要と判定の間に `## 変更の影響` の節が載り、本文は `<段階>: <段落>` になる。この節もVerdictを変えない。self reviewを含め、レポート内では `COMMENT` を使用しない。GitHub APIへ渡すeventはPhase 3.1で決める
 
 6. 日本語で出力し、`jafix` を使える場合は、`--auto` でも投稿文面を確認する。
    - 空配列 `[]` を書いた一時JSONファイルを手順5のコマンドに `--posted` で渡し、リンク追加前の `body.md` を生成する。

@@ -147,11 +147,11 @@ External tools each skill depends on are listed below. Without an optional tool,
 
 The github-pr-review and self-review skills use the following three reviewer agents defined in [agents/.apm/agents/](agents/.apm/agents/).
 
-| Agent                                                                    | Role                                                                                                                                                      |
-| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`code-reviewer-finder`](agents/.apm/agents/code-reviewer-finder.md)     | Looks across the whole change for candidate issues to resolve before it is finalized, attaching a reproduction to each                                    |
-| [`code-reviewer-claim`](agents/.apm/agents/code-reviewer-claim.md)       | Runs the validation, scope, and blast radius statements in the PR body against the real code and looks for mismatches                                     |
-| [`code-reviewer-verifier`](agents/.apm/agents/code-reviewer-verifier.md) | Runs the code to refute each candidate from finder and claim one at a time, and attaches to each `confirmed` one whether it was reproduced and its impact |
+| Agent                                                                    | Role                                                                                                                                                                                     |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`code-reviewer-finder`](agents/.apm/agents/code-reviewer-finder.md)     | Looks across the whole change for candidate issues to resolve before it is finalized, attaching a reproduction to each, and rates the impact of the whole change as high, medium, or low |
+| [`code-reviewer-claim`](agents/.apm/agents/code-reviewer-claim.md)       | Runs the validation, scope, and blast radius statements in the PR body against the real code and looks for mismatches                                                                    |
+| [`code-reviewer-verifier`](agents/.apm/agents/code-reviewer-verifier.md) | Runs the code to refute each candidate from finder and claim one at a time, and attaches to each `confirmed` one whether it was reproduced and its impact                                |
 
 Agents ship through the Claude Code plugin and through apm. They do not specify per-agent `tools` restrictions; available tools and permissions follow each runtime's configuration. In OpenCode, `mode: subagent` makes them load as subagents. With `apm install -t codex` they are converted to Codex agent format. On other install methods the skills fall back to generic subagents given the same prompts.
 

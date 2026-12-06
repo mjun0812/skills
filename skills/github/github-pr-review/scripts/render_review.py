@@ -19,8 +19,10 @@ details in the body, below the table.
 Each run prints the verdict (APPROVE or REQUEST_CHANGES) to stdout. A finding
 decides the verdict when its impact is high, or when its impact is medium and
 the code reproduced it; every other finding is listed without changing the
-verdict. Validation errors, including a language that does not match the PR
-text, are printed to stderr, one per line, with exit code 2.
+verdict. The optional change_impact is shown in its own section between the
+summary and the verdict and never changes the verdict. Validation errors,
+including a language that does not match the PR text, are printed to stderr,
+one per line, with exit code 2.
 
 The findings JSON is documented in references/findings.md. Every layout
 decision (ordering, numbering, field labels, footers) lives here so the
@@ -83,6 +85,13 @@ class Finding(TypedDict):
     completion_conditions: list[str | Condition]
 
 
+class ChangeImpact(TypedDict):
+    """How far the whole change reaches, apart from the impact of any finding."""
+
+    level: str
+    description: str
+
+
 class Document(TypedDict):
     """The findings document, validated before rendering."""
 
@@ -92,6 +101,7 @@ class Document(TypedDict):
     commit: str
     summary: str
     notes: NotRequired[list[str]]
+    change_impact: NotRequired[ChangeImpact]
     findings: list[Finding]
 
 
@@ -99,6 +109,7 @@ LABELS = {
     "ja": {
         "title": "PR Review",
         "summary": "概要",
+        "change_impact": "変更の影響",
         "verdict": "判定",
         "findings": "指摘事項",
         "none": "なし",
@@ -121,6 +132,7 @@ LABELS = {
     "en": {
         "title": "PR Review",
         "summary": "Summary",
+        "change_impact": "Change impact",
         "verdict": "Verdict",
         "findings": "Findings",
         "none": "N/A",
@@ -217,6 +229,16 @@ def validate(data: object, language: str) -> list[str]:
             errors.append(f"{key}: must be a non-empty string")
     if "notes" in data and not _is_str_list(data["notes"]):
         errors.append("notes: must be a list of non-empty strings")
+    if "change_impact" in data:
+        change_impact = data["change_impact"]
+        if not isinstance(change_impact, dict):
+            errors.append("change_impact: must be an object with level and description")
+        else:
+            if change_impact.get("level") not in IMPACTS:
+                errors.append(f"change_impact.level: must be one of {list(IMPACTS)}")
+            description = change_impact.get("description")
+            if not (isinstance(description, str) and description.strip()):
+                errors.append("change_impact.description: must be a non-empty string")
     findings = data.get("findings")
     if not isinstance(findings, list):
         return [*errors, "findings: must be a list"]
@@ -502,10 +524,20 @@ def render_body(
     """
     lb = LABELS[data["language"]]
     numbered = list(enumerate(findings, start=1))
+    change_impact = data.get("change_impact")
+    change_impact_section = (
+        [
+            f"## {lb['change_impact']}",
+            f"{lb[change_impact['level']]}: {change_impact['description'].strip()}",
+        ]
+        if change_impact
+        else []
+    )
     parts = [
         f"# {data['reviewer']} {lb['title']}",
         f"## {lb['summary']}",
         "\n".join([data["summary"].strip(), *data.get("notes", [])]),
+        *change_impact_section,
         f"## {lb['verdict']}",
         verdict,
         f"## {lb['findings']}",
