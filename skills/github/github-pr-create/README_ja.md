@@ -13,6 +13,7 @@ Issueの起票には[`github-issue-create`](../github-issue-create/README_ja.md)
 
 ```text
 /github-pr-create
+/github-pr-create --draft
 /github-pr-create --dry-run
 /github-pr-create language=ja
 ```
@@ -23,6 +24,7 @@ Issueの起票には[`github-issue-create`](../github-issue-create/README_ja.md)
 | ----------- | --------------------------------------------------------------------------------------------------------------------- |
 | `language`  | PRのタイトルと本文の言語(`ja`、`en`)。省略時はrepositoryのPR templateの言語、templateが無ければ会話の言語に従う。     |
 | `spec`      | `Closes`の最優先候補として扱うIssue番号。呼び出し元のskillから渡される。                                              |
+| `--draft`   | draft PRとして作成する。                                                                                              |
 | `--dry-run` | 生成したタイトル、本文、base/head、図・画像の成果物を提示する。push、添付のアップロード、`gh pr create`は実行しない。 |
 
 ## 動作

@@ -14,6 +14,7 @@ allowed-tools: Read, Write, Task, AskUserQuestion, Skill(git-commit), Bash(git:*
 
 - `language`: PRのタイトルと説明文の言語 (例: "ja", "en")。明示が無い場合は、repositoryのPR templateの言語を使う。templateが無ければ会話の言語に従う
 - `spec`: 解決するGitHub Issue番号 (任意。呼び出し元のskillから渡される)。関連Issue (`Closes`) の最優先候補として扱う
+- `--draft`: draft PRとして作成する
 - `--dry-run`: 生成したPRタイトル・本文・base/head branchと、図・画像があればローカル成果物と本文内の配置を提示する。push、添付のアップロード、`gh pr create` は実行しない
 
 ## 0. 事前チェック
@@ -84,7 +85,7 @@ diffが既存の関数、型、データ形式、設定、コマンドの挙動�
 ## 5. Pull Requestの作成
 
 本文はMarkdownファイルへ書き出し、`--body-file` で渡す。複数行本文、引用符、バッククォート、絵文字を `--body` の引数へ直接埋め込むとエスケープが崩れるため。
-`--base <base-branch>`、`--assignee @me`、決定したlabel、画像があれば画像ごとの `--attach` を付けて `gh pr create` を実行する。添付があれば [添付手順](references/visuals.md#添付と確認) の投稿後確認を行う。
+`--base <base-branch>`、`--assignee @me`、決定したlabel、画像があれば画像ごとの `--attach`、`--draft` が指定されていれば `--draft` を付けて `gh pr create` を実行する。添付があれば [添付手順](references/visuals.md#添付と確認) の投稿後確認を行う。
 
 ## 6. 結果の表示
 

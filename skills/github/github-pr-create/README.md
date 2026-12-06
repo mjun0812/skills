@@ -13,6 +13,7 @@ To file an issue instead, use [`github-issue-create`](../github-issue-create/REA
 
 ```text
 /github-pr-create
+/github-pr-create --draft
 /github-pr-create --dry-run
 /github-pr-create language=ja
 ```
@@ -23,6 +24,7 @@ To file an issue instead, use [`github-issue-create`](../github-issue-create/REA
 | ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | `language`  | Language of the PR title and body (`ja`, `en`). Defaults to the language of the repository's PR template, then the conversation language. |
 | `spec`      | Issue number to treat as the primary `Closes` candidate. Passed by calling skills.                                                        |
+| `--draft`   | Open the PR as a draft.                                                                                                                   |
 | `--dry-run` | Show the generated title, body, base/head, and any diagram or image artifacts. No push, no attachment upload, no `gh pr create`.          |
 
 ## Behavior

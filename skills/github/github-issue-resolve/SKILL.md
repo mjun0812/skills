@@ -112,7 +112,7 @@ Phase 3の間は以下の制約を守る。
    - 対象はPhase 3でworktree内に作られたすべての変更
    - Phase 1で決めた出力言語を `language` として渡す
 2. **Skill toolで `github-pr-create` を呼び、PRを作成する**:
-   - Phase 1で決めた出力言語を `language` として渡し、`--draft` の指定有無を転送する
+   - Phase 1で決めた出力言語を `language`、対象のissue番号を `spec` として渡し、`--draft` が指定されていれば `--draft` も渡す
    - push・PRタイトルと本文の生成・PR作成の実行はすべて連結先skillが行う。手順をこちらで再実装しない
 3. **メイン会話で結果を検証する**:
    - 作成されたPRのURLを `gh pr view <url> --json url,state` で確認する
