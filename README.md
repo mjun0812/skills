@@ -4,73 +4,166 @@ My [Agent Skills](https://agentskills.io).
 
 [日本語README](README_ja.md)
 
+## Installation
+
+- plugin: register mjun0812/skills as a plugin repository and install skills through it.
+- npx skills / gh skills / apm: copy only the skills you want as plain files
+
+See [docs/skill-distribution-comparison.md](docs/skill-distribution-comparison.md) for a detailed comparison of the five install methods.
+
+### Claude Code plugin
+
+```bash
+# in session
+/plugin marketplace add mjun0812/skills
+/plugin install mjun-skills@mjun
+# cli
+claude plugin marketplace add mjun0812/skills
+claude plugin install mjun-skills@mjun
+# update
+claude plugin update mjun-skills@mjun
+```
+
+### Codex plugin
+
+```bash
+codex plugin marketplace add mjun0812/skills
+codex plugin add mjun-skills@mjun
+codex plugin marketplace upgrade mjun
+codex plugin remove mjun-skills@mjun
+```
+
+### npx skills
+
+```bash
+# Select skills and target agents interactively
+npx skills add mjun0812/skills
+
+# Install all skills
+npx skills add mjun0812/skills --all
+# Install specific skills
+npx skills add mjun0812/skills --skill git-commit --skill github-pr-create
+npx skills add mjun0812/skills --skill git-commit -a claude-code -y
+
+# Install to the user global scope instead of the project
+npx skills add mjun0812/skills --skill git-commit -g
+
+# Update (uses skills-lock.json)
+npx skills update
+```
+
+### gh skill
+
+```bash
+gh skill install mjun0812/skills
+
+# Install all skills
+gh skill install mjun0812/skills --all
+# Install a specific skill with target agent and scope
+gh skill install mjun0812/skills git-commit --agent claude-code --scope user
+gh skill install mjun0812/skills git-commit --agent codex --scope project
+
+# Pin to a git tag
+gh skill install mjun0812/skills git-commit@v1.0.0
+
+# Update
+gh skill update
+```
+
+### [apm](https://github.com/microsoft/apm)
+
+Requires apm 0.38 or later.
+
+```bash
+# Install the whole repo (registered as a plugin in Claude Code)
+apm install mjun0812/skills
+
+# Install specific skills (in Claude Code, project scope only)
+apm install mjun0812/skills --skill git-commit
+
+# Install a single skill by subpath (also works with -g)
+apm install mjun0812/skills/skills/git/git-commit
+
+# Install the reviewer agents only (use with skills installed by subpath)
+apm install mjun0812/skills/agents
+
+# Specify target harnesses
+apm install mjun0812/skills -t claude,codex
+
+# Pin to a git tag
+apm install mjun0812/skills#v1.0.0
+
+# Update
+apm update
+```
+
 ## Skills
+
+Skills marked × in the `auto-invoke` column run only when the user names them.
 
 ### [git](skills/git) / [github](skills/github)
 
-| skill                                                                | Description                                                                                            |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| [git-commit](skills/git/git-commit)                                  | Review the current changes and commit them in Conventional Commits format                              |
-| [git-fix-conflict](skills/git/git-fix-conflict)                      | Detect and resolve conflicts from merge, rebase, cherry-pick, and more                                 |
-| [github-fix-ci](skills/github/github-fix-ci)                         | Analyze CI failures and fix them automatically                                                         |
-| [github-issue-create](skills/github/github-issue-create)             | Verify the claims in the draft and search related issues, then create one GitHub Issue                 |
-| [github-issue-resolve](skills/github/github-issue-resolve)           | Run investigation → worktree creation → implementation → PR creation end-to-end from an issue          |
-| [github-issue-update](skills/github/github-issue-update)             | Review open issues across the board and apply close / follow-up / label changes in bulk after approval |
-| [github-pr-create](skills/github/github-pr-create)                   | Create a Pull Request from the current branch                                                          |
-| [github-pr-fix](skills/github/github-pr-fix)                         | Detect all PR problems (conflicts, CI failures, review comments) and fix them in a git worktree        |
-| [github-pr-review](skills/github/github-pr-review)                   | Review a PR with Finder/Verifier subagents and post a report and inline comments                       |
-| [github-resolve-pr-comment](skills/github/github-resolve-pr-comment) | Check PR review comments, address them, and reply                                                      |
-| [work-report](skills/github/work-report)                             | Report the PR, issue, review, and coding agent work done in a period as one HTML page                  |
+| skill                                                                | auto-invoke | Description                                                                                            |
+| -------------------------------------------------------------------- | :---------: | ------------------------------------------------------------------------------------------------------ |
+| [git-commit](skills/git/git-commit)                                  |      ○      | Review the current changes and commit them in Conventional Commits format                              |
+| [git-fix-conflict](skills/git/git-fix-conflict)                      |      ○      | Detect and resolve conflicts from merge, rebase, cherry-pick, and more                                 |
+| [github-fix-ci](skills/github/github-fix-ci)                         |      ○      | Analyze CI failures and fix them automatically                                                         |
+| [github-issue-create](skills/github/github-issue-create)             |      ○      | Verify the claims in the draft and search related issues, then create one GitHub Issue                 |
+| [github-issue-resolve](skills/github/github-issue-resolve)           |      ○      | Run investigation → worktree creation → implementation → PR creation end-to-end from an issue          |
+| [github-issue-update](skills/github/github-issue-update)             |      ×      | Review open issues across the board and apply close / follow-up / label changes in bulk after approval |
+| [github-pr-create](skills/github/github-pr-create)                   |      ○      | Create a Pull Request from the current branch                                                          |
+| [github-pr-fix](skills/github/github-pr-fix)                         |      ○      | Detect all PR problems (conflicts, CI failures, review comments) and fix them in a git worktree        |
+| [github-pr-review](skills/github/github-pr-review)                   |      ○      | Review a PR with Finder/Verifier subagents and post a report and inline comments                       |
+| [github-resolve-pr-comment](skills/github/github-resolve-pr-comment) |      ○      | Check PR review comments, address them, and reply                                                      |
+| [work-report](skills/github/work-report)                             |      ×      | Report the PR, issue, review, and coding agent work done in a period as one HTML page                  |
 
 `github-pr-create` is inspired by the [`pr` skill in mattpocock/skills](https://github.com/mattpocock/skills/tree/main/skills/engineering/pr).
 
 ### [delegation](skills/delegation)
 
-| skill                                                      | Description                                                                     |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| [resume-other-agent](skills/delegation/resume-other-agent) | Restore another coding agent's previous work from its session log and resume it |
+| skill                                                      | auto-invoke | Description                                                                     |
+| ---------------------------------------------------------- | :---------: | ------------------------------------------------------------------------------- |
+| [resume-other-agent](skills/delegation/resume-other-agent) |      ×      | Restore another coding agent's previous work from its session log and resume it |
 
 ### [planning](skills/planning)
 
-| skill                                              | Description                                                                                                     |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| [experiment-plan](skills/planning/experiment-plan) | Refine a machine learning experiment plan through dialogue and save it                                          |
-| [grill-me](skills/planning/grill-me)               | Keep questioning the user until every decision point in a plan or design is resolved                            |
-| [grill-self](skills/planning/grill-self)           | Resolve every decision point through the agent's own research and self-questioning, then present a decision log |
+| skill                                              | auto-invoke | Description                                                                                                     |
+| -------------------------------------------------- | :---------: | --------------------------------------------------------------------------------------------------------------- |
+| [experiment-plan](skills/planning/experiment-plan) |      ○      | Refine a machine learning experiment plan through dialogue and save it                                          |
+| [grill-me](skills/planning/grill-me)               |      ○      | Keep questioning the user until every decision point in a plan or design is resolved                            |
+| [grill-self](skills/planning/grill-self)           |      ○      | Resolve every decision point through the agent's own research and self-questioning, then present a decision log |
 
 ### [review](skills/review)
 
-| skill                                    | Description                                                                                                            |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| [self-review](skills/review/self-review) | Adversarially review your own branch changes or one commit and report only verified findings without posting to GitHub |
+| skill                                    | auto-invoke | Description                                                                                                            |
+| ---------------------------------------- | :---------: | ---------------------------------------------------------------------------------------------------------------------- |
+| [self-review](skills/review/self-review) |      ○      | Adversarially review your own branch changes or one commit and report only verified findings without posting to GitHub |
 
 ### [prompts](skills/prompts)
 
-| skill                                               | Description                                                                             |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| [agent-text-prune](skills/prompts/agent-text-prune) | Audit agent-facing text and prune it by replacing it with code, types, lints, and tests |
-| [test-prune](skills/prompts/test-prune)             | Examine every test in the codebase and list the ones that can be deleted or merged      |
+| skill                                               | auto-invoke | Description                                                                             |
+| --------------------------------------------------- | :---------: | --------------------------------------------------------------------------------------- |
+| [prune-agent-text](skills/prompts/prune-agent-text) |      ×      | Audit agent-facing text and prune it by replacing it with code, types, lints, and tests |
+| [prune-test](skills/prompts/prune-test)             |      ×      | Examine every test in the codebase and list the ones that can be deleted or merged      |
 
-The `agent-text-prune` skill is based on [poteto's post](https://x.com/poteto/status/2128595523787431957).
+The `prune-agent-text` skill is based on [poteto's post](https://x.com/poteto/status/2128595523787431957).
 
-The `test-prune` skill is based on [catnose's post](https://x.com/catnose99/status/2098238001403113924).
+The `prune-test` skill is based on [catnose's post](https://x.com/catnose99/status/2098238001403113924).
 
 ### [agent-skill](skills/agent-skill)
 
-| skill                                               | Description                                                                                    |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| [writing-skills](skills/agent-skill/writing-skills) | Create, edit, or review a skill: run subagents without and with it to check that agents comply |
-
-The `writing-skills` skill is adapted from the [`writing-skills` skill in obra/superpowers v6.4.2](https://github.com/obra/superpowers/tree/v6.4.2/skills/writing-skills). The original is released under the MIT License, kept in `skills/agent-skill/writing-skills/LICENSE`.
+| skill                                               | auto-invoke | Description                                                                                    |
+| --------------------------------------------------- | :---------: | ---------------------------------------------------------------------------------------------- |
+| [writing-skills](skills/agent-skill/writing-skills) |      ○      | Create, edit, or review a skill: run subagents without and with it to check that agents comply |
 
 ### [writing](skills/writing)
 
-| skill                                                               | Description                                                                |
-| ------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| [cognitive-rhythm-writing](skills/writing/cognitive-rhythm-writing) | Guidelines for designing rhythm and tempo in expository writing            |
-| [japanese-tech-writing](skills/writing/japanese-tech-writing)       | Writing guidelines for Japanese technical documents and book manuscripts   |
-| [japanese-writing](skills/writing/japanese-writing)                 | Write or revise Japanese prose under rules chosen for the kind of document |
-| [stop-ai-slop-jp](skills/writing/stop-ai-slop-jp)                   | Rewrite AI-generated Japanese into natural, readable prose                 |
+| skill                                                               | auto-invoke | Description                                                                |
+| ------------------------------------------------------------------- | :---------: | -------------------------------------------------------------------------- |
+| [cognitive-rhythm-writing](skills/writing/cognitive-rhythm-writing) |      ○      | Guidelines for designing rhythm and tempo in expository writing            |
+| [japanese-tech-writing](skills/writing/japanese-tech-writing)       |      ○      | Writing guidelines for Japanese technical documents and book manuscripts   |
+| [japanese-writing](skills/writing/japanese-writing)                 |      ○      | Write or revise Japanese prose under rules chosen for the kind of document |
+| [stop-ai-slop-jp](skills/writing/stop-ai-slop-jp)                   |      ○      | Rewrite AI-generated Japanese into natural, readable prose                 |
 
 The `cognitive-rhythm-writing` skill is adapted from [k16shikano's original gist](https://gist.github.com/k16shikano/eb2929f13ed19c97188393d297be8432).
 
@@ -80,18 +173,18 @@ The `japanese-writing` skill merges the rules of `japanese-tech-writing` and `st
 
 ### [docs](skills/docs)
 
-| skill                            | Description                                                                                                       |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| [doc-sync](skills/docs/doc-sync) | Detect and fix drift between documentation and the implementation                                                 |
-| [exhtml](skills/docs/exhtml)     | Explain a concept or system as a single self-contained HTML page with a glossary, figures, and a dark/light theme |
+| skill                            | auto-invoke | Description                                                                                                       |
+| -------------------------------- | :---------: | ----------------------------------------------------------------------------------------------------------------- |
+| [doc-sync](skills/docs/doc-sync) |      ×      | Detect and fix drift between documentation and the implementation                                                 |
+| [exhtml](skills/docs/exhtml)     |      ○      | Explain a concept or system as a single self-contained HTML page with a glossary, figures, and a dark/light theme |
 
 ### [tools](skills/tools)
 
-| skill                                           | Description                                                                                           |
-| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| [duckdb](skills/tools/duckdb)                   | Check the schema of record-based data files with the DuckDB CLI before aggregating or converting them |
-| [ghostty-control](skills/tools/ghostty-control) | Control Ghostty windows, tabs, and terminals on macOS via AppleScript                                 |
-| [wezterm-control](skills/tools/wezterm-control) | Control wezterm panes, tabs, and windows via `wezterm cli`                                            |
+| skill                                           | auto-invoke | Description                                                                                           |
+| ----------------------------------------------- | :---------: | ----------------------------------------------------------------------------------------------------- |
+| [duckdb](skills/tools/duckdb)                   |      ○      | Check the schema of record-based data files with the DuckDB CLI before aggregating or converting them |
+| [ghostty-control](skills/tools/ghostty-control) |      ○      | Control Ghostty windows, tabs, and terminals on macOS via AppleScript                                 |
+| [wezterm-control](skills/tools/wezterm-control) |      ○      | Control wezterm panes, tabs, and windows via `wezterm cli`                                            |
 
 ### Skill's Dependencies
 
@@ -141,117 +234,6 @@ The github-pr-review and self-review skills use the following three reviewer age
 | [`code-reviewer-verifier`](agents/.apm/agents/code-reviewer-verifier.md) | Runs the code to refute each candidate from finder and claim one at a time, and attaches to each `confirmed` one whether it was reproduced and its impact                                |
 
 Agents ship through the Claude Code plugin and through apm. They do not specify per-agent `tools` restrictions; available tools and permissions follow each runtime's configuration. In OpenCode, `mode: subagent` makes them load as subagents. With `apm install -t codex` they are converted to Codex agent format. On other install methods the skills fall back to generic subagents given the same prompts.
-
-## Installation
-
-- plugin: register mjun0812/skills as a plugin repository and install skills through it.
-- npx skills / gh skills / apm: copy only the skills you want as plain files
-
-See [docs/skill-distribution-comparison.md](docs/skill-distribution-comparison.md) for a detailed comparison of the five install methods.
-
-### Claude Code plugin
-
-```bash
-# in session
-/plugin marketplace add mjun0812/skills
-/plugin install mjun-skills@mjun
-# cli
-claude plugin marketplace add mjun0812/skills
-claude plugin install mjun-skills@mjun
-# update
-claude plugin update mjun-skills@mjun
-```
-
-### Codex plugin
-
-```bash
-codex plugin marketplace add mjun0812/skills
-codex plugin add mjun-skills
-codex plugin marketplace upgrade mjun
-codex plugin remove mjun-skills
-```
-
-### npx skills
-
-```bash
-# Select skills and target agents interactively
-npx skills add mjun0812/skills
-
-# Install all skills
-npx skills add mjun0812/skills --all
-# Install specific skills
-npx skills add mjun0812/skills --skill git-commit --skill github-pr-create
-npx skills add mjun0812/skills --skill git-commit -a claude-code -y
-
-# Install to the user global scope instead of the project
-npx skills add mjun0812/skills --skill git-commit -g
-
-# Update (uses skills-lock.json)
-npx skills update
-```
-
-### gh skill
-
-```bash
-gh skill install mjun0812/skills
-
-# Install all skills
-gh skill install mjun0812/skills --all
-# Install a specific skill with target agent and scope
-gh skill install mjun0812/skills git-commit --agent claude-code --scope user
-gh skill install mjun0812/skills git-commit --agent codex --scope project
-
-# Pin to a git tag
-gh skill install mjun0812/skills git-commit@v1.0.0
-
-# Update
-gh skill update
-```
-
-### [apm](https://github.com/microsoft/apm)
-
-```bash
-# Install all skills
-apm install mjun0812/skills
-
-# Install specific skills (persisted to apm.yml / apm.lock.yaml)
-apm install mjun0812/skills --skill git-commit
-
-# Install a single skill by subpath
-apm install mjun0812/skills/skills/git/git-commit
-
-# Install the reviewer agents only (use with skills installed by subpath)
-apm install mjun0812/skills/agents
-
-# Specify target harnesses
-apm install mjun0812/skills -t claude,codex
-
-# Pin to a git tag
-apm install mjun0812/skills#v1.0.0
-
-# Update
-apm update
-```
-
-Since apm 0.37, apm treats this repo as a plugin for Claude Code. What gets installed into Claude Code therefore depends on how you specify the dependency and on the scope (confirmed with apm 0.38.0).
-
-| Specification                     | project scope                                                 | user scope (`-g`)                            |
-| --------------------------------- | ------------------------------------------------------------- | -------------------------------------------- |
-| Whole repo                        | Registered as a plugin; skills are named `mjun-skills:<name>` | Same                                         |
-| Selected by `--skill` / `skills:` | Copied into `.claude/skills/`                                 | Not installed (warns `Parked native plugin`) |
-| Subpath                           | Copied into `.claude/skills/`                                 | Copied into `~/.claude/skills/`              |
-
-To install selected skills into Claude Code with `-g`, specify each skill by subpath. A subpath install does not include the agents, so add `mjun0812/skills/agents` as well. For targets other than Claude Code, files are copied regardless of the specification.
-
-### Removed skills
-
-How a skill removed from this repo is handled depends on the install method.
-
-| Method                     | Behavior                                                                          |
-| -------------------------- | --------------------------------------------------------------------------------- |
-| Claude Code / Codex plugin | Removed automatically on update (the whole bundle is replaced)                    |
-| apm                        | Removed automatically on update (cleaned up as stale files based on the lockfile) |
-| npx skills / gh skill      | Local copies remain; delete them manually                                         |
 
 ## Local testing
 

@@ -1,4 +1,4 @@
-# test-prune
+# prune-test
 
 [English](README.md)
 
@@ -9,10 +9,10 @@
 ## 使い方
 
 ```text
-/test-prune
+/prune-test
 ```
 
-Codexでは`$test-prune`で指定する。
+Codexでは`$prune-test`で指定する。
 
 ## 動作
 

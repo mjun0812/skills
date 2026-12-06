@@ -1,4 +1,4 @@
-# test-prune
+# prune-test
 
 [日本語](README_ja.md)
 
@@ -9,10 +9,10 @@ The skill has `disable-model-invocation: true`. It runs only when the user names
 ## Usage
 
 ```text
-/test-prune
+/prune-test
 ```
 
-In Codex, name it with `$test-prune`.
+In Codex, name it with `$prune-test`.
 
 ## Behavior
 

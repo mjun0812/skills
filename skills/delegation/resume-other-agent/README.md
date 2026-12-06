@@ -6,15 +6,16 @@ Take the session ID of another coding agent (Codex or Claude Code), find its ses
 
 The output is `.ai-handoff/resumed-session.md`, written from `references/resumed-session-template.md`.
 
-## Usage
+The skill has `disable-model-invocation: true`. It runs only when the user names it; the running agent never picks it from the request on its own.
 
-- "前回のsessionから再開して"
-- "Codexの続きをやって"
+## Usage
 
 ```text
 /resume-other-agent
 /resume-other-agent <session_id>
 ```
+
+In Codex, name it with `$resume-other-agent`.
 
 ## Arguments
 

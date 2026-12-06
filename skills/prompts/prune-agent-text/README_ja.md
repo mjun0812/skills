@@ -1,4 +1,4 @@
-# agent-text-prune
+# prune-agent-text
 
 [English](README.md)
 
@@ -9,10 +9,10 @@
 ## 使い方
 
 ```text
-/agent-text-prune
+/prune-agent-text
 ```
 
-Codexでは`$agent-text-prune`で指定する。
+Codexでは`$prune-agent-text`で指定する。
 
 ## 動作
 

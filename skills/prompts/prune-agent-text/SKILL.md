@@ -1,12 +1,12 @@
 ---
-name: agent-text-prune
+name: prune-agent-text
 description: >-
   リポジトリ内のagent向けテキスト (AGENTS.md、skill、ルール、設計ドキュメント) を監査し、コード・型・lint・テストへ置き換えて削減するSkill。
   ユーザーがこのSkillを名前で指定したときだけ使うこと。
 disable-model-invocation: true
 ---
 
-# agent-text-prune
+# prune-agent-text
 
 このリポジトリ内の、agent向けの非構造化テキスト(AGENTS.md、skill、Cursor rules、アーキテクチャ・仕様のMarkdownドキュメント)をすべて監査し、できる限り多くを実行可能なコード・型・lint・テストに置き換えてください。そのうえで、どのテキストが実際にcontext windowを占めるに値するのかを、実証的に示してください。
 

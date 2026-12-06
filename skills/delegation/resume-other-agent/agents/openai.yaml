@@ -2,3 +2,6 @@ interface:
   display_name: "resume-other-agent"
   short_description: "別のcoding agentのsessionログから作業文脈を復元する"
   default_prompt: "$resume-other-agent を使って、指定した別agentのsessionログから作業文脈を復元し、続きを進めてください。"
+
+policy:
+  allow_implicit_invocation: false

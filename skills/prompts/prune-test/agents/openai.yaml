@@ -1,0 +1,7 @@
+interface:
+  display_name: "prune-test"
+  short_description: "コードベース内のテストを精査し、削除・統合できる候補を洗い出す"
+  default_prompt: "$prune-test を使って、このコードベースのテストを精査し、削除・統合できる候補と理由を提示してください。"
+
+policy:
+  allow_implicit_invocation: false

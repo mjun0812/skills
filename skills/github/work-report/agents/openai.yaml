@@ -2,3 +2,6 @@ interface:
   display_name: "work-report"
   short_description: "期間内のPR・Issue・レビューとエージェントとの会話を集計し、repoとテーマごとのHTMLの作業報告にする"
   default_prompt: "$work-report を使って、指定した期間の自分の作業を報告書のHTMLにまとめてください。"
+
+policy:
+  allow_implicit_invocation: false
