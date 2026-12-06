@@ -6,15 +6,16 @@ Scan all open issues and propose three kinds of updates: closing (resolved, dupl
 
 Only open issues are inspected; closed issues and PRs are not.
 
-## Usage
+The skill has `disable-model-invocation: true`. It runs only when the user names it; the running agent never picks it from the request on its own.
 
-- 「issueを整理して」
-- 「issueのラベルを整理して」
+## Usage
 
 ```text
 /github-issue-update
 /github-issue-update language=en --max 20
 ```
+
+In Codex, name it with `$github-issue-update`.
 
 ## Arguments
 

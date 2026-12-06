@@ -50,6 +50,4 @@ There are six principles.
 - Optional: `codex` and `claude`, used for the trigger test with the other client. That part is skipped when they are missing.
 - Optional: `git`, used by `scripts/description-changed.sh` to decide whether the description changed.
 
-Adapted from the `writing-skills` skill in obra/superpowers v6.4.2 and restructured (MIT License, see [LICENSE](LICENSE)).
-
 The full procedure lives in [SKILL.md](SKILL.md).

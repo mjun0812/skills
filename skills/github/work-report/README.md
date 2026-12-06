@@ -8,12 +8,17 @@ The page has four sections: Pull Request, Issue, Review, and Work with agents. P
 
 Scripts do the collection and the rendering, and the agent writes only the grouping and the wording of each row, so every report looks the same.
 
+The skill has `disable-model-invocation: true`. It runs only when the user names it; the running agent never picks it from the request on its own.
+
 ## Usage
 
-- 「今週の作業を報告書にして」
-- 「先月の作業をまとめて」
-- 「日報を作って」
-- 「四半期の振り返りを作って」
+```text
+/work-report
+/work-report 先月
+/work-report 2026 Q3
+```
+
+In Codex, name it with `$work-report`. Pass arguments such as the period in plain words after the name.
 
 ## Arguments
 

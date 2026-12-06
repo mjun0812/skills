@@ -6,15 +6,16 @@
 
 出力は`.ai-handoff/resumed-session.md`で、`references/resumed-session-template.md`の書式で書く。
 
-## 使い方
+`disable-model-invocation: true`のskillである。ユーザーが名前で指定したときだけ実行し、実行中のagentが依頼文から自発的に選ぶことはない。
 
-- "前回のsessionから再開して"
-- "Codexの続きをやって"
+## 使い方
 
 ```text
 /resume-other-agent
 /resume-other-agent <session_id>
 ```
+
+Codexでは`$resume-other-agent`で指定する。
 
 ## 引数
 

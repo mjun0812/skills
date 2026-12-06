@@ -1,7 +1,8 @@
 ---
 name: resume-other-agent
-description: 別のcoding agent (Codex / Claude Code) のsession IDを受け取り、そのログから直前作業を復元してresumeするSkill。ユーザーが「前回のsessionから再開して」「Codexの続きをやって」のように依頼したら使うこと。
+description: 別のcoding agent (Codex / Claude Code) のsession IDを受け取り、そのログから直前作業を復元してresumeするSkill。ユーザーがこのSkillを名前で指定したときだけ使うこと。
 allowed-tools: Bash(find:*), Bash(ls:*), Bash(rg:*), Bash(jq:*), Bash(git rev-parse:*), Bash(git branch:*), Bash(git status:*), Bash(git diff:*), Bash(git log:*), Bash(pwd), Read, Glob, Grep, Write, AskUserQuestion
+disable-model-invocation: true
 ---
 
 # Resume Other Agent

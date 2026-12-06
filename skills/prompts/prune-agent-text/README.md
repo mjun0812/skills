@@ -1,4 +1,4 @@
-# agent-text-prune
+# prune-agent-text
 
 [日本語](README_ja.md)
 
@@ -9,10 +9,10 @@ The skill has `disable-model-invocation: true`. It runs only when the user names
 ## Usage
 
 ```text
-/agent-text-prune
+/prune-agent-text
 ```
 
-In Codex, name it with `$agent-text-prune`.
+In Codex, name it with `$prune-agent-text`.
 
 ## Behavior
 

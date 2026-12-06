@@ -6,15 +6,16 @@ open issueを横断的に点検し、close(解決済み・重複・stale)、コ�
 
 点検対象はopen issueだけで、closed issueとPRは含めない。
 
-## 使い方
+`disable-model-invocation: true`のskillである。ユーザーが名前で指定したときだけ実行し、実行中のagentが依頼文から自発的に選ぶことはない。
 
-- 「issueを整理して」
-- 「issueのラベルを整理して」
+## 使い方
 
 ```text
 /github-issue-update
 /github-issue-update language=en --max 20
 ```
+
+Codexでは`$github-issue-update`で指定する。
 
 ## 引数
 

@@ -2,9 +2,10 @@
 name: work-report
 description: >-
   指定した期間 (日・週・月・四半期、既定は週) に、ユーザーがGitHubのowner (orgまたはuser) 配下で行ったPR・Issue・レビューの作業と、Claude Code・Codexとの会話で行った作業を集計し、repoとテーマごとに整理した1枚のHTMLの作業報告にするSkill。
-  ユーザーが「今週の作業を報告書にして」「先月の作業をまとめて」「日報を作って」「四半期の振り返りを作って」のように依頼したら使うこと。
+  ユーザーがこのSkillを名前で指定したときだけ使うこと。
   1つのPRやIssueの説明、commit履歴の要約、チーム全体の統計には使わない。
 allowed-tools: Read, Write, Bash(gh:*), Bash(python3:*), Bash(jq:*), Bash(mktemp:*)
+disable-model-invocation: true
 ---
 
 # Work Report

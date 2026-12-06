@@ -1,12 +1,12 @@
 ---
-name: test-prune
+name: prune-test
 description: >-
   コードベース内の全テストを精査し、削除・統合できるテストをリストアップするSkill。
   ユーザーがこのSkillを名前で指定したときだけ使うこと。
 disable-model-invocation: true
 ---
 
-# test-prune
+# prune-test
 
 コードベース内の全テストを精査し、積極的に削除・統合できるテストをすべてリストアップしてください
 

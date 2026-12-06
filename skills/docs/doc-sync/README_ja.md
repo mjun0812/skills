@@ -6,10 +6,9 @@
 
 検出した全乖離を、確認なしで一括更新する。`--dry-run`を指定すると何も編集せず、乖離とbefore/afterのプレビューだけを報告する。
 
-## 使い方
+`disable-model-invocation: true`のskillである。ユーザーが名前で指定したときだけ実行し、実行中のagentが依頼文から自発的に選ぶことはない。
 
-- 「ドキュメントを更新」
-- 「READMEが古いので直して」
+## 使い方
 
 ```text
 /doc-sync
@@ -17,6 +16,8 @@
 /doc-sync docs/api/
 /doc-sync README.md --dry-run
 ```
+
+Codexでは`$doc-sync`で指定する。
 
 ## 引数
 

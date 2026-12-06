@@ -6,10 +6,9 @@ Compare documentation in the repository with the actual implementation, find the
 
 All detected drift is applied in one pass without asking for confirmation. With `--dry-run`, nothing is edited and only the drift and before/after previews are reported.
 
-## Usage
+The skill has `disable-model-invocation: true`. It runs only when the user names it; the running agent never picks it from the request on its own.
 
-- 「ドキュメントを更新」
-- 「READMEが古いので直して」
+## Usage
 
 ```text
 /doc-sync
@@ -17,6 +16,8 @@ All detected drift is applied in one pass without asking for confirmation. With 
 /doc-sync docs/api/
 /doc-sync README.md --dry-run
 ```
+
+In Codex, name it with `$doc-sync`.
 
 ## Arguments
 

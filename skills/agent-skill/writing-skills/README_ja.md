@@ -50,6 +50,4 @@ agent skillを作成・編集・レビューする。どの場合も、判断の
 - 任意: `codex`、`claude`は、別のclientでのtrigger testに使う。無ければその部分をskipする。
 - 任意: `git`は、`scripts/description-changed.sh`がdescriptionを変えたかどうかを判定するのに使う。
 
-obra/superpowers v6.4.2の`writing-skills` skillをもとに改変し、構成を組み替えた(MIT License、[LICENSE](LICENSE)を参照)。
-
 手順の詳細は[SKILL.md](SKILL.md)を参照。
