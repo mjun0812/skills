@@ -35,8 +35,9 @@ if [[ ${#TARGETS[@]} -eq 0 ]]; then
 fi
 
 # Character counting (${#var}) needs a UTF-8 locale.
+locales="$(locale -a 2> /dev/null || true)"
 for loc in C.UTF-8 C.utf8 en_US.UTF-8; do
-    if locale -a 2> /dev/null | grep -qx "$loc"; then
+    if grep -qx "$loc" <<< "$locales"; then
         export LC_ALL="$loc"
         break
     fi
