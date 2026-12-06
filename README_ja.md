@@ -14,7 +14,6 @@ My [Agent Skills](https://agentskills.io).
 | [git-fix-conflict](skills/git/git-fix-conflict/README_ja.md)                      | merge・rebase・cherry-pickなどで発生したコンフリクトを検出して解消する                     |
 | [github-fix-ci](skills/github/github-fix-ci/README_ja.md)                         | CIの失敗を分析して自動修正する                                                             |
 | [github-issue-create](skills/github/github-issue-create/README_ja.md)             | 素材の主張を裏取りし、関連Issueを検索してからGitHub Issueを1件作成する                     |
-| [github-issue-polish](skills/github/github-issue-polish/README_ja.md)             | GitHub issueを「issueだけで実装できる」状態まで磨き上げる                                  |
 | [github-issue-resolve](skills/github/github-issue-resolve/README_ja.md)           | issueを起点に「調査 → worktree作成 → 実装 → PR作成」を一気通貫で実行する                   |
 | [github-issue-update](skills/github/github-issue-update/README_ja.md)             | open issueを横断的に点検し、close・追記・ラベル変更を承認の上で一括反映する                |
 | [github-pr-create](skills/github/github-pr-create/README_ja.md)                   | 現在のbranchからPull Requestを作成する                                                     |
@@ -27,11 +26,9 @@ My [Agent Skills](https://agentskills.io).
 
 ### [delegation](skills/delegation)
 
-| skill                                                                   | 説明                                                                    |
-| ----------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| [claude](skills/delegation/claude/README_ja.md)                         | Claude Code CLIを非対話モードで呼び出し、相談または作業委譲の結果を得る |
-| [codex](skills/delegation/codex/README_ja.md)                           | Codex CLIを非対話モードで呼び出し、相談または作業委譲の結果を得る       |
-| [resume-other-agent](skills/delegation/resume-other-agent/README_ja.md) | 別のcoding agentのsession logから直前作業を復元してresumeする           |
+| skill                                                                   | 説明                                                          |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------- |
+| [resume-other-agent](skills/delegation/resume-other-agent/README_ja.md) | 別のcoding agentのsession logから直前作業を復元してresumeする |
 
 ### [planning](skills/planning)
 
@@ -76,12 +73,10 @@ My [Agent Skills](https://agentskills.io).
 
 ### [docs](skills/docs)
 
-| skill                                           | 説明                                                                        |
-| ----------------------------------------------- | --------------------------------------------------------------------------- |
-| [chat-note](skills/docs/chat-note/README_ja.md) | 会話で調査・検討した内容を日本語のMarkdown1ファイルにまとめる               |
-| [doc-sync](skills/docs/doc-sync/README_ja.md)   | ドキュメントと実装の乖離を検出して更新する                                  |
-| [exhtml](skills/docs/exhtml/README_ja.md)       | 概念や仕組みを、用語集・図・ダーク/ライト切替付きの1枚のHTMLで解説する      |
-| [exmd](skills/docs/exmd/README_ja.md)           | 概念や仕組みを、用語表・目次・Mermaid図付きの1枚のMarkdown (GFM) で解説する |
+| skill                                         | 説明                                                                   |
+| --------------------------------------------- | ---------------------------------------------------------------------- |
+| [doc-sync](skills/docs/doc-sync/README_ja.md) | ドキュメントと実装の乖離を検出して更新する                             |
+| [exhtml](skills/docs/exhtml/README_ja.md)     | 概念や仕組みを、用語集・図・ダーク/ライト切替付きの1枚のHTMLで解説する |
 
 ### [tools](skills/tools)
 
@@ -100,7 +95,6 @@ flowchart LR
     github-pr-fix --> git-fix-conflict & github-fix-ci & github-resolve-pr-comment
     cognitive-rhythm-writing --> japanese-tech-writing
     exhtml -.-> japanese-writing & japanese-tech-writing & cognitive-rhythm-writing & stop-ai-slop-jp
-    exmd -.-> japanese-writing & japanese-tech-writing
 ```
 
 実線は必須の呼び出し、点線は任意の呼び出し(installされていれば読み込む)を表す。
@@ -113,7 +107,6 @@ flowchart LR
 | `git-fix-conflict`          | `git`, `gh`                          | -                         |
 | `github-fix-ci`             | `git`, `gh`                          | -                         |
 | `github-issue-create`       | `gh`                                 | -                         |
-| `github-issue-polish`       | `git`, `gh`                          | -                         |
 | `github-issue-resolve`      | `git`, `gh`                          | -                         |
 | `github-issue-update`       | `gh`                                 | -                         |
 | `github-pr-create`          | `git`, `gh`                          | -                         |
@@ -121,15 +114,12 @@ flowchart LR
 | `github-pr-review`          | `git`, `gh`, `jq`, `python3`         | -                         |
 | `github-resolve-pr-comment` | `git`, `gh`                          | -                         |
 | `work-report`               | `git`, `gh`, `jq`, `python3` (3.11+) | -                         |
-| `claude`                    | `claude` CLI                         | -                         |
-| `codex`                     | `codex` CLI                          | -                         |
 | `resume-other-agent`        | `git`, `rg`, `jq`                    | -                         |
 | `experiment-plan`           | -                                    | `oxfmt`                   |
 | `self-review`               | `git`, `gh`, `jq`                    | `hunk`, `herdr`           |
 | `skill-review`              | `shellcheck`, `shfmt`, `ruff`        | `claude` CLI, `codex` CLI |
 | `writing-skills`            | -                                    | Graphviz (`dot`)          |
 | `exhtml`                    | `python3`                            | -                         |
-| `exmd`                      | `python3`                            | -                         |
 | `duckdb`                    | `duckdb` CLI (1.5+)                  | -                         |
 | `ghostty-control`           | macOS, Ghostty (1.4+)                | -                         |
 | `wezterm-control`           | `wezterm` CLI                        | -                         |

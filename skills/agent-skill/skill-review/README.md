@@ -15,7 +15,7 @@ To create or edit a skill and check that agents actually follow it, use [`writin
 
 ```text
 /skill-review skills/docs/doc-sync
-/skill-review skills/docs/exmd skills/docs/exhtml
+/skill-review skills/git/git-commit skills/docs/exhtml
 /skill-review --propose
 ```
 

@@ -14,7 +14,6 @@ My [Agent Skills](https://agentskills.io).
 | [git-fix-conflict](skills/git/git-fix-conflict)                      | Detect and resolve conflicts from merge, rebase, cherry-pick, and more                                 |
 | [github-fix-ci](skills/github/github-fix-ci)                         | Analyze CI failures and fix them automatically                                                         |
 | [github-issue-create](skills/github/github-issue-create)             | Verify the claims in the draft and search related issues, then create one GitHub Issue                 |
-| [github-issue-polish](skills/github/github-issue-polish)             | Polish a GitHub issue until it can be implemented from the issue alone                                 |
 | [github-issue-resolve](skills/github/github-issue-resolve)           | Run investigation → worktree creation → implementation → PR creation end-to-end from an issue          |
 | [github-issue-update](skills/github/github-issue-update)             | Review open issues across the board and apply close / follow-up / label changes in bulk after approval |
 | [github-pr-create](skills/github/github-pr-create)                   | Create a Pull Request from the current branch                                                          |
@@ -29,8 +28,6 @@ My [Agent Skills](https://agentskills.io).
 
 | skill                                                      | Description                                                                     |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| [claude](skills/delegation/claude)                         | Call the Claude Code CLI non-interactively for consultation or delegated work   |
-| [codex](skills/delegation/codex)                           | Call the Codex CLI non-interactively for consultation or delegated work         |
 | [resume-other-agent](skills/delegation/resume-other-agent) | Restore another coding agent's previous work from its session log and resume it |
 
 ### [planning](skills/planning)
@@ -76,12 +73,10 @@ The `japanese-writing` skill merges the rules of `japanese-tech-writing` and `st
 
 ### [docs](skills/docs)
 
-| skill                              | Description                                                                                                                   |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| [chat-note](skills/docs/chat-note) | Summarize research and discussion from the current conversation into a single Japanese Markdown file                          |
-| [doc-sync](skills/docs/doc-sync)   | Detect and fix drift between documentation and the implementation                                                             |
-| [exhtml](skills/docs/exhtml)       | Explain a concept or system as a single self-contained HTML page with a glossary, figures, and a dark/light theme             |
-| [exmd](skills/docs/exmd)           | Explain a concept or system as a single GitHub-flavored Markdown page with a glossary, table of contents, and Mermaid figures |
+| skill                            | Description                                                                                                       |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| [doc-sync](skills/docs/doc-sync) | Detect and fix drift between documentation and the implementation                                                 |
+| [exhtml](skills/docs/exhtml)     | Explain a concept or system as a single self-contained HTML page with a glossary, figures, and a dark/light theme |
 
 ### [tools](skills/tools)
 
@@ -100,7 +95,6 @@ flowchart LR
     github-pr-fix --> git-fix-conflict & github-fix-ci & github-resolve-pr-comment
     cognitive-rhythm-writing --> japanese-tech-writing
     exhtml -.-> japanese-writing & japanese-tech-writing & cognitive-rhythm-writing & stop-ai-slop-jp
-    exmd -.-> japanese-writing & japanese-tech-writing
 ```
 
 Solid lines are required calls; dotted lines are optional calls, loaded when installed.
@@ -113,7 +107,6 @@ External tools each skill depends on are listed below. Without an optional tool,
 | `git-fix-conflict`          | `git`, `gh`                          | -                         |
 | `github-fix-ci`             | `git`, `gh`                          | -                         |
 | `github-issue-create`       | `gh`                                 | -                         |
-| `github-issue-polish`       | `git`, `gh`                          | -                         |
 | `github-issue-resolve`      | `git`, `gh`                          | -                         |
 | `github-issue-update`       | `gh`                                 | -                         |
 | `github-pr-create`          | `git`, `gh`                          | -                         |
@@ -121,15 +114,12 @@ External tools each skill depends on are listed below. Without an optional tool,
 | `github-pr-review`          | `git`, `gh`, `jq`, `python3`         | -                         |
 | `github-resolve-pr-comment` | `git`, `gh`                          | -                         |
 | `work-report`               | `git`, `gh`, `jq`, `python3` (3.11+) | -                         |
-| `claude`                    | `claude` CLI                         | -                         |
-| `codex`                     | `codex` CLI                          | -                         |
 | `resume-other-agent`        | `git`, `rg`, `jq`                    | -                         |
 | `experiment-plan`           | -                                    | `oxfmt`                   |
 | `self-review`               | `git`, `gh`, `jq`                    | `hunk`, `herdr`           |
 | `skill-review`              | `shellcheck`, `shfmt`, `ruff`        | `claude` CLI, `codex` CLI |
 | `writing-skills`            | -                                    | Graphviz (`dot`)          |
 | `exhtml`                    | `python3`                            | -                         |
-| `exmd`                      | `python3`                            | -                         |
 | `duckdb`                    | `duckdb` CLI (1.5+)                  | -                         |
 | `ghostty-control`           | macOS, Ghostty (1.4+)                | -                         |
 | `wezterm-control`           | `wezterm` CLI                        | -                         |

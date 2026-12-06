@@ -4,7 +4,7 @@
 
 Explain a concept, mechanism, or research result as one self-contained HTML page. The page has a table of contents on the left and a glossary on the right, opens in the dark theme with a light toggle, and includes inline SVG or Mermaid figures and highlighted code. It needs no build step and opens directly in a browser.
 
-The look is fixed by a bundled template; the agent writes only the content. For a Markdown version of the same kind of page, use [`exmd`](../exmd/README.md). To write down what the conversation already established, use [`chat-note`](../chat-note/README.md). It is not for standalone diagrams or slides.
+The look is fixed by a bundled template; the agent writes only the content. It is not for standalone diagrams or slides.
 
 ## Usage
 

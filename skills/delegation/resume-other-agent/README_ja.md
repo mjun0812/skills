@@ -4,7 +4,7 @@
 
 別のcoding agent(CodexまたはClaude Code)のsession IDを受け取り、そのsessionログを特定する。ログと現在のgit状態から直前の作業を復元し、安全に続行するための引き継ぎメモを書く。agentが止まった(rate limit / crash / context loss)ときのためのskillで、sessionを丸ごと移植するものではない。
 
-出力は`.ai-handoff/resumed-session.md`で、`references/resumed-session-template.md`の書式で書く。別のagentに意見を求める、または新しい作業を渡す場合は[`claude`](../claude/README_ja.md)または[`codex`](../codex/README_ja.md)を使う。
+出力は`.ai-handoff/resumed-session.md`で、`references/resumed-session-template.md`の書式で書く。
 
 ## 使い方
 

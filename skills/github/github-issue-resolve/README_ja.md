@@ -4,7 +4,7 @@
 
 GitHub issue番号を起点に、調査、専用worktreeでの実装、PR作成までを一気通貫で実行する。レビューとリポジトリ自身の検証コマンドを通過した変更だけを確定し、元の作業ツリーは変更しない。
 
-成果物は、issueを参照する(`Closes #N`)PRである。情報が不足したissueを先に整えるには[`github-issue-polish`](../github-issue-polish/README_ja.md)を、現在のbranchからPRを作るだけなら[`github-pr-create`](../github-pr-create/README_ja.md)を使う。
+成果物は、issueを参照する(`Closes #N`)PRである。現在のbranchからPRを作るだけなら[`github-pr-create`](../github-pr-create/README_ja.md)を使う。
 
 ## 使い方
 

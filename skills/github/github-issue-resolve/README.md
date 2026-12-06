@@ -4,7 +4,7 @@
 
 Take a GitHub issue number through investigation, implementation in a dedicated worktree, and PR creation in one run. Only changes that pass review and the repository's own verification commands are finalized, and the original working tree is not modified.
 
-The output is a PR that references the issue (`Closes #N`). To sharpen an under-specified issue first, use [`github-issue-polish`](../github-issue-polish/README.md). To only open a PR from the current branch, use [`github-pr-create`](../github-pr-create/README.md).
+The output is a PR that references the issue (`Closes #N`). To only open a PR from the current branch, use [`github-pr-create`](../github-pr-create/README.md).
 
 ## Usage
 

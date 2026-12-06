@@ -4,7 +4,7 @@
 
 Take the session ID of another coding agent (Codex or Claude Code), find its session log, reconstruct what it was doing from the log plus the current git state, and write a handoff note so the work can continue safely. It is meant for when one agent stopped (rate limit, crash, context loss), not for a full session transplant.
 
-The output is `.ai-handoff/resumed-session.md`, written from `references/resumed-session-template.md`. To ask another agent for an opinion or hand it a new task, use [`claude`](../claude/README.md) or [`codex`](../codex/README.md) instead.
+The output is `.ai-handoff/resumed-session.md`, written from `references/resumed-session-template.md`.
 
 ## Usage
 
