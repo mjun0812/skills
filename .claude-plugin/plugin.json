@@ -9,7 +9,6 @@
   "license": "MIT",
   "keywords": ["skills", "github", "git", "review", "writing"],
   "skills": [
-    "./skills/agent-skill/skill-review",
     "./skills/agent-skill/writing-skills",
     "./skills/delegation/resume-other-agent",
     "./skills/docs/doc-sync",

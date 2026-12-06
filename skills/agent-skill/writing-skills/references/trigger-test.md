@@ -1,11 +1,11 @@
 # trigger test
 
 descriptionだけを読んだagentが、場面ごとに対象skillを選ぶかどうかを確かめる。
-観点2 (description品質) の判定の根拠にする。
 
 ## 場面を作る
 
-対象skillのdescriptionと、手順1で列挙した他skillのdescriptionから、10件前後の場面を作る。
+対象skillと同じリポジトリまたはskill配置ルートにある他skillの `name` と `description` を列挙する。
+対象skillのdescriptionと、列挙した他skillのdescriptionから、10件前後の場面を作る。
 
 - 発動すべき場面を半分ほど入れる。依頼の言い回しを変えたもの、skill名やファイル形式を明示しないもの、ユーザーの依頼ではなく作業の途中でagent自身が判断する場面を混ぜる
 - 発動すべきでない場面を半分ほど入れる。対象skillと語や題材が重なるが、別のskillで扱うべき場面か、どのskillも要らない場面にする。無関係で明らかに外れる場面は入れない
@@ -17,7 +17,7 @@ descriptionだけを読んだagentが、場面ごとに対象skillを選ぶか�
 ## 実行する
 
 次のpromptを組み立て、subagent 5つに同じものを並列に渡す。
-skill一覧には、対象skillと手順1で列挙した他skillを、`name` と `description` のまま並べる。
+skill一覧には、対象skillと列挙した他skillを、`name` と `description` のまま並べる。
 subagentのmodelは、対象skillを実際に使うagentと同じものを指定する。
 
 ```text
@@ -63,8 +63,8 @@ PROMPT
 
 clientごと、場面ごとに、5回のうち期待どおりのskillが選ばれた回数を数える。
 
-- 試したすべてのclientで、すべての場面が4回以上: 観点2のtrigger testは合格
-- どれかのclientで3回以下の場面がある: 観点2を要改善にする。根拠には、そのclient、場面、回数、期待と違う判定の理由を引用する。修正案は、理由に挙がったdescriptionの語句を直す形で書く
+- 試したすべてのclientで、すべての場面が4回以上: 合格
+- どれかのclientで3回以下の場面がある: descriptionの問題として報告する。根拠には、そのclient、場面、回数、期待と違う判定の理由を引用する。修正案は、理由に挙がったdescriptionの語句を直す形で書く
 
 ## レポートに載せる
 

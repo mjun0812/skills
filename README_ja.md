@@ -57,10 +57,9 @@ My [Agent Skills](https://agentskills.io).
 
 ### [agent-skill](skills/agent-skill)
 
-| skill                                                            | 説明                                                                                   |
-| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| [skill-review](skills/agent-skill/skill-review/README_ja.md)     | Agent skill (SKILL.md) の品質を採点し、修正案をレポートする                            |
-| [writing-skills](skills/agent-skill/writing-skills/README_ja.md) | skillなしでsubagentが失敗する様子を先に観察し、従うようになるまでskillを作成・修正する |
+| skill                                                            | 説明                                                                                               |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| [writing-skills](skills/agent-skill/writing-skills/README_ja.md) | skillを作成・編集・レビューする。skillなしとskillありでsubagentに実行させ、agentが従うかを確かめる |
 
 `writing-skills` skillは、[obra/superpowers v6.4.2の`writing-skills` skill](https://github.com/obra/superpowers/tree/v6.4.2/skills/writing-skills)をもとに改変した。同じrepoの`test-driven-development` skillは、独立したskillとしてinstallせず`references/`へ同梱している。原文はMIT Licenseで公開されており、ライセンス文は`skills/agent-skill/writing-skills/LICENSE`に置いている。
 
@@ -109,28 +108,27 @@ flowchart LR
 
 外部ツールへの依存は次のとおり。任意のツールは、無ければそのツールを使う部分だけを省く。詳細はskillごとのREADMEを参照。
 
-| skill                       | 必須                                 | 任意                      |
-| --------------------------- | ------------------------------------ | ------------------------- |
-| `git-commit`                | `git`                                | -                         |
-| `git-fix-conflict`          | `git`, `gh`                          | -                         |
-| `github-fix-ci`             | `git`, `gh`                          | -                         |
-| `github-issue-create`       | `gh`                                 | -                         |
-| `github-issue-resolve`      | `git`, `gh`                          | -                         |
-| `github-issue-update`       | `gh`                                 | -                         |
-| `github-pr-create`          | `git`, `gh`                          | -                         |
-| `github-pr-fix`             | `git`, `gh`, `jq`                    | -                         |
-| `github-pr-review`          | `git`, `gh`, `jq`, `python3`         | -                         |
-| `github-resolve-pr-comment` | `git`, `gh`, `jq`                    | -                         |
-| `work-report`               | `git`, `gh`, `jq`, `python3` (3.11+) | -                         |
-| `resume-other-agent`        | `git`, `rg`, `jq`                    | -                         |
-| `experiment-plan`           | -                                    | `oxfmt`                   |
-| `self-review`               | `git`, `gh`, `jq`                    | `hunk`, `herdr`           |
-| `skill-review`              | `shellcheck`, `shfmt`, `ruff`        | `claude` CLI, `codex` CLI |
-| `writing-skills`            | -                                    | Node.js, Graphviz (`dot`) |
-| `exhtml`                    | `python3`                            | -                         |
-| `duckdb`                    | `duckdb` CLI (1.5+)                  | -                         |
-| `ghostty-control`           | macOS, Ghostty (1.4+)                | -                         |
-| `wezterm-control`           | `wezterm` CLI                        | -                         |
+| skill                       | 必須                                 | 任意                             |
+| --------------------------- | ------------------------------------ | -------------------------------- |
+| `git-commit`                | `git`                                | -                                |
+| `git-fix-conflict`          | `git`, `gh`                          | -                                |
+| `github-fix-ci`             | `git`, `gh`                          | -                                |
+| `github-issue-create`       | `gh`                                 | -                                |
+| `github-issue-resolve`      | `git`, `gh`                          | -                                |
+| `github-issue-update`       | `gh`                                 | -                                |
+| `github-pr-create`          | `git`, `gh`                          | -                                |
+| `github-pr-fix`             | `git`, `gh`, `jq`                    | -                                |
+| `github-pr-review`          | `git`, `gh`, `jq`, `python3`         | -                                |
+| `github-resolve-pr-comment` | `git`, `gh`, `jq`                    | -                                |
+| `work-report`               | `git`, `gh`, `jq`, `python3` (3.11+) | -                                |
+| `resume-other-agent`        | `git`, `rg`, `jq`                    | -                                |
+| `experiment-plan`           | -                                    | `oxfmt`                          |
+| `self-review`               | `git`, `gh`, `jq`                    | `hunk`, `herdr`                  |
+| `writing-skills`            | -                                    | `claude` CLI, `codex` CLI, `git` |
+| `exhtml`                    | `python3`                            | -                                |
+| `duckdb`                    | `duckdb` CLI (1.5+)                  | -                                |
+| `ghostty-control`           | macOS, Ghostty (1.4+)                | -                                |
+| `wezterm-control`           | `wezterm` CLI                        | -                                |
 
 ### Agents
 

@@ -57,10 +57,9 @@ The `test-prune` skill is based on [catnose's post](https://x.com/catnose99/stat
 
 ### [agent-skill](skills/agent-skill)
 
-| skill                                               | Description                                                                                         |
-| --------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| [skill-review](skills/agent-skill/skill-review)     | Score the quality of an agent skill (SKILL.md) and report findings with suggested fixes             |
-| [writing-skills](skills/agent-skill/writing-skills) | Create or edit a skill test-first: watch subagents fail without it, then write it until they comply |
+| skill                                               | Description                                                                                    |
+| --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| [writing-skills](skills/agent-skill/writing-skills) | Create, edit, or review a skill: run subagents without and with it to check that agents comply |
 
 The `writing-skills` skill is adapted from the [`writing-skills` skill in obra/superpowers v6.4.2](https://github.com/obra/superpowers/tree/v6.4.2/skills/writing-skills). Its `test-driven-development` skill is bundled under `references/` instead of being installed as a separate skill. The original is released under the MIT License, kept in `skills/agent-skill/writing-skills/LICENSE`.
 
@@ -109,28 +108,27 @@ Solid lines are required calls; dotted lines are optional calls, loaded when ins
 
 External tools each skill depends on are listed below. Without an optional tool, only the part that uses it is skipped. See each skill's README for details.
 
-| Skill                       | Required                             | Optional                  |
-| --------------------------- | ------------------------------------ | ------------------------- |
-| `git-commit`                | `git`                                | -                         |
-| `git-fix-conflict`          | `git`, `gh`                          | -                         |
-| `github-fix-ci`             | `git`, `gh`                          | -                         |
-| `github-issue-create`       | `gh`                                 | -                         |
-| `github-issue-resolve`      | `git`, `gh`                          | -                         |
-| `github-issue-update`       | `gh`                                 | -                         |
-| `github-pr-create`          | `git`, `gh`                          | -                         |
-| `github-pr-fix`             | `git`, `gh`, `jq`                    | -                         |
-| `github-pr-review`          | `git`, `gh`, `jq`, `python3`         | -                         |
-| `github-resolve-pr-comment` | `git`, `gh`, `jq`                    | -                         |
-| `work-report`               | `git`, `gh`, `jq`, `python3` (3.11+) | -                         |
-| `resume-other-agent`        | `git`, `rg`, `jq`                    | -                         |
-| `experiment-plan`           | -                                    | `oxfmt`                   |
-| `self-review`               | `git`, `gh`, `jq`                    | `hunk`, `herdr`           |
-| `skill-review`              | `shellcheck`, `shfmt`, `ruff`        | `claude` CLI, `codex` CLI |
-| `writing-skills`            | -                                    | Node.js, Graphviz (`dot`) |
-| `exhtml`                    | `python3`                            | -                         |
-| `duckdb`                    | `duckdb` CLI (1.5+)                  | -                         |
-| `ghostty-control`           | macOS, Ghostty (1.4+)                | -                         |
-| `wezterm-control`           | `wezterm` CLI                        | -                         |
+| Skill                       | Required                             | Optional                         |
+| --------------------------- | ------------------------------------ | -------------------------------- |
+| `git-commit`                | `git`                                | -                                |
+| `git-fix-conflict`          | `git`, `gh`                          | -                                |
+| `github-fix-ci`             | `git`, `gh`                          | -                                |
+| `github-issue-create`       | `gh`                                 | -                                |
+| `github-issue-resolve`      | `git`, `gh`                          | -                                |
+| `github-issue-update`       | `gh`                                 | -                                |
+| `github-pr-create`          | `git`, `gh`                          | -                                |
+| `github-pr-fix`             | `git`, `gh`, `jq`                    | -                                |
+| `github-pr-review`          | `git`, `gh`, `jq`, `python3`         | -                                |
+| `github-resolve-pr-comment` | `git`, `gh`, `jq`                    | -                                |
+| `work-report`               | `git`, `gh`, `jq`, `python3` (3.11+) | -                                |
+| `resume-other-agent`        | `git`, `rg`, `jq`                    | -                                |
+| `experiment-plan`           | -                                    | `oxfmt`                          |
+| `self-review`               | `git`, `gh`, `jq`                    | `hunk`, `herdr`                  |
+| `writing-skills`            | -                                    | `claude` CLI, `codex` CLI, `git` |
+| `exhtml`                    | `python3`                            | -                                |
+| `duckdb`                    | `duckdb` CLI (1.5+)                  | -                                |
+| `ghostty-control`           | macOS, Ghostty (1.4+)                | -                                |
+| `wezterm-control`           | `wezterm` CLI                        | -                                |
 
 ### Agents
 

@@ -1,6 +1,6 @@
 ---
 name: writing-skills
-description: agent skillを作成・編集し、agentが実際に従うかを検証するSkill。ユーザーが「skillを作って」「このskillを直して」と依頼したときや、deploy前にskillの動作を確かめるときに使うこと。既存のskillを固定の基準で採点する場合は使わない(skill-reviewを使う)
+description: agent skillを作成・編集・レビューし、agentが実際に従うかを検証するSkill。ユーザーが「skillを作って」「このskillを直して」「このskillをレビューして」「このskillを評価して」と依頼したときや、deploy前にskillの動作を確かめるときに使うこと。
 ---
 
 # Writing Skills
@@ -18,6 +18,8 @@ description: agent skillを作成・編集し、agentが実際に従うかを検
 **必須の前提知識:** このskillを使う前に、[references/test-driven-development.md](references/test-driven-development.md) を必ず理解すること。この文書は基本となるRED-GREEN-REFACTORサイクルを定義している。このskillはTDDを文書に適用したものだ。
 
 **公式ガイダンス:** Anthropicによるskill作成のベストプラクティスは [references/anthropic-best-practices.md](references/anthropic-best-practices.md) を参照すること。この文書は、このskillのTDD中心のアプローチを補う追加のパターンとガイドラインを示す。
+
+**既存のskillのレビュー:** skillを編集せずにレビュー・評価するよう依頼されたら、[references/reviewing-skills.md](references/reviewing-skills.md) を読み、その手順に従うこと。
 
 ## skillとは
 
@@ -356,13 +358,6 @@ digraph when_flowchart {
 - 意味を持たないラベル (step1、helper2)
 
 graphvizのスタイル規則は `references/graphviz-conventions.dot` を参照すること。
-
-**人間のパートナーに見せるために可視化する:** `scripts/render-graphs.js` を使うと、skillのflowchartをSVGに描画できる。
-
-```bash
-node scripts/render-graphs.js ../some-skill           # Each diagram separately
-node scripts/render-graphs.js ../some-skill --combine # All diagrams in one SVG
-```
 
 ## コード例
 
@@ -710,6 +705,7 @@ helper1、helper2、step3、pattern4
 - [ ] 必須の `name` と `description` を持つYAML frontmatter (最大1024文字。[仕様](https://agentskills.io/specification)を参照)
 - [ ] descriptionの1文目で何をするskillかを示し、具体的な発動条件や依頼フレーズを含む
 - [ ] descriptionで「私が」「あなたは」を主語にせず、語りかけない
+- [ ] descriptionを書いた、または変えた場合は、[references/trigger-test.md](references/trigger-test.md) の手順でtrigger testを行う。git管理下のskillでは、変えたかどうかを `bash scripts/description-changed.sh <skillのパス>` の出力で判定し、`UNCHANGED` ならこの項目はN/A
 - [ ] 検索のためのキーワードを全体に入れる (エラー、症状、ツール)
 - [ ] 中心原則を含む明確な概要
 - [ ] REDで特定した具体的なbaselineの失敗に対処する
