@@ -11,7 +11,7 @@ skill本体、配布用manifest、英日READMEの一覧を常に一致させる�
 - `agents/`: agentだけを配布するapm package。`apm.yml`がmanifestで、agentの定義は`.apm/agents/`に置く。
 - `.claude-plugin/`と`.codex-plugin/`: plugin配布用manifest。
 - `.claude/skills/`と`.agents/skills/`: repo内でClaude CodeとCodexにskillを読み込ませるsymlink。`scripts/link_skills.py`が生成し、手で編集しない。
-- `scripts/`: このrepoで管理しているskillのためのscript集。layout、manifestの検証、symlinkの生成、releaseを行う。
+- `scripts/`: このrepoで管理しているskillのためのscript集。layout、manifest、harness互換の検証、symlinkの生成、releaseを行う。
 
 ## skillの配布方法
 
@@ -54,6 +54,7 @@ mise install
 ```
 
 MarkdownとJSONは`oxfmt`、Pythonは`ruff`、shell scriptは`shellcheck`と`shfmt`でチェックする。
+skillは`skillevaluator`でチェックする。Claude CodeとCodexがすべてのskillを読み込めることと、skillに個人情報が含まれないことを確かめる。
 
 Issue, PRは英語で記述する。
 
@@ -76,6 +77,13 @@ Claude Codeのstrict validationは全hookに含まれる。個別に実行する
 
 ```bash
 mise exec -- claude plugin validate . --strict
+```
+
+harness互換と個人情報のチェックも全hookに含まれる。個別に実行する場合は次を使う。
+
+```bash
+mise exec -- python scripts/check_harness.py
+mise exec -- skillevaluator pii-scan skills -r cli
 ```
 
 ## Gitとrelease
