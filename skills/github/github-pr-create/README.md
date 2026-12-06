@@ -34,7 +34,7 @@ To file or polish an issue instead, use [`github-issue-create`](../github-issue-
 - Each fact is written under one heading only. Changes state what behaves differently, and design decisions give the reason wherever another approach could have been chosen.
 - When the PR changes the behavior of something that already exists, it searches for the code outside the diff that uses it. Those locations go in the blast radius table. Related work deliberately left out of the PR goes under scope.
 - The body is written from the commit list and diff, not from memory. It does not invent facts and does not mention private repositories when posting to a public one.
-- Validation and multiple design decisions go in tables, and logs in `<details>`. A breaking change goes on a line of the changes starting with "Breaking change:", and unvalidated scope in one sentence starting with "Not validated:" below the validation table.
+- Validation and multiple design decisions go in tables, and logs in `<details>`. The validation table holds the results of exercising the behavior the PR changes, with at most one row for each line of the changes and each row of the blast radius, and leaves out the commands CI runs. A breaking change goes on a line of the changes starting with "Breaking change:".
 - Where text alone is unclear, it follows `references/visuals.md` and adds a `diff` or tree block, Mermaid, or an image.
 - Pushes with a normal push; `--force-with-lease` is used only after confirming with the user.
 - The body is passed to `gh pr create` with `--body-file`. The result shows the PR URL, title, base and head, related issues, labels, and change size.
