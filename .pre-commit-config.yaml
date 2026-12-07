@@ -61,14 +61,25 @@ repos:
         language: system
         types: [python]
 
+      # The scripts under skills/mjun/ are zsh. shellcheck does not support zsh, and the
+      # file type is detected from the .sh extension, so they are selected by path.
       - id: shellcheck
         name: lint with shellcheck
         entry: shellcheck
         language: system
         types: [shell]
+        exclude: ^skills/mjun/
 
       - id: shfmt
         name: format with shfmt
         entry: shfmt -i 4 -sr -w
         language: system
         types: [shell]
+        exclude: ^skills/mjun/
+
+      - id: shfmt-zsh
+        name: format zsh with shfmt
+        entry: shfmt -i 4 -s -w --ln=zsh
+        language: system
+        types: [shell]
+        files: ^skills/mjun/

@@ -1,0 +1,4 @@
+interface:
+  display_name: "mjun-verify"
+  short_description: "アプリを動かして確かめる検証手順と機能マップをlocalに作る"
+  default_prompt: "$mjun-verify を使って、このrepositoryのアプリを起動・操作して確かめる検証手順を .mjun/verify/ に作ってください。"

@@ -51,7 +51,7 @@ globalにinstallされたtoolへ依存せず、最初に次を実行する。
 mise install
 ```
 
-MarkdownとJSONは`oxfmt`、Pythonは`ruff`、shell scriptは`shellcheck`と`shfmt`でチェックする。
+MarkdownとJSONは`oxfmt`、Pythonは`ruff`、shell scriptは`shellcheck`と`shfmt`でチェックする。`skills/mjun/`のscriptはzshで書かれており、`shellcheck`が対応しないため、`shfmt`での整形だけを行う。
 skillは`skillevaluator`でチェックする。Claude CodeとCodexがすべてのskillを読み込めることと、skillに個人情報が含まれないことを確かめる。
 
 Issue, PRは英語で記述する。

@@ -137,6 +137,23 @@ Skills marked × in the `auto-invoke` column run only when the user names them.
 | [self-review](skills/review/self-review)         |      ○      | Adversarially review your own branch changes or one commit and report only verified findings without posting to GitHub                        |
 | [snapshot-review](skills/review/snapshot-review) |      ○      | Adversarially review a snapshot prepared by a calling skill and return only verified findings. Called by `github-pr-review` and `self-review` |
 
+### [mjun](skills/mjun)
+
+A development flow that connects routing a request, writing a spec, implementing it, and verifying it. Working documents live under `.mjun/` in the target repository. The skills read each other's files by relative path, so install all eight together.
+
+| skill                                            | auto-invoke | Description                                                                                                                                     |
+| ------------------------------------------------ | :---------: | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| [mjun-start](skills/mjun/mjun-start)             |      ○      | Route a development request to a small change, bug fix, refactoring, performance improvement, or new feature, and run a flow of matching weight |
+| [mjun-specify](skills/mjun/mjun-specify)         |      ○      | Polish an idea or issue into a spec that an implementer can start without further research                                                      |
+| [mjun-grilling](skills/mjun/mjun-grilling)       |      ○      | Resolve the open decisions in a plan, design, or spec by asking the user                                                                        |
+| [mjun-spec-review](skills/mjun/mjun-spec-review) |      ○      | Adversarially review a spec against its source, ADRs, and existing code, and return only verified findings                                      |
+| [mjun-implement](skills/mjun/mjun-implement)     |      ○      | Carry an approved spec or brief from task-by-task implementation through commit and PR creation                                                 |
+| [mjun-orchestrate](skills/mjun/mjun-orchestrate) |      ×      | Drive several worker agents in Herdr panes, sending requests and answering on the user's behalf                                                 |
+| [mjun-rule-lint](skills/mjun/mjun-rule-lint)     |      ○      | Turn written code conventions into local lints that stay out of the repository                                                                  |
+| [mjun-verify](skills/mjun/mjun-verify)           |      ○      | Create the local procedure an agent uses to launch and drive the app the way a user does                                                        |
+
+The `principles/` of `mjun-implement` are based on the principles of pstack in [cursor/plugins](https://github.com/cursor/plugins) (MIT License).
+
 ### [prompts](skills/prompts)
 
 | skill                                               | auto-invoke | Description                                                                             |
@@ -193,37 +210,51 @@ flowchart LR
     github-pr-create --> git-commit
     github-pr-fix --> git-fix-conflict & github-fix-ci & github-resolve-pr-comment
     github-pr-review & self-review --> snapshot-review
+    mjun-start --> mjun-specify & mjun-implement & git-commit & github-pr-create
+    mjun-specify --> mjun-start & mjun-grilling & mjun-spec-review & mjun-implement & github-issue-create
+    mjun-specify -.-> exhtml
+    mjun-implement --> mjun-start & mjun-verify & mjun-rule-lint & git-commit & github-pr-create
+    mjun-implement -.-> agent-browser
+    mjun-orchestrate --> herdr
+    mjun-verify --> agent-browser
     cognitive-rhythm-writing --> japanese-tech-writing
     exhtml -.-> japanese-writing & japanese-tech-writing & cognitive-rhythm-writing & stop-ai-slop-jp
 ```
 
-Solid lines are required calls; dotted lines are optional calls, loaded when installed.
+Solid lines are required calls; dotted lines are optional calls, loaded when installed. `herdr` and `agent-browser` are skills distributed outside this repository.
 
 External tools each skill depends on are listed below. Without an optional tool, only the part that uses it is skipped. See each skill's README for details.
 
-| Skill                       | Required                             | Optional                         |
-| --------------------------- | ------------------------------------ | -------------------------------- |
-| `git-commit`                | `git`                                | -                                |
-| `git-fix-conflict`          | `git`, `gh`                          | -                                |
-| `github-fix-ci`             | `git`, `gh`                          | -                                |
-| `github-issue-create`       | `gh`                                 | -                                |
-| `github-issue-resolve`      | `git`, `gh`                          | -                                |
-| `github-issue-update`       | `gh`                                 | -                                |
-| `github-pr-create`          | `git`, `gh`                          | -                                |
-| `github-pr-fix`             | `git`, `gh`, `jq`                    | -                                |
-| `github-pr-review`          | `git`, `gh`, `jq`, `python3`         | -                                |
-| `github-resolve-pr-comment` | `git`, `gh`, `jq`                    | -                                |
-| `work-report`               | `git`, `gh`, `jq`, `python3` (3.11+) | -                                |
-| `resume-other-agent`        | `git`, `rg`, `jq`                    | -                                |
-| `experiment-plan`           | -                                    | `oxfmt`                          |
-| `self-review`               | `git`, `gh`, `jq`                    | `hunk`, `herdr`                  |
-| `snapshot-review`           | `git`                                | -                                |
-| `writing-skills`            | -                                    | `claude` CLI, `codex` CLI, `git` |
-| `exhtml`                    | `python3`                            | -                                |
-| `duckdb`                    | `duckdb` CLI (1.5+)                  | -                                |
-| `ghostty-control`           | macOS, Ghostty (1.4+)                | -                                |
-| `wezterm-control`           | `wezterm` CLI                        | -                                |
-| `x-read`                    | `curl`, `jq`                         | `xurl` (search and bookmarks)    |
+| Skill                       | Required                              | Optional                         |
+| --------------------------- | ------------------------------------- | -------------------------------- |
+| `git-commit`                | `git`                                 | -                                |
+| `git-fix-conflict`          | `git`, `gh`                           | -                                |
+| `github-fix-ci`             | `git`, `gh`                           | -                                |
+| `github-issue-create`       | `gh`                                  | -                                |
+| `github-issue-resolve`      | `git`, `gh`                           | -                                |
+| `github-issue-update`       | `gh`                                  | -                                |
+| `github-pr-create`          | `git`, `gh`                           | -                                |
+| `github-pr-fix`             | `git`, `gh`, `jq`                     | -                                |
+| `github-pr-review`          | `git`, `gh`, `jq`, `python3`          | -                                |
+| `github-resolve-pr-comment` | `git`, `gh`, `jq`                     | -                                |
+| `work-report`               | `git`, `gh`, `jq`, `python3` (3.11+)  | -                                |
+| `resume-other-agent`        | `git`, `rg`, `jq`                     | -                                |
+| `experiment-plan`           | -                                     | `oxfmt`                          |
+| `self-review`               | `git`, `gh`, `jq`                     | `hunk`, `herdr`                  |
+| `snapshot-review`           | `git`                                 | -                                |
+| `mjun-start`                | `git`, `gh`, `zsh`                    | -                                |
+| `mjun-specify`              | `git`, `gh`, `zsh`                    | `open`                           |
+| `mjun-spec-review`          | `git`, `zsh`                          | `gh`                             |
+| `mjun-implement`            | `git`, `gh`, `zsh`, `shasum`, `tsort` | `gitleaks`                       |
+| `mjun-orchestrate`          | `herdr`, `git`, `jq`, `zsh`           | -                                |
+| `mjun-rule-lint`            | `ast-grep`, `git`, `zsh`              | -                                |
+| `mjun-verify`               | `git`, `zsh`, `curl`                  | `tmux`                           |
+| `writing-skills`            | -                                     | `claude` CLI, `codex` CLI, `git` |
+| `exhtml`                    | `python3`                             | -                                |
+| `duckdb`                    | `duckdb` CLI (1.5+)                   | -                                |
+| `ghostty-control`           | macOS, Ghostty (1.4+)                 | -                                |
+| `wezterm-control`           | `wezterm` CLI                         | -                                |
+| `x-read`                    | `curl`, `jq`                          | `xurl` (search and bookmarks)    |
 
 ## Local testing
 

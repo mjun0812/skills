@@ -1,0 +1,4 @@
+interface:
+  display_name: "mjun-implement"
+  short_description: "承認済みのspecやbriefを、検証しながらtask単位で実装してPRまで届ける"
+  default_prompt: "$mjun-implement を使って、承認済みのspecをtask単位で実装し、Acceptance Criteriaを照合してPRまで作成してください。"

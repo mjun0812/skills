@@ -1,0 +1,4 @@
+interface:
+  display_name: "mjun-grilling"
+  short_description: "計画や設計に残る意思決定を、調査したうえでユーザーへの質問で解決する"
+  default_prompt: "$mjun-grilling を使って、この計画や設計に残る意思決定を、調査したうえで私への質問で詰めてください。"
