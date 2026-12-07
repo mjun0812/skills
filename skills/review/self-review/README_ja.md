@@ -39,15 +39,12 @@ PRがあっても、レビューやcommentはGitHubへ投稿しない。PRを他
 
   HEADがmerge commitの場合は、取り込んだ他人の変更をレビューしないよう「最新commitのみ」を選択肢から外す。
 
-- commitを省略すると、baseとHEADのmerge-baseからHEADまでのcommitと、未commit変更をまとめて対象にする。`--base`を省略した場合は、PRのbase repositoryを指すremoteからbase branchをfetchして使うので、fork構成でも古い`origin/main`をbaseにしない。ただし、PRがまだ無く`upstream` remoteも無いforkでは、`gh`がfork自身を返すため`origin/main`がbaseになる。対象がbranchの変更でopen PRがあり、`--base`を省略したかPRのbaseと同じ値を指定した場合は、そのタイトルと本文を変更目的としてSubAgentへ渡す。remoteが無い、offlineなどでbaseを解決できない場合は、未commit変更があれば未commit変更のみをレビューし、無ければ`--base`の指定を求める。
+- commitを省略すると、baseとHEADのmerge-baseからHEADまでのcommitと、未commit変更をまとめて対象にする。`--base`を省略した場合は、PRのbase repositoryを指すremoteからbase branchをfetchして使うので、fork構成でも古い`origin/main`をbaseにしない。ただし、PRがまだ無く`upstream` remoteも無いforkでは、`gh`がfork自身を返すため`origin/main`がbaseになる。対象がbranchの変更でopen PRがあり、`--base`を省略したかPRのbaseと同じ値を指定した場合は、そのタイトルと本文を変更目的として`snapshot-review`へ渡す。remoteが無い、offlineなどでbaseを解決できない場合は、未commit変更があれば未commit変更のみをレビューし、無ければ`--base`の指定を求める。
 - commit指定時は、そのcommitとfirst parentの差分だけを対象にする。root commit、checkoutしていないbranchやPRは対象外。
 - `scripts/self_review_snapshot.sh`がsnapshot用のworktreeを`/tmp/self-review.*`に作る。レビューはこのsnapshotだけを読み、ユーザーのworking treeは変更しない。
-- 最初に、変更の説明、commit、diffから変更の意図を2〜3文で言い直し、SubAgentへ渡す。指摘は、この意図が破られるかどうかで判定される。意図を1つに決められない場合はユーザーに確認する。
-- Finder、Claim、Verifierは、テストや再現コードを実行してよい。実行は、各SubAgentがsnapshotから一時ディレクトリへ書き出した実行用コピーで行い、snapshotのファイルは変更しない。Finderは指摘ごとに、そのまま実行できる再現のコマンド列と出力を添える。
-- Claimは、PRのタイトルと本文を変更目的として使う場合だけ起動する。PR本文が述べる検証の結果、範囲、影響範囲を実行して確かめ、説明と実際の結果との食い違いを候補にする。説明とコードのどちらが正しいかは判定しない。
-- 候補は同じ場所または同じ根本原因のものを統合した後、1件ずつ検証する。Verifierは再現のコマンド列を自分で実行し直す。`refuted`と`uncertain`は破棄し、件数だけを報告する。FinderとClaimは候補ごとに影響の案を付け、Verifierは`confirmed`の候補の影響を自分で決める。影響は高・中・低の3段階で、迷う場合は低いほうにする。確信度は、Verifierが再現できたものを「高」、コードを読んで到達を確かめただけのものを「中」とする。確定はFinder、Claimの順で行い、Claimは先に確定した指摘と重複するものを破棄する。
-- Finderは、指摘候補とは別に、変更全体の影響を高・中・低の1段階と根拠の短い段落で出力する。指摘の影響が問題の実害の大きさを表すのに対し、変更全体の影響は変更がrepositoryのどこまで及ぶかを表す。高は保存データの形式、認証・権限・秘密情報の扱い、公開interfaceの互換性、release・CI・deployの設定のどれかを変える変更、中は既存の機能の挙動を変え、diffの外にその挙動を使う箇所がある変更、低は影響が変更した箇所の中に閉じる変更である。2つのFinderの段階のうち高いほうを採り、両方の段落をもとに3文以内の段落を書いて、出力の`## 指摘事項`の前に`## 変更の影響`の節として載せる。片方のFinderだけが段階を出した場合はその段階と段落を使い、どちらも出さなかった場合は節を出力しない。呼び出し元は、Finderの出力に無い段階や段落を作らない。変更全体の影響はVerifierへ渡さず、Verdictも変えない。
-- SubAgentが起動できない、または結果を返さない場合は中止し、原因を報告する。diffを自分で読んで代替レビューはしない。
+- レビューは[`snapshot-review`](../snapshot-review/README_ja.md) skillが行う。変更の説明、変更履歴、diff、snapshotを渡し、確定指摘と変更全体の影響を受け取る。Claimは、PRのタイトルと本文を変更目的として使う場合だけ起動させる。確信度は、Verifierが再現できたものを「高」、コードを読んで到達を確かめただけのものを「中」とする。
+- 変更全体の影響は、出力の`## 指摘事項`の前に`## 変更の影響`の節として載せる。`snapshot-review`が返さなかった場合は節を出力しない。変更全体の影響はVerdictを変えない。
+- `snapshot-review`がレビューできなかった場合は中止し、原因を報告する。
 - 出力の前に、snapshotがagentに変更されていないことを確かめる。branchの変更か未commit変更のみが対象なら、元のrepositoryのHEADとworking treeがsnapshot作成時から変わっていないことも確かめる。どちらかが変わっていればレビュー結果を破棄し、再レビューが必要なことだけを報告する。
 - `hunk`があれば、指摘を対象差分の上にnoteとして表示する。このrepositoryのhunk sessionがあればその表示を対象差分へ切り替え、無ければHerdrのpaneでhunkを起動する。以前のself-reviewが付けたnoteだけを消し、他のagentやユーザーが付けたnoteは残す。以前のnoteでも、返信が付いているものは消さずに残す。diffのhunk外を指す指摘はhunkには表示せず、件数だけを報告する。hunk sessionが無く、Herdr外で実行している場合と、hunk sessionが無く指摘も0件の場合は、hunkへの表示をスキップする。
 - Verdictは要修正の指摘が1件以上なら`CHANGES_REQUIRED`、0件なら`PASS`になる。参考の指摘はVerdictを変えない。指摘は1つの一覧表と指摘ごとの詳細で出力する。表の列は、場所、指摘、影響、確信度で、影響の高い順、同じ影響なら再現できたものを先に並べる。冒頭にはレビュワー名とmodelの名前も記載する。hunkへ表示した場合も、すべての指摘をチャットへ出力する。ファイル保存やGitHubへの投稿はしない。
@@ -55,7 +52,7 @@ PRがあっても、レビューやcommentはGitHubへ投稿しない。PRを他
 
 ## 依存
 
-- agent: [`code-reviewer-finder`](../../../agents/.apm/agents/code-reviewer-finder.md)、[`code-reviewer-claim`](../../../agents/.apm/agents/code-reviewer-claim.md)、[`code-reviewer-verifier`](../../../agents/.apm/agents/code-reviewer-verifier.md)。Claude Code pluginとapmで配布される。`apm install -t codex`ではCodexのagent形式へ変換される。その他の方法でinstallした場合は、同じpromptを汎用のSubAgentへ渡して代替する。
+- Skill: [`snapshot-review`](../snapshot-review/README_ja.md)
 - `git`、`jq`、bash。`--base`を省略したときのbaseの解決とPRの情報の取得には`gh`
 - 任意: [`hunk`](https://github.com/modem-dev/hunk)。hunk sessionが無いときにpaneを開くには[Herdr](https://github.com/herdrdev/herdr)
 

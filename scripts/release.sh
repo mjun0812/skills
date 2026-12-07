@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Release: sync the version into the plugin manifests and agents/apm.yml, commit, tag, and push.
+# Release: sync the version into the plugin manifests, commit, tag, and push.
 # Usage: mise run release <version>   (e.g. mise run release 0.2.0)
 set -euo pipefail
 
@@ -27,7 +27,6 @@ version = sys.argv[1]
 manifests = {
     ".claude-plugin/plugin.json": (r'"version": "[^"]*"', f'"version": "{version}"'),
     ".codex-plugin/plugin.json": (r'"version": "[^"]*"', f'"version": "{version}"'),
-    "agents/apm.yml": (r"(?m)^version: .*$", f"version: {version}"),
 }
 for manifest, (pattern, replacement) in manifests.items():
     path = Path(manifest)

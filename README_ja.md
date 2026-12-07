@@ -84,9 +84,6 @@ apm install mjun0812/skills --skill git-commit
 # Install a single skill by subpath (also works with -g)
 apm install mjun0812/skills/skills/git/git-commit
 
-# Install the reviewer agents only (use with skills installed by subpath)
-apm install mjun0812/skills/agents
-
 # Specify target harnesses
 apm install mjun0812/skills -t claude,codex
 
@@ -135,9 +132,10 @@ apm update
 
 ### [review](skills/review)
 
-| skill                                                 | auto-invoke | 説明                                                                                                 |
-| ----------------------------------------------------- | :---------: | ---------------------------------------------------------------------------------------------------- |
-| [self-review](skills/review/self-review/README_ja.md) |      ○      | 自分のbranchの変更または1 commitを敵対的にレビューし、検証を通過した指摘だけをGitHubへ投稿せずに返す |
+| skill                                                         | auto-invoke | 説明                                                                                                                           |
+| ------------------------------------------------------------- | :---------: | ------------------------------------------------------------------------------------------------------------------------------ |
+| [self-review](skills/review/self-review/README_ja.md)         |      ○      | 自分のbranchの変更または1 commitを敵対的にレビューし、検証を通過した指摘だけをGitHubへ投稿せずに返す                           |
+| [snapshot-review](skills/review/snapshot-review/README_ja.md) |      ○      | 呼び出し元のskillが用意したsnapshotを敵対的にレビューし、検証を通過した指摘だけを返す。`github-pr-review`と`self-review`が呼ぶ |
 
 ### [prompts](skills/prompts)
 
@@ -194,6 +192,7 @@ flowchart LR
     github-issue-resolve --> git-commit & github-pr-create
     github-pr-create --> git-commit
     github-pr-fix --> git-fix-conflict & github-fix-ci & github-resolve-pr-comment
+    github-pr-review & self-review --> snapshot-review
     cognitive-rhythm-writing --> japanese-tech-writing
     exhtml -.-> japanese-writing & japanese-tech-writing & cognitive-rhythm-writing & stop-ai-slop-jp
 ```
@@ -218,24 +217,13 @@ flowchart LR
 | `resume-other-agent`        | `git`, `rg`, `jq`                    | -                                 |
 | `experiment-plan`           | -                                    | `oxfmt`                           |
 | `self-review`               | `git`, `gh`, `jq`                    | `hunk`, `herdr`                   |
+| `snapshot-review`           | `git`                                | -                                 |
 | `writing-skills`            | -                                    | `claude` CLI, `codex` CLI, `git`  |
 | `exhtml`                    | `python3`                            | -                                 |
 | `duckdb`                    | `duckdb` CLI (1.5+)                  | -                                 |
 | `ghostty-control`           | macOS, Ghostty (1.4+)                | -                                 |
 | `wezterm-control`           | `wezterm` CLI                        | -                                 |
 | `x-read`                    | `curl`, `jq`                         | `xurl` (検索とブックマークの取得) |
-
-### Agents
-
-github-pr-review skillとself-review skillは、[agents/.apm/agents/](agents/.apm/agents/) に定義された次の3つのレビュー用agentを使う。
-
-| agent                                                                    | 役割                                                                                                       |
-| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| [`code-reviewer-finder`](agents/.apm/agents/code-reviewer-finder.md)     | 変更全体から、確定前に解消すべき問題の候補を探し、再現のコマンド列を添え、変更全体の影響を高・中・低で示す |
-| [`code-reviewer-claim`](agents/.apm/agents/code-reviewer-claim.md)       | PR本文が述べる検証の結果、範囲、影響範囲を実コードで確かめ、説明と実際の結果との食い違いを探す             |
-| [`code-reviewer-verifier`](agents/.apm/agents/code-reviewer-verifier.md) | finderとclaimが出した候補を1件ずつ実行して反証し、`confirmed` の候補に再現できたかどうかと影響を付ける     |
-
-agentはClaude Code pluginとapmで配布される。agentごとの`tools`制限は指定せず、利用できるtoolと権限は各実行環境の設定に従う。OpenCodeでは`mode: subagent`によりsubagentとして読み込まれる。`apm install -t codex` ではCodexのagent形式へ変換される。その他の方法でinstallした場合、skillは同じpromptを汎用のSubAgentへ渡して代替する。
 
 ## ローカルでのテスト
 
@@ -256,4 +244,4 @@ symlinkは [scripts/link_skills.py](scripts/link_skills.py) が生成する。sk
 mise run release 0.2.0
 ```
 
-`.claude-plugin/plugin.json`、`.codex-plugin/plugin.json`、`agents/apm.yml` へversionをsyncしてcommitし、`v0.2.0` タグを作成してpushする。tagのpushで [release.yml](.github/workflows/release.yml) が起動し、tagとmanifestのversion一致を検証した上でGitHub Releaseを自動作成する。
+`.claude-plugin/plugin.json` と `.codex-plugin/plugin.json` へversionをsyncしてcommitし、`v0.2.0` タグを作成してpushする。tagのpushで [release.yml](.github/workflows/release.yml) が起動し、tagとmanifestのversion一致を検証した上でGitHub Releaseを自動作成する。

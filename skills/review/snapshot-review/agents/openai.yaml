@@ -1,0 +1,4 @@
+interface:
+  display_name: "snapshot-review"
+  short_description: "呼び出し元が用意したsnapshotをレビューし、検証済みの指摘を返す"
+  default_prompt: "$snapshot-review を使って、用意済みのsnapshotをレビューし、検証を通過した指摘だけを返してください。"

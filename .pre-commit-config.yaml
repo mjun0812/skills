@@ -13,7 +13,7 @@ repos:
         entry: python scripts/check_plugin_manifest.py
         language: system
         pass_filenames: false
-        files: ^(skills/|agents/|\.claude-plugin/|\.codex-plugin/)
+        files: ^(skills/|\.claude-plugin/|\.codex-plugin/)
 
       - id: link-skills
         name: link skills into .claude/skills and .agents/skills
@@ -27,7 +27,7 @@ repos:
         entry: claude plugin validate . --strict
         language: system
         pass_filenames: false
-        files: ^(skills/|agents/|\.claude-plugin/|\.codex-plugin/)
+        files: ^(skills/|\.claude-plugin/|\.codex-plugin/)
 
       - id: check-harness
         name: check that Claude Code and Codex load every skill

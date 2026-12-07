@@ -30,6 +30,7 @@
     "./skills/prompts/prune-agent-text",
     "./skills/prompts/prune-test",
     "./skills/review/self-review",
+    "./skills/review/snapshot-review",
     "./skills/tools/duckdb",
     "./skills/tools/ghostty-control",
     "./skills/tools/wezterm-control",
@@ -38,10 +39,5 @@
     "./skills/writing/japanese-tech-writing",
     "./skills/writing/japanese-writing",
     "./skills/writing/stop-ai-slop-jp"
-  ],
-  "agents": [
-    "./agents/.apm/agents/code-reviewer-claim.md",
-    "./agents/.apm/agents/code-reviewer-finder.md",
-    "./agents/.apm/agents/code-reviewer-verifier.md"
   ]
 }

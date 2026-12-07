@@ -5,10 +5,10 @@ description: 自分で書いた変更 (現在のbranchの変更と未commit変�
 
 # Self Review
 
-自分のbranchの変更または指定commitを一時worktreeへ固定し、ユーザーのworking treeを変更せずにレビューする。
-Finderが出した候補を、1件ずつVerifierが実コードを実行して確かめる。Verifierは確定した指摘に、再現できたかどうかと影響(高・中・低)を付ける。
-再現できて影響が中以上の指摘と、再現できなくても影響が高い指摘を要修正として、それ以外の確定指摘を参考として、localへ出力する。
-Finderは指摘候補とは別に、変更全体の影響を高・中・低の1段階と短い段落で出力する。出力には、2つのFinderの結果をまとめた変更全体の影響を、指摘とは別の節に載せる。変更全体の影響はVerdictを変えない。
+自分のbranchの変更または指定commitを一時worktreeへ固定し、ユーザーのworking treeを変更せずに、`snapshot-review` skillでレビューする。
+`snapshot-review`は、Finder、Claim、VerifierのSubAgentで指摘候補を探して検証し、確定指摘と変更全体の影響を返す。
+再現できて影響が中以上の確定指摘と、再現できなくても影響が高い確定指摘を要修正として、それ以外の確定指摘を参考として、localへ出力する。
+出力には、変更全体の影響を指摘とは別の節に載せる。変更全体の影響はVerdictを変えない。
 変更目的や作者の想定を未検証の仮説として扱い、変更を壊す入力・状態・実行順序を積極的に探す。厳しさは探索範囲と反証の深さに使い、指摘の証拠基準は下げない。
 PRがあってもレビューやcommentは投稿しない。GitHubからはPRのタイトル、本文、base branchを読むだけとする。
 
@@ -80,96 +80,26 @@ scriptが対象差分なし、baseの解決失敗(終了コード10)、commitの
 ただし、`--base`を指定せずに`self_review_target.sh`が終了コード10を返した場合は、`git -C <repo-root> status --porcelain`を確かめる。出力があれば未commit変更のみを対象にして手順4へ進み、baseを解決できなかった理由をPhase 5の出力に添える。remoteが無いrepositoryやofflineの環境でも、未commit変更はbaseなしでレビューできるためである。出力が無ければ`--base`の指定をユーザーに求める。
 Phase 2以降では、Phase 4のhunk表示を除いて元のrepositoryを読まず、対象ファイルとコマンド実行をすべてsnapshot内に限定する。
 
-### Phase 2: 敵対的review agentの実行
+### Phase 2: レビューの実行
 
-#### Phase 2.1: FinderとClaim
+Skill toolで `snapshot-review` を呼び、次の入力を渡す。
 
-最初に、変更の意図を自分の言葉で言い直す。`<change-description>`、`commitsFile`、`diffFile`から、この変更が実現しようとしていることと、変えないと述べていることを2〜3文にまとめ、`<intent>`とする。指摘は、この意図が破られるかどうかで判定される。説明が無く、diffからも目的を1つに決められない場合は、推測で補わない。`AskUserQuestion`を使ってユーザーに確認する。
+| 入力                   | 値                                                                                                                                                                          |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<target-kind>`        | branch modeでは`Local branch changes`。未commit変更のみを選んだ場合は`Local uncommitted changes`。commit modeでは`Local commit`                                             |
+| `<change-description>` | branch modeでは、ユーザー指定の目的、PRのタイトルと本文(対象がbranchの変更の場合のみ)、「`<baseRef>`からの変更」の順に、最初に得られたもの。commit modeではcommit message   |
+| `<changed-files-file>` | metadataの`changedFilesFile`                                                                                                                                                |
+| `<diff-file>`          | metadataの`diffFile`                                                                                                                                                        |
+| `<change-history>`     | `commitsFile`のパス。branch modeで`hasUncommitted`がtrueなら「未commit変更を含む」と添える                                                                                  |
+| `<snapshot-path>`      | metadataの`worktree`                                                                                                                                                        |
+| `<baseline-id>`        | metadataの`baselineSha`                                                                                                                                                     |
+| `<head-id>`            | commit modeでは`headSha`。branch modeでは「HEAD `<headSha>`に未commit変更を重ねたsnapshotのindex。baselineとの比較にはsnapshot内で`git diff --cached <baselineSha>`を使う」 |
 
-`code-reviewer-finder`を2つ並列に起動する。PRのタイトルと本文を`<change-description>`に使う場合は、`code-reviewer-claim`も並列に起動する。Claimは、PR本文が述べる検証の結果、範囲、影響範囲を実コードで確かめ、説明と実際の結果との食い違いを探す。PRの本文を使わない場合は、確かめる主張が無いのでClaim軸をスキップし、その旨をPhase 5の出力に含める。
+branch modeの変更はsnapshotのindexにだけあり、`headSha`と比べると未commit変更が抜けるため、`<head-id>`にはこの説明を渡す。
 
-各SubAgentのpromptは次のtemplateをplaceholderへ値を埋めて生成する。
+Claimは、PRのタイトルと本文を`<change-description>`に使う場合だけ起動させる。PRの本文を使わない場合は、確かめる主張が無いのでClaimを起動させず、その旨をPhase 5の出力に含める。
 
-```text
-作者自身の変更に対する敵対的self-reviewを行う。
-あなたの役割: <role>
-重点視点: <focus>
-
-変更目的と作者の想定は未検証の仮説であり、正しさの証拠として扱わない。
-正しいことを確認するのではなく、仮説を破る反例を優先して探す。
-成功した検証結果も、対象経路を実際に検査していなければ反証として扱わない。
-重点視点に限定せず、対象変更の全変更単位を確認する。
-
-対象変更:
-- 対象種別: <target-kind>
-- 変更目的・説明: <change-description>
-- 変更の意図: <intent>
-- 変更ファイル一覧: <changed-files-file>
-- diff: <diff-file>
-- 変更履歴: <change-history>
-- snapshotの絶対パス: <snapshot-path>
-- baseline識別子: <baseline-id>
-- snapshot識別子: <head-id>
-- 追加証拠: <additional-evidence>
-
-ファイルで渡した入力は、レビューを始める前に全文を読む。
-```
-
-`<role>`と`<focus>`は次の組み合わせを使用する。
-
-- Finder 1: `Finder` / 期待される振る舞い、契約、不変条件、呼び出し経路、状態・データの流れ、同時に更新すべきdiff外の箇所
-- Finder 2: `Finder` / 境界値、失敗、並行実行、互換性、信頼できない入力、回復不能な状態
-- Claim: `Claim` / 変更の説明が述べる検証の結果、範囲、影響範囲と、実際の変更との食い違い。PRの本文を`<change-description>`に使う場合だけ起動する
-
-branch modeでは`<target-kind>`を`Local branch changes`とする。未commit変更のみを選んだ場合は`Local uncommitted changes`とする。`<change-description>`はユーザー指定の目的、PRのタイトルと本文(対象がbranchの変更の場合のみ)、「`<baseRef>`からの変更」の順に、最初に得られたものとする。`<change-history>`は`commitsFile`のパスとし、`hasUncommitted`がtrueなら「未commit変更を含む」と添える。commit modeでは順に`Local commit`、commit message、`commitsFile`のパスとする。`<baseline-id>`にはmetadataの`baselineSha`を指定する。`<head-id>`には、commit modeでは`headSha`を、branch modeでは「HEAD `<headSha>`に未commit変更を重ねたsnapshotのindex。baselineとの比較にはsnapshot内で`git diff --cached <baselineSha>`を使う」と指定する。branch modeの変更はsnapshotのindexにだけあり、`headSha`と比べると未commit変更が抜けるためである。その他のplaceholderはPhase 1のmetadataと対象差分から埋め、`<changed-files-file>`と`<diff-file>`にはmetadataの`changedFilesFile`と`diffFile`を指定し、`<additional-evidence>`は`なし`とする。
-
-FinderとClaimには、テストや再現コードの実行を許可する。実行は各SubAgentがsnapshotから書き出した実行用コピーで行わせ、snapshotのファイルは変更させない。snapshotの中で実行すると、生成物がPhase 3の有効性確認とPhase 6のcleanupを止めるためである。
-
-起動したSubAgent(専用agentを使えない環境では、同じpromptを渡した汎用SubAgent)のいずれかが起動できない、または結果を返さない場合は、diffを自分で読んで代わりにレビューしない。同時実行数の上限による失敗も同じとする。Phase 6のcleanupを実行し、レビューできなかったことと原因だけを報告して終了する。Phase 2.2〜2.3の`code-reviewer-verifier`も同じとする。
-
-#### Phase 2.2: Finder候補の検証
-
-両Finderの出力を1つの候補集合へまとめ、agent定義の形式を満たし、レビュー対象差分が導入・露出した候補をすべて採用する。作者の意図や見た目の発生確率だけを理由に、Verifierの前で候補を破棄しない。
-同じ`filepath:line`または同じ根本原因の候補は、Verifierの起動前に1件へまとめる。
-
-候補とは別に、両Finderの出力の`変更の影響:`の行と段落から、変更全体の影響を1つに決める。この行と段落は候補にせず、Verifierへも渡さない。
-
-- 両Finderが出した段階のうち高いほうを採り、両方の段落をもとに3文以内の段落をユーザーの言語で書く
-- 片方のFinderだけが段階を出した場合は、その段階と段落を使う
-- どちらのFinderも段階を出さなかった場合は、変更全体の影響を持たない。専用agentを使えない環境では、同じpromptにagent定義の本文が含まれず、段階が返らないことがある
-- 呼び出し元は、Finderの出力に無い段階や段落を作らない
-
-候補1件ごとに`code-reviewer-verifier`を起動し、次のprompt templateを使用する。
-
-```text
-次のコードレビュー候補1件を、支持せずに反証を優先して独立検証する。
-候補種別: <candidate-type>
-検証対象の指摘:
-<candidate>
-
-対象変更:
-- 対象種別: <target-kind>
-- 変更目的・説明: <change-description>
-- 変更ファイル一覧: <changed-files-file>
-- diff: <diff-file>
-- snapshotの絶対パス: <snapshot-path>
-- baseline識別子: <baseline-id>
-- snapshot識別子: <head-id>
-- 追加証拠: <additional-evidence>
-
-ファイルで渡した入力は、検証を始める前に全文を読む。
-```
-
-Finder候補では`<candidate-type>`を`Finder`、`<candidate>`を候補全文とする。他のplaceholderはPhase 2.1と同じ値を使用する。
-
-Verifierには、候補の`再現`のコマンド列と、関連する最小のテストや再現コードの実行を許可する。実行は実行用コピーで行わせ、snapshotのファイルは変更させない。
-verdictが`confirmed`の候補だけを確定指摘とし、`refuted`と`uncertain`は破棄して、verdictごとの件数を数える。Verifierは確定指摘に、`証明`として`再現`か`追跡`を、案を踏まえて確定した`影響`として`高`、`中`、`低`のどれかを付ける。`再現`で影響が高か中の指摘と、`追跡`で影響が高の指摘を要修正とし、それ以外の確定指摘を参考とする。`再現`の指摘には、Verifierの`実行結果`のコマンド列と出力を添える。出力に使う影響は、FinderとClaimの案ではなく、Verifierが確定した`影響`とする。
-
-#### Phase 2.3: Claim候補の検証
-
-Claimを起動した場合のみ実行する。Claimの出力から、形式(`問題` / `根拠` / `完了条件`)を満たす候補だけを採用する。確定指摘と同じ行または同じ根本原因の候補を破棄した上で、残りを1件ずつ`code-reviewer-verifier`で検証する。
-VerifierにはPhase 2.2のprompt templateを使用し、`<candidate-type>`を`Claim`、`<candidate>`を候補全文とする。
-verdictが`confirmed`の候補だけを確定指摘とし、`refuted`と`uncertain`は破棄して件数に加える。Claimの出力の`一致`と`未確認`は、主張の件数としてPhase 5の出力に使う。
+`snapshot-review`が確定指摘、変更全体の影響、件数を返したら、Phase 3へ進む。レビューできなかったと返した場合は、Phase 6のcleanupを実行し、レビューできなかったことと原因だけを報告して終了する。
 
 ### Phase 3: snapshotの有効性確認
 
@@ -208,8 +138,8 @@ bash "<skill-dir>/scripts/self_review_hunk.sh" show --metadata "$metadata_path" 
 冒頭にVerdict、対象範囲、言い直した変更の意図、指摘件数、hunkへの表示結果、レビュワー名と実行中のmodelの名前を記載する。対象範囲はbaseline SHAとhead SHAの先頭7文字で示し、branch modeではbaseのref、PRがあればPR番号、`hasUncommitted`がtrueなら未commit変更を含むことを添える。レビュワー名は実行中のagentの名前で、Claude Codeでは`Claude`と書く。modelの名前は、system promptにある表記をそのまま書く。
 指摘は、影響の高い順、同じ影響なら再現が先、さらに同じならFinder由来が先に並べ、その順に1から連番を付けて、1つの一覧表にする。表の列は、順に`#`、場所、指摘、影響、確信度とする。影響の値は`高`、`中`、`低`、確信度の値はVerifierの`証明`が`再現`の指摘を`高`、`追跡`の指摘を`中`とする。指摘が0件なら、表の代わりに`なし`と書く。
 表の後に、指摘ごとの詳細を下の形式で連番の順に並べ、項目をすべて埋める。詳細は、場所の次に`影響: <値> / 確信度: <値>`の行を持つ。確信度が高の指摘では、再現にVerifierが実行したコマンド列と出力を書く。Claim由来の指摘では、`発生経路`の代わりに`根拠`として、説明の該当記述の引用を書く。確信度が中の指摘では、`再現`の代わりに`再現できなかった理由`として、実行で確かめられなかった理由を書く。
-変更全体の影響は、冒頭の後、`## 指摘事項`の前に、見出し`## 変更の影響`の節として出力する。本文は`<段階>: <段落>`の1段落で、段階は`高`、`中`、`低`のどれかとする。この節はVerdictを変えない。Phase 2.2で変更全体の影響を持たなかった場合は、この節を出力しない。
-Claim軸をスキップした場合は、件数の代わりにその旨を記載する。起動した場合は、説明の主張のうち実行して一致した件数と、実行できなかった件数を添える。
+変更全体の影響は、冒頭の後、`## 指摘事項`の前に、見出し`## 変更の影響`の節として出力する。本文は`<段階>: <段落>`の1段落で、段階は`高`、`中`、`低`のどれかとする。この節はVerdictを変えない。`snapshot-review`が変更全体の影響を返さなかった場合は、この節を出力しない。
+Claimを起動させなかった場合は、件数の代わりにその旨を記載する。起動した場合は、説明の主張のうち実行して一致した件数と、実行できなかった件数を添える。
 hunkへの表示をスキップした場合はその理由を、hunk外のため表示できなかった指摘があればその件数を、返信が付いているため残した以前のnoteがあればその件数を記載する。
 Verifierが破棄した候補は、`refuted`と`uncertain`の件数だけを記載する。Verifierの検証過程、破棄した候補の内容、内部証拠は出力しない。
 
