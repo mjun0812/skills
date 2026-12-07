@@ -84,9 +84,6 @@ apm install mjun0812/skills --skill git-commit
 # Install a single skill by subpath (also works with -g)
 apm install mjun0812/skills/skills/git/git-commit
 
-# Install the reviewer agents only (use with skills installed by subpath)
-apm install mjun0812/skills/agents
-
 # Specify target harnesses
 apm install mjun0812/skills -t claude,codex
 
@@ -135,9 +132,10 @@ Skills marked × in the `auto-invoke` column run only when the user names them.
 
 ### [review](skills/review)
 
-| skill                                    | auto-invoke | Description                                                                                                            |
-| ---------------------------------------- | :---------: | ---------------------------------------------------------------------------------------------------------------------- |
-| [self-review](skills/review/self-review) |      ○      | Adversarially review your own branch changes or one commit and report only verified findings without posting to GitHub |
+| skill                                            | auto-invoke | Description                                                                                                                                   |
+| ------------------------------------------------ | :---------: | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| [self-review](skills/review/self-review)         |      ○      | Adversarially review your own branch changes or one commit and report only verified findings without posting to GitHub                        |
+| [snapshot-review](skills/review/snapshot-review) |      ○      | Adversarially review a snapshot prepared by a calling skill and return only verified findings. Called by `github-pr-review` and `self-review` |
 
 ### [prompts](skills/prompts)
 
@@ -194,6 +192,7 @@ flowchart LR
     github-issue-resolve --> git-commit & github-pr-create
     github-pr-create --> git-commit
     github-pr-fix --> git-fix-conflict & github-fix-ci & github-resolve-pr-comment
+    github-pr-review & self-review --> snapshot-review
     cognitive-rhythm-writing --> japanese-tech-writing
     exhtml -.-> japanese-writing & japanese-tech-writing & cognitive-rhythm-writing & stop-ai-slop-jp
 ```
@@ -218,24 +217,13 @@ External tools each skill depends on are listed below. Without an optional tool,
 | `resume-other-agent`        | `git`, `rg`, `jq`                    | -                                |
 | `experiment-plan`           | -                                    | `oxfmt`                          |
 | `self-review`               | `git`, `gh`, `jq`                    | `hunk`, `herdr`                  |
+| `snapshot-review`           | `git`                                | -                                |
 | `writing-skills`            | -                                    | `claude` CLI, `codex` CLI, `git` |
 | `exhtml`                    | `python3`                            | -                                |
 | `duckdb`                    | `duckdb` CLI (1.5+)                  | -                                |
 | `ghostty-control`           | macOS, Ghostty (1.4+)                | -                                |
 | `wezterm-control`           | `wezterm` CLI                        | -                                |
 | `x-read`                    | `curl`, `jq`                         | `xurl` (search and bookmarks)    |
-
-### Agents
-
-The github-pr-review and self-review skills use the following three reviewer agents defined in [agents/.apm/agents/](agents/.apm/agents/).
-
-| Agent                                                                    | Role                                                                                                                                                                                     |
-| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`code-reviewer-finder`](agents/.apm/agents/code-reviewer-finder.md)     | Looks across the whole change for candidate issues to resolve before it is finalized, attaching a reproduction to each, and rates the impact of the whole change as high, medium, or low |
-| [`code-reviewer-claim`](agents/.apm/agents/code-reviewer-claim.md)       | Runs the validation, scope, and blast radius statements in the PR body against the real code and looks for mismatches                                                                    |
-| [`code-reviewer-verifier`](agents/.apm/agents/code-reviewer-verifier.md) | Runs the code to refute each candidate from finder and claim one at a time, and attaches to each `confirmed` one whether it was reproduced and its impact                                |
-
-Agents ship through the Claude Code plugin and through apm. They do not specify per-agent `tools` restrictions; available tools and permissions follow each runtime's configuration. In OpenCode, `mode: subagent` makes them load as subagents. With `apm install -t codex` they are converted to Codex agent format. On other install methods the skills fall back to generic subagents given the same prompts.
 
 ## Local testing
 
@@ -256,4 +244,4 @@ Releases are cut with the mise task:
 mise run release 0.2.0
 ```
 
-It syncs the version into `.claude-plugin/plugin.json`, `.codex-plugin/plugin.json`, and `agents/apm.yml`, commits, tags `v0.2.0`, and pushes. The tag push triggers [release.yml](.github/workflows/release.yml), which verifies that the tag matches the manifest versions and creates a GitHub Release with auto-generated notes.
+It syncs the version into `.claude-plugin/plugin.json` and `.codex-plugin/plugin.json`, commits, tags `v0.2.0`, and pushes. The tag push triggers [release.yml](.github/workflows/release.yml), which verifies that the tag matches the manifest versions and creates a GitHub Release with auto-generated notes.
