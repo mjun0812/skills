@@ -1,0 +1,4 @@
+interface:
+  display_name: "mjun-specify"
+  short_description: "アイデアやIssueを、実装者が着手できる承認済みの仕様へ磨き上げる"
+  default_prompt: "$mjun-specify を使って、この依頼を実装者が追加調査なしで着手できる仕様に磨き上げ、承認を取ってください。"

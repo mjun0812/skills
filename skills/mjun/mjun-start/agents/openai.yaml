@@ -1,0 +1,4 @@
+interface:
+  display_name: "mjun-start"
+  short_description: "開発作業の依頼を種類別に振り分け、合った重さの流れで進める"
+  default_prompt: "$mjun-start を使って、この依頼を小さな変更・バグ修正・refactoring・性能改善・新規機能のどれかに振り分けて進めてください。"
