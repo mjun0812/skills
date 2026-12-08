@@ -42,6 +42,7 @@ The mode continues until the user asks to exit. While in the mode, the skill beh
 - When a worker stops, the `Status:` of its report file and the first line of `## Result` reach the orchestrator as a one-line message. A Stop hook sends it for claude and codex, a notification plugin sends it for opencode, and for an agent kind with neither (agy) the worker itself sends a line starting with `DONE`. If it does not arrive, the reason for the stop is judged from `Status:` in the report file.
 - The plan and progress are written to `<run-dir>/board.md` by the orchestrator alone (with `scripts/board.sh`), so they can be restored from the board and the Herdr state even if the conversation context is lost.
 - The user is told only at milestones. When the requests have all been sent, when a task changes to `done` or `needs-user`, when a worker's wait times out with no table shown for 30 minutes or more, and when the user asks about the status, it reports with a table of each task's state and elapsed time made by `scripts/status.sh`.
+- `scripts/status.sh --json --pane <pane-id>` prints the task states of the orchestrator in that pane as JSON. It is read by programs that show worker states on the orchestrator's screen (a status line or a plugin). Ending the mode writes `Ended` to the board, so tasks of a finished mode are not printed.
 
 The following four rules hold in every situation.
 
@@ -56,5 +57,6 @@ The following four rules hold in every situation.
 - Skill written into the worker's request text: [`mjun-implement`](../mjun-implement/README.md). When the target spec's `tasks.md` has `Implementation Branch:`, that branch is used for the worktree
 - `herdr`, `git`, `jq`, and `zsh`, plus the worker's CLI (`claude`, `codex`, `opencode`, `agy`) for the chosen agent kind
 - The Stop hook (`hooks/orch-worker-report.sh`) used for completion notices from claude and codex workers, and the notification plugin (`opencode/plugins/yobirin-notify`) used for opencode workers. Neither is included in this repository
+- For `status.sh --json` to return a worker's latest activity, a hook (`hooks/orch-worker-activity.sh`) has to write one line to `<run-dir>/<slug>.activity` whenever the worker runs a tool. The other fields are returned without it. It is not included in this repository
 
 See [SKILL.md](SKILL.md) for the full procedure.
