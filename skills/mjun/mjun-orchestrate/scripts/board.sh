@@ -22,6 +22,13 @@ shift 2
 now=$(date '+%Y-%m-%d %H:%M')
 # boardに並べる順。ここに無い名前は末尾に足す
 order=(Status Told Agent Kind Branch Base 'Blocked by' Worker Started Finished Stops Result)
+
+# orchestratorは複数のworkerへのdispatchを並列に出すので、読んでから書くまでを1 processずつにする。
+# 並列に読んで書くと、先に書いたほうの書き換えが消える。lockはこのprocessが終わると外れる。
+# 待ち時間の上限 (-t) は付けない。付けると再試行が1秒おきになり、同時に走る数が多いと時間切れが出る
+zmodload zsh/system
+: >>$board.lock
+zsystem flock $board.lock
 lines=("${(@f)$(<$board)}")
 
 typeset -a names
