@@ -42,6 +42,7 @@ modeは終了を指示するまで続く。modeの間は次のように動く。
 - workerが止まると、報告ファイルの`Status:`と`## Result`の最初の行が1行のmessageとしてorchestratorへ届く。claudeとcodexはStop hook、opencodeは通知pluginが送り、どちらも持たないagent種別(agy)ではworker自身が`DONE`で始まる行を送る。届かなければ、報告ファイルの`Status:`で止まった理由を判断する。
 - 計画と進捗は`<run-dir>/board.md`にorchestratorだけが書き(`scripts/board.sh`)、会話のcontextを失っても、boardとHerdrのstateから復元できる。
 - ユーザーへは節目だけを伝える。依頼を送り終えたとき、taskが`done`か`needs-user`へ変わったとき、30分以上表を出さないままworkerのwaitがtimeoutしたとき、ユーザーに状況を聞かれたときに、`scripts/status.sh`が作るtaskごとの状態と経過時間の表を添えて伝える。
+- `scripts/status.sh --json --pane <pane-id>`は、そのpaneのorchestratorのtaskの状態をJSONで出す。orchestratorの画面にworkerの状態を並べるprogram(status lineやplugin)が読む。modeを終えるとboardに`Ended`を書くので、終えたmodeのtaskは出ない。
 
 次の4点はどんな状況でも守る。
 
@@ -56,5 +57,6 @@ modeは終了を指示するまで続く。modeの間は次のように動く。
 - workerへの依頼文に書くskill: [`mjun-implement`](../mjun-implement/README_ja.md)。対象specの`tasks.md`に`Implementation Branch:`があれば、そのbranchをworktreeに使う
 - `herdr`、`git`、`jq`、`zsh`。選んだagent種別に応じて、workerのCLI(`claude`、`codex`、`opencode`、`agy`)
 - claudeとcodexのworkerの完了通知に使うStop hook(`hooks/orch-worker-report.sh`)と、opencodeのworkerに使う通知plugin(`opencode/plugins/yobirin-notify`)。どちらもこのリポジトリには含まれない
+- `status.sh --json`でworkerの直近の動作を返すには、workerのtool実行時に`<run-dir>/<slug>.activity`へ1行を書くhook(`hooks/orch-worker-activity.sh`)が要る。無くても、ほかの項目は返る。このリポジトリには含まれない
 
 手順の詳細は[SKILL.md](SKILL.md)を参照。

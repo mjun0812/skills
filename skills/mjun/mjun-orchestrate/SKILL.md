@@ -120,6 +120,7 @@ contextを失ったら、まずboardを読む。run dirのパスも失ってい�
 - Workers: <agent種別> / <モデル。省略したら既定>
 - Finish: <仕上げ方。指示が無ければ「任せる」>
 - Last table: <最後に状態の表をユーザーへ出した時刻>
+- Ended: <modeを終えた時刻。mode中はこの行が無い>
 
 ## <slug>
 
@@ -177,6 +178,8 @@ Phase 1を終えるとmodeに入り、ユーザーが終了を指示するまで
 自動で答えたdialog、workerへの回答、workerの起動し直しのような、それ以外の変化はboardに書くだけにして、ユーザーには出力しない。複数の変化が同じturnで重なったら、出力を1回にまとめ、表は1つにする。
 
 表は、boardを更新してから `zsh <skill-dir>/scripts/status.sh <run-dir>` を実行し、出力をそのまま貼る。`<skill-dir>` は、このSKILL.mdのあるディレクトリである。scriptは、boardと `herdr agent list` と報告ファイルを合わせて、taskごとの状態と経過時間を出す。orchestratorが自分で表を組むと、workerが増えるほど転記でcontextを使い、boardとHerdrの食い違いにも気付けない。
+
+orchestratorの画面にworkerの状態を並べるprogram (status lineやplugin) は、`zsh <skill-dir>/scripts/status.sh --json --pane <orchestratorのpane-id>` の出力を読む。`--json` は表と同じtaskをJSONで出し、`--pane` は、今のrepositoryのrun dirのうち、そのpaneのorchestratorが最後に書き換えたものを探す。boardを読むコードをprogramの側に持たせないためである。workerのtool実行時のhook (`hooks/orch-worker-activity.sh`) が `<run-dir>/<slug>.activity` に直近の動作を1行で書いていれば、`--json` はそれも返す。orchestratorはこの出力を使わない。
 
 表を出したら `board.sh told <run-dir>` を実行し、`Last table` を今の時刻に、`Told: no` のtaskをすべて `yes` にする。実行するのは表を作った後にする。`status.sh` は伝え終えた完了taskを表から外し、件数だけを出す。先に書き換えると、完了したばかりのtaskが表から消える。表を出すときは、`Told: no` のtaskの要点をすべて伝える。伝えていないtaskまで `yes` になるのを防ぐためである。
 
@@ -287,4 +290,5 @@ modeの終了時だけ行う。
 
 1. worker tabが残っていれば、閉じるかをAskUserQuestionで1回だけ確認する。閉じる場合は、各paneのworkerを「workerの終了」に従って終わらせてから `herdr pane close` → `herdr tab close` で閉じ、残す場合は次回のmodeで再利用する
 2. `!` で残したworktreeは削除せず、`herdr worktree remove --workspace <workspace-id> --force` で消せることをユーザーに伝える。kind `tab` のtaskでworkerやskillが作ったworktreeと、すべてのbranchは、orchestratorは削除しない
-3. `herdr tab rename "$HERDR_TAB_ID" "<boardのOriginal tab label>"` でtab labelを元に戻し、modeを抜けたことを伝える。以後のmessageは通常の会話として扱う
+3. `zsh <skill-dir>/scripts/board.sh set <run-dir> - Ended=now` で、boardにmodeを終えた時刻を書く。boardには `needs-user` や `pending` のtaskが残ることがあり、この行が無いと、画面にworkerの状態を並べるprogramが、終えたmodeのtaskを出し続ける
+4. `herdr tab rename "$HERDR_TAB_ID" "<boardのOriginal tab label>"` でtab labelを元に戻し、modeを抜けたことを伝える。以後のmessageは通常の会話として扱う
