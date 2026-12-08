@@ -1,4 +1,4 @@
 interface:
   display_name: "mjun-spec-review"
-  short_description: "specをfresh contextで敵対的にレビューし、確定した指摘だけを返す"
-  default_prompt: "$mjun-spec-review を使って、このspecをsourceやADR、既存のコードと照らし合わせてレビューし、確定した指摘だけを返してください。"
+  short_description: "specが前提にする既存コードの事実をfresh contextで確かめ、食い違いだけを返す"
+  default_prompt: "$mjun-spec-review を使って、このspecを既存のコードと照らし合わせてレビューし、食い違いだけを返してください。"

@@ -1,4 +1,4 @@
 interface:
   display_name: "mjun-rule-lint"
   short_description: "文章のコード規約をrepositoryに含めないlocalのlintへ変換し、保守する"
-  default_prompt: "$mjun-rule-lint を使って、CLAUDE.mdやADRに書かれたコード規約を、repositoryに含めないlocalのlintに変換してください。"
+  default_prompt: "$mjun-rule-lint を使って、CLAUDE.mdに書かれたコード規約を、repositoryに含めないlocalのlintに変換してください。"

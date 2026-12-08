@@ -9,7 +9,7 @@ A development flow that takes a request from routing through a spec, implementat
 | Start any development work and let the flow pick its weight              | [`mjun-start`](mjun-start/README.md)             |
 | Turn an idea or issue into a spec an implementer can start from          | [`mjun-specify`](mjun-specify/README.md)         |
 | Resolve open decisions in a plan, design, or spec by answering questions | [`mjun-grilling`](mjun-grilling/README.md)       |
-| Review a spec against its source, ADRs, and existing code                | [`mjun-spec-review`](mjun-spec-review/README.md) |
+| Check a spec against the existing code it relies on                      | [`mjun-spec-review`](mjun-spec-review/README.md) |
 | Implement an approved spec or a brief through commit and PR              | [`mjun-implement`](mjun-implement/README.md)     |
 | Drive several worker agents in Herdr or Rex panes                        | [`mjun-orchestrate`](mjun-orchestrate/README.md) |
 | Turn written code conventions into local lints                           | [`mjun-rule-lint`](mjun-rule-lint/README.md)     |

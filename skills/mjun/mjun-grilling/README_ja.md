@@ -24,9 +24,8 @@
 - 質問の前に、論点に関係する範囲で次を調べる。調べれば分かることはユーザーに聞かない。
   - コードベース、既存の規約、ドキュメント
   - 用語集`CONTEXT.md`(repo直下にあればそれ、無ければ`.mjun/CONTEXT.md`)
-  - ADR(`docs/adr/`か`.mjun/adr/`。置き場所は`mjun-specify`の共通記録規則で決まる)
   - 対象specの`design.md`の`## Decisions`
-- superseded / deprecatedのADRと`Status: tentative`のdecisionは確定した規約として扱わない。用語の衝突や有効なADRとの矛盾が見つかれば、それ自体を質問の論点にする。
+- `Status: tentative`のdecisionは確定した規約として扱わない。用語の衝突が見つかれば、それ自体を質問の論点にする。
 - 各質問に選択肢、推奨回答、その理由を添える。
 - 永続化するデータの形式に関わる論点では、既存のデータと、それを読む旧版や他のツールが今までどおり使える案を推奨にする。使えなくなる案を推奨するのは、互換を保つ案では要求を満たせないときだけにし、旧版や他のツールで何が起きるかを選択肢の説明に書く。
 - 前提が解決済みの論点だけを聞く。互いに依存しない論点は1回にまとめて聞く。1回に出せる質問の数に上限があれば、超える分も同じroundとして、他の論点の前提になっているものから順に続けて出す。
@@ -44,7 +43,6 @@
 ## 依存
 
 - Skill: Skill toolで呼ぶ他のskillはない。[`mjun-specify`](../mjun-specify/README_ja.md)が呼び出し元として、指定decisionモードで使う。
-- `mjun-specify`の`references/glossary_and_adr.md`を相対パス(`../mjun-specify/references/`)で読むため、[`mjun-specify`](../mjun-specify/README_ja.md)も一緒にinstallされている必要がある。
 - 必要なCLIはない。
 - 任意: 選択式の質問をユーザーに出す機能。
 

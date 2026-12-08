@@ -12,6 +12,7 @@ Phase 5で人間に見せ、承認を取る1画面の要約。人間は `spec.md
 - 目的: <何がどう変わるか。1〜2文>
 - やること: <Ownsの要点>
 - やらないこと: <Out of ScopeとDoes Not Ownのうち、誤解されやすいもの>
+- 既存データ: <`design.md` のExisting Dataの要点。`なし` なら「形式を変えない」>
 
 ### 人間が決めたこと
 
@@ -33,7 +34,7 @@ Phase 5で人間に見せ、承認を取る1画面の要約。人間は `spec.md
 
 ### 残る不確実性
 
-- <Revalidation Triggers、試作や最小実装で見つかった問題、`ADR: 要作成` の判断>
+- <Revalidation Triggers、試作や最小実装で見つかった問題>
 
 - 文書: `.mjun/specs/<slug>/spec.md`、`.mjun/specs/<slug>/design.md`
 ```

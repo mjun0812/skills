@@ -1,7 +1,8 @@
 #!/usr/bin/env zsh
 # Local spec (spec.md、design.md、tasks.md) の形式を検査する。mjun-implementが読む見出し・フィールド・語彙が崩れていないか、
 # taskの依存が実在して循環していないか、Acceptance Criteriaが多すぎるtaskや未解消のtentativeが無いかを見る。内容の妥当性は見ない。
-# 承認前 (approval: pending) のspecでは、design.mdのEvidenceとChange Outlineのパスが実在するか、依存先のspecがあるかも見る。
+# 承認前 (approval: pending) のspecでは、design.mdのEvidenceとChange Outlineのパスが実在するか、依存先のspecがあるか、
+# 既存データの扱いが書かれているか、他のactiveなspecとChange Outlineが重なっていないかも見る。
 # usage:
 #   check_spec_format.sh <spec-dir>   # <spec-dir>/tasks.md が無ければtaskの検査を省く
 # exit: 0 = 問題なし、1 = 問題あり (各行が"<file>:<line>: <内容>")、2 = 使い方の誤り
@@ -19,6 +20,23 @@ tasks=$dir/tasks.md
 }
 
 findings=""
+
+# "<行番号>\t<slug>": BoundariesのDependenciesにある"spec: <slug>"
+dependency_slugs() {
+    awk '
+        /^## / { dep = 0; next }
+        /^### / { dep = ($0 == "### Dependencies"); next }
+        dep && match($0, /spec: [A-Za-z0-9._-]+/) { print NR "\t" substr($0, RSTART + 6, RLENGTH - 6) }' "$1"
+}
+
+# "<行番号>\t<path>": Change Outlineの項目のパス
+outline_paths() {
+    awk '
+        /^## / { sec = $0; next }
+        sec == "## Change Outline" && /^- `[^`]+` \((新設|変更|削除)\)/ {
+            p = substr($0, 4); print NR "\t" substr(p, 1, index(p, "`") - 1)
+        }' "$1"
+}
 
 # spec.md: frontmatterの語彙と、task分解と検証が使う節
 findings+=$(awk -v f="$dir/spec.md" '
@@ -56,15 +74,46 @@ if [[ $approval == pending ]]; then
     root=${abs%/.mjun/specs/*}
     [[ $root == "$abs" ]] && root=$(git -C "$dir" rev-parse --show-toplevel 2>/dev/null || print -r -- "$PWD")
 
-    while IFS=$'\t' read -r ln slug; do
-        [[ -f ${abs:h}/$slug/spec.md ]] ||
-            findings+="$dir/spec.md:$ln: 依存先のspec $slug が ${abs:h} に無い (作業を終えて消したspecなら、既存の仕組みとして書く)"$'\n'
-    done < <(awk '
-        /^## / { dep = 0; next }
-        /^### / { dep = ($0 == "### Dependencies"); next }
-        dep && match($0, /spec: [A-Za-z0-9._-]+/) { print NR "\t" substr($0, RSTART + 6, RLENGTH - 6) }' "$dir/spec.md")
+    deps=()
+    while IFS=$'\t' read -r ln dep; do
+        deps+=("$dep")
+        [[ -f ${abs:h}/$dep/spec.md ]] ||
+            findings+="$dir/spec.md:$ln: 依存先のspec $dep が ${abs:h} に無い (作業を終えて消したspecなら、既存の仕組みとして書く)"$'\n'
+    done < <(dependency_slugs "$dir/spec.md")
 
     if [[ -f $dir/design.md ]]; then
+        # 既存データの扱い。実装後に気付いても、データは元に戻せないので、承認前に書かせる
+        findings+=$(awk -v f="$dir/design.md" '
+            /^## / { sec = $0; if (sec == "## Existing Data") { found = 1; hl = NR }; next }
+            sec != "## Existing Data" { next }
+            $0 == "なし" { none = 1 }
+            /^- Existing: ./ { ex = 1 }
+            /^- On failure: ./ { fail = 1 }
+            /^- On rerun: ./ { rerun = 1 }
+            END {
+                if (!found) { print f ":1: ## Existing Data が無い (永続化するデータの形式を変えないなら「なし」と書く)"; exit }
+                if (none) exit
+                if (!ex) print f ":" hl ": ## Existing Data に - Existing: が無い"
+                if (!fail) print f ":" hl ": ## Existing Data に - On failure: が無い"
+                if (!rerun) print f ":" hl ": ## Existing Data に - On rerun: が無い"
+            }' "$dir/design.md")$'\n'
+
+        # 他のactiveなspecとChange Outlineのパスが重なると、並行して実装したときに衝突する。
+        # どちらかがDependenciesで相手を指していれば、実装は順に行われるので見ない
+        for other in ${abs:h}/*(/N); do
+            [[ $other != "$abs" && -f $other/design.md ]] || continue
+            grep -q '^status: active' "$other/spec.md" 2>/dev/null || continue
+            ((${deps[(Ie)${other:t}]})) && continue
+            other_deps=(${(f)"$(dependency_slugs "$other/spec.md" | cut -f2)"})
+            ((${other_deps[(Ie)${abs:t}]})) && continue
+            while IFS=$'\t' read -r ln p; do
+                while IFS=$'\t' read -r _ q; do
+                    [[ ${p%/} == "${q%/}" || ${p%/} == "${q%/}"/* || ${q%/} == "${p%/}"/* ]] || continue
+                    findings+="$dir/design.md:$ln: Change Outlineの $p が、activeなspec ${other:t} のChange Outline ($q) と重なる (どちらが所有するかを人間が決める。順に実装するなら、Dependenciesに spec: ${other:t} を書く)"$'\n'
+                done < <(outline_paths "$other/design.md")
+            done < <(outline_paths "$dir/design.md")
+        done
+
         # Evidence: Decisionsのbacktick内の"<path>:<line>"と、specの中のresearch/とprototype/のパス
         while IFS=$'\t' read -r ln p max; do
             base=$root

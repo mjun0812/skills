@@ -22,8 +22,8 @@ specの実体は常に `.mjun/specs/<slug>/` のLocal specで、GitHub Issueは�
 
 ## 共通の前提
 
-- specの中で閉じる判断は `design.md` の `## Decisions` に書く。ADRにするかどうかと書式は [用語集とADR](references/glossary_and_adr.md) に従う
-- 用語集とADRの置き場所は、[置き場所の決め方](references/glossary_and_adr.md#置き場所の決め方) で決まる (用語集はrepo直下の `CONTEXT.md` か `.mjun/CONTEXT.md`)。未決定のまま書く必要が出たら、Phase 3のHuman-ownedの質問とまとめて聞く
+- 判断は `design.md` の `## Decisions` に書く。specは作業を終えると消える文書なので、後に残す理由は、`mjun-implement` がその判断を実装するcommitのメッセージに書く
+- 用語集の置き場所は、[置き場所の決め方](references/glossary.md#置き場所の決め方) で決まる (repo直下の `CONTEXT.md` か `.mjun/CONTEXT.md`)。未決定のまま書く必要が出たら、Phase 3のHuman-ownedの質問とまとめて聞く
 - 選択肢のある確認はAskUserQuestionで行い、使えない環境では同じ選択肢をテキストで示す
 - `gh repo view` が失敗するrepositoryはGitHub remoteが無いものとして扱い、PRやIssue作成の選択肢を出さない
 - 出力言語はsourceまたは依頼の言語に合わせる
@@ -61,7 +61,7 @@ contractを作成・更新する前に、`spec.md` のfrontmatterを `approval: 
 
 目的は、現在のspecと「実装者が追加調査なしで着手できる状態」との差 (gap) を洗い出し、誰が決める論点かを分けることである。
 
-- 関連コード、用語集、ADRを読み、原因、変更箇所、既存パターンを押さえる。specの用語は用語集の定義に揃える。定義を変えたい場合と、有効なADRと矛盾する要求はHuman-owned decisionにする
+- 関連コードと用語集を読み、原因、変更箇所、既存パターンを押さえる。specの用語は用語集の定義に揃える。定義を変えたい場合はHuman-owned decisionにする
 - 広い範囲のコードの調査や長い資料の読み込みは、SubAgentに任せて、要約と `file:line` だけを受け取る。調査の出力で会話の文脈があふれると、後のPhaseの判断の質が落ちる
 - specを [references/spec-template.md](references/spec-template.md) のcontract構成と比べ、欠けたセクション、曖昧な記述、実装者が調べ直すことになる箇所をgapとして挙げる。取り込んだIssueコメントの合意事項も反映する
 - 対象以外のactiveなspecとの境界の重なりと依存は、source-resolution.mdの「spec間の依存と境界」に従って扱う
@@ -72,17 +72,17 @@ contractを作成・更新する前に、`spec.md` のfrontmatterを `approval: 
 
 ### Phase 3: decisionの解決と設計
 
-frontierの論点を解決し、frontierを1つ解決し終えるごとに、まとめて `spec.md` と `design.md` の `## Decisions` ([references/design-template.md](references/design-template.md) の形式) へ反映する。判断のたびに書き込むと、その間、人間は次の質問を待つことになる。ADRの3条件を満たす判断には `ADR: 要作成` を付ける (ADRは実装の最終検証の前に `mjun-implement` が書く)。用語が確定したら用語集へ追記する (置き場所は共通の前提に従う)。
+frontierの論点を解決し、frontierを1つ解決し終えるごとに、まとめて `spec.md` と `design.md` の `## Decisions` ([references/design-template.md](references/design-template.md) の形式) へ反映する。判断のたびに書き込むと、その間、人間は次の質問を待つことになる。用語が確定したら用語集へ追記する (置き場所は共通の前提に従う)。
 
 - **Agent-owned**: decision-authority.mdの自己問答で決める。確信度lowは `Status: tentative` として記録し、Phase 4で解消する
 - **Human-owned**: frontierのHuman-ownedの論点をすべて、論点ごとの選択肢と調査結果を付けて `mjun-grilling` の指定decisionモードへまとめて渡す。互いに依存しない論点を1回の質問にすることで、人間の往復を減らす
 - **Evidence-blocked**: [references/research.md](references/research.md) の一次資料の調査 (外部事実) か、[references/prototyping.md](references/prototyping.md) の試作 (UI、状態、ロジックの実物) / 最小実装 (現行コードでの実現可能性) で証拠を集め、分類し直して解決する
 
-frontierがすべて解決したら、採択した設計で `design.md` の残りのセクションを書く (既存なら更新する)。Modulesに新設があるか、既存の公開interfaceの署名を変える設計では、型・署名・moduleの配置を [references/skeleton.md](references/skeleton.md) の骨組み (`skeleton.patch`) としてコードで書き、Interfaces & Seamsにはその場所だけを書く。文章の設計がコードベースに合うかは想像するしかないが、骨組みはbuildと型検査で確かめられ、実装もその中身を埋める形で進むからである。設計がうまく働くか (Acceptance Criteriaを満たせるか、失敗したときにどうなるか、抽象が要るか) が不確かなら、prototyping.mdの最小実装で確かめる。spec reviewは、specの外に根拠がある指摘しか扱わない。コードの無い設計を読み比べても答えは出ないが、実物を動かせば出るからである。`--skip-trial` 指定時は最小実装を作らず、不確かなまま残ったものを判断シートの「残る不確実性」に書く。
+frontierがすべて解決したら、採択した設計で `design.md` の残りのセクションを書く (既存なら更新する)。Modulesに新設があるか、既存の公開interfaceの署名を変える設計では、型・署名・moduleの配置を [references/skeleton.md](references/skeleton.md) の骨組み (`skeleton.patch`) としてコードで書き、Interfaces & Seamsにはその場所だけを書く。文章の設計がコードベースに合うかは想像するしかないが、骨組みはbuildと型検査で確かめられ、実装もその中身を埋める形で進むからである。設計がうまく働くか (Acceptance Criteriaを満たせるか、失敗したときにどうなるか、抽象が要るか) が不確かなら、prototyping.mdの最小実装で確かめる。spec reviewは、既存のコードとの食い違いしか扱わない。コードの無い設計を読み比べても答えは出ないが、実物を動かせば出るからである。`--skip-trial` 指定時は最小実装を作らず、不確かなまま残ったものを判断シートの「残る不確実性」に書く。
 
 ### Phase 4: 承認準備
 
-承認を求める前に、次の4つをこの順に行う。人間への質問は4-1で終え、4-1を終えたら承認の質問まで入力が要らない旨を1行で伝える。人間がその間に席を外せるようにするためである。4-2以降で人間の判断が必要になった論点 (4-4の `HUMAN_DECISION_CONFLICTS` など) はその場で聞かず、承認の質問の直前にまとめて聞く。
+承認を求める前に、次の4つをこの順に行う。人間への質問は4-1で終え、4-1を終えたら承認の質問まで入力が要らない旨を1行で伝える。人間がその間に席を外せるようにするためである。4-2以降で人間の判断が必要になった論点 (4-3の他のspecとの重なり、4-4の `HUMAN_DECISION_CONFLICTS` など) はその場で聞かず、承認の質問の直前にまとめて聞く。
 
 #### 4-1. tentativeの解消
 
@@ -100,30 +100,27 @@ spec reviewの指摘を、機械的に見つかる欠けではなく判断の誤
 3. **Evidenceの中身**: `## Decisions` のEvidence (`file:line`、引用、件数) が主張を支えるかを、読み直しか再実行で確かめる (パスと行の実在は4-3のscriptが見る)。contractとdesignに書いた外部の固有名 (環境変数名、URL、package名、CLI option) は一次資料で綴りを確かめ、確かめられなければEvidence-blockedとしてPhase 3へ戻す。ここで誤った綴りは、実装者がそのまま写す
 4. **ACのbaseline**: 既存のコマンドで確認できるACは現在のtreeで実行する。新規・変更する振る舞いのACが変更前から通るなら、要求した差分を観察できていないので、差分を捉える形に書き直す。回帰防止のACと、完了済みtaskの意味を保つACは、変更前に通っていても残す。Boundaries外の既存の失敗で成り立たないAC (repository全体のlint成功など) は、観察範囲を変更箇所へ絞る
 5. **designとACの対応**: `design.md` のData Flowでmodule境界をまたぐ箇所ごとに、それを確かめるACがあるか。ACの観測する公開interfaceが、Interfaces & Seamsに挙がっているか。Modulesの新設と変更が、specのOwnsに収まっているか
+6. **既存データ**: Data FlowかChange Outlineが、永続化するデータの形式 (DBのschema、保存ファイルの形式) を変えるのに、`design.md` の `## Existing Data` が `なし` になっていないか
 
 #### 4-3. 形式の確認
 
-`zsh <skill-dir>/../mjun-implement/scripts/check_spec_format.sh .mjun/specs/<slug>` で形式を確かめ、`spec.md` と `design.md` への指摘を直す(tentativeの指摘は4-1で解消しきれていないので、4-1へ戻る)。承認前のspecでは、scriptはEvidenceとChange Outlineのパスが実在するかと、依存先のspecがあるかも見る。spec reviewの時間を、機械的に見つかる崩れに使わないためである。taskへの分解は、承認後にmjun-implementが着手するときに行う。
+`zsh <skill-dir>/../mjun-implement/scripts/check_spec_format.sh .mjun/specs/<slug>` で形式を確かめ、`spec.md` と `design.md` への指摘を直す(tentativeの指摘は4-1で解消しきれていないので、4-1へ戻る)。承認前のspecでは、scriptはEvidenceとChange Outlineのパスが実在するか、依存先のspecがあるか、`## Existing Data` が書かれているか、他のactiveなspecとChange Outlineのパスが重ならないかも見る。他のspecとの重なりは、どちらが所有するかを人間が決める論点 (Human-owned) として扱う。taskへの分解は、承認後にmjun-implementが着手するときに行う。
 
 #### 4-4. spec review
 
-specを、source・ADR・用語集・他のactiveなspec・既存のコードと、書き手と別のcontextで照らし合わせる。書き手と同じcontextでは、自分の思い込みとの食い違いに気付けないからである。
+specが前提にする既存コードの事実を、書き手と別のcontextで確かめる。書き手と同じcontextでは、自分の調査の思い込みとコードの食い違いに気付けないからである。
 
-次のすべてに当たるspecでは、spec reviewを省く。小さく方針が明らかな変更では、食い違いの余地が小さく、レビューにかかる時間と承認までの待ちのほうが大きい。人間の決定はコードの事実と矛盾していないかを確かめる価値があり、永続データは実装後に気付いても戻せないので、どちらかがあれば省かない。
+次の両方に当たるspecでは、spec reviewを省く。小さく方針が明らかな変更では、食い違いの余地が小さく、レビューにかかる時間と承認までの待ちのほうが大きい。人間の決定は、コードの事実と矛盾していないかを確かめる価値があるので、あれば省かない。
 
 - `design.md` のModulesが1つ
 - `Owner: human` のdecisionが無い
-- Change OutlineとData Flowが、永続化するデータの形式 (DBのschemaや保存ファイルの形式) を変えない
 
-省かないときは、`mjun-spec-review` をSkill toolで呼び、`.mjun/specs/<slug>` と次の文脈を渡す。
-
-- sourceの原文 (Issueの本文とコメント、取り込んだMarkdown、または下書き素材)
-- 人間が決めたdecision (`Owner: human`) の見出しの一覧
+省かないときは、`mjun-spec-review` をSkill toolで呼び、`.mjun/specs/<slug>` を渡す。
 
 結果ブロック `## Spec Review` の `- VERDICT:`、`FINDINGS`、`HUMAN_DECISION_CONFLICTS` を読む。構造化値が無い、または曖昧なら1回だけ再要求する。
 
 - `PASS` → Phase 5へ進む
-- `NEEDS_FIXES` → contractの明文とコードの事実に照らして妥当な指摘だけを、specとdesignへ反映する。reviewerは書き手の意図を知らないため、指摘がすべて正しいとは限らない
+- `NEEDS_FIXES` → 根拠の行を読み、contractの明文とコードの事実に照らして妥当な指摘だけを、specとdesignへ反映する。reviewerは書き手の意図を知らないため、指摘がすべて正しいとは限らない
 - `HUMAN_DECISION_CONFLICTS` と、反映で新たに生じたHuman-ownedの論点 → `mjun-grilling` の指定decisionモードへまとめて渡して決め直し、`design.md` を更新する
 
 再レビューはしない。反映の結果は判断シートに現れ、人間が承認時に確かめる。レビューを繰り返すと収束しない。
@@ -140,7 +137,6 @@ specを、source・ADR・用語集・他のactiveなspec・既存のコードと
 承認の質問と同じ回に、実装をどこまで進めるかも聞く。承認の後に人間の入力を待たずに、実装まで進めるためである。
 
 - 選択肢は「PRを作る / commitまで / base branchへmergeする / 実装は始めない」である。前の3つは、`mjun-implement` の `--pr` / `--no-pr` / `--merge` に対応する。GitHub remoteが無ければ「PRを作る」を出さない
-- `## Decisions` に `ADR: 要作成` があり、ADRの置き場所が未決定なら、置き場所も同じ回に聞く
 - 使うのは「反映する」が選ばれたときの答えである。一度答えを得たら、再提示の回では聞き直さない
 - BoundariesのDependenciesにある `spec: <slug>` のspecが `status: active` なら、この質問を出さない。`mjun-implement` は、依存先の実装が終わるまで始めないからである
 
@@ -153,7 +149,7 @@ specを、source・ADR・用語集・他のactiveなspec・既存のコードと
 - **Spec**: Local specのパス。`Source:` があればIssue番号とURLも書く。Phase 6でIssueを作らないと決めたなら、その旨と理由を1行添える
 - **変更点サマリ**: 追加または変更したセクション
 - **Review**: spec reviewのVERDICTと、反映した指摘の件数 (決め直したdecisionがあればその見出し)。省いた場合はその旨と、当てはまった条件
-- **Decisions**: 4-1で解消したtentative (見出しと、証拠で昇格 / 人間の決定の別) と、`ADR: 要作成` のdecision。無ければ「なし」
+- **Decisions**: 4-1で解消したtentative (見出しと、証拠で昇格 / 人間の決定の別)。無ければ「なし」
 - **次の一手**: Phase 8で実装へ進む場合は、続けて `mjun-implement` を実行することと、選ばれた届け方を1行で伝える。進まない場合は、`mjun-implement` の呼び出しを、そのままコピペできる1行の `text` コードブロックで示す(Codexでは `$mjun-implement`、Claude Codeでは `/mjun-implement`、OpenCodeでは `@mjun-implement`)。引数は `Source: #N` があれば実際のIssue番号、無ければ実際のLocal specディレクトリのパスとし、プレースホルダーを残さない。案内文はブロックの外に置く。Phase 5で質問を出さなかった場合は、その理由も添える。単一task規模の増分で `tasks.md` に `Implementation Branch:` が記録済みなら、そのbranchへ直接commitする選択肢も1行添える
 
 ### Phase 8: 実装への連結

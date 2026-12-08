@@ -146,7 +146,7 @@ apm update
 | [mjun-start](skills/mjun/mjun-start/README_ja.md)             |      ○      | 開発作業の依頼を、小さな変更・バグ修正・refactoring・性能改善・新規機能に振り分け、種類に合った重さの流れで進める |
 | [mjun-specify](skills/mjun/mjun-specify/README_ja.md)         |      ○      | アイデアやIssueを、実装者が追加調査なしで着手できるspecに仕上げる                                                 |
 | [mjun-grilling](skills/mjun/mjun-grilling/README_ja.md)       |      ○      | 計画・設計・specに残る意思決定を、ユーザーへの質問で解決する                                                      |
-| [mjun-spec-review](skills/mjun/mjun-spec-review/README_ja.md) |      ○      | specをsource・ADR・既存コードと照らして敵対的にレビューし、検証を通過した指摘だけを返す                           |
+| [mjun-spec-review](skills/mjun/mjun-spec-review/README_ja.md) |      ○      | specが前提にする既存コードの事実をfresh contextで確かめ、コードの行を根拠に持つ食い違いだけを返す                 |
 | [mjun-implement](skills/mjun/mjun-implement/README_ja.md)     |      ○      | 承認済みのspecやbriefを、task単位の実装からcommit、PR作成まで進める                                               |
 | [mjun-orchestrate](skills/mjun/mjun-orchestrate/README_ja.md) |      ×      | HerdrかRexのpaneで複数のworker agentを動かし、ユーザーの代わりに依頼と応答を行う                                  |
 | [mjun-rule-lint](skills/mjun/mjun-rule-lint/README_ja.md)     |      ○      | 文章で書かれたコード規約を、repositoryに含めないlocalのlintに変換する                                             |
