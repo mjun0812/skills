@@ -49,7 +49,7 @@ Phase 1がこの形式を読んでキューとresume先にするので、見出�
 
 ## 手順
 
-1. 根拠は、Phase 1で読んだ `spec.md`、`design.md`、有効なADRである。`Status: tentative` のdecisionは、確定した設計制約として扱わない。作り直すときは、そのきっかけ(大きすぎるtaskのID、debuggerの `TASKS_CHANGE` と `ROOT_CAUSE`)も根拠にする
+1. 根拠は、Phase 1で読んだ `spec.md` と `design.md` である。`Status: tentative` のdecisionは、確定した設計制約として扱わない。作り直すときは、そのきっかけ(大きすぎるtaskのID、debuggerの `TASKS_CHANGE` と `ROOT_CAUSE`)も根拠にする
 2. specのAcceptance Criteriaが24件以下で、既存の `tasks.md` が無ければ、`zsh <skill-dir>/scripts/write_single_task.sh <spec-dir>` で1 taskの `tasks.md` を書き、手順4の形式の確認へ進む。それ以外は、分解規則に従ってtask一覧の案を作り、依存順に並べる
 3. **coverageの確認**: spec・designの約束がどのtaskからも漏れず、各ACの担当が1つに決まっていることを確かめる。次の対応表を内部で作り、未カバーと重複を案の修正で解消する。修正と確認のやり直しは最大2周とし、対応表は `tasks.md` に書かない
    - specのAcceptance Criteria 1件ごと → それを含むtaskがちょうど1つある。これは手順4のscriptが、写した文の一致で確かめる

@@ -24,9 +24,8 @@ When a calling skill passes Human-owned decisions, the skill runs in the specifi
 - Before asking, the skill checks the following, as far as they relate to the topic. It does not ask the user what research can answer.
   - The codebase, existing conventions, and documents
   - The glossary `CONTEXT.md` (the one at the repo root if present, otherwise `.mjun/CONTEXT.md`)
-  - ADRs (`docs/adr/` or `.mjun/adr/`; the location is set by the shared recording rules of `mjun-specify`)
   - The `## Decisions` section of the target spec's `design.md`
-- Superseded or deprecated ADRs and decisions with `Status: tentative` are not treated as settled conventions. A term conflict or a contradiction with a valid ADR becomes a topic to ask about.
+- Decisions with `Status: tentative` are not treated as settled conventions. A term conflict becomes a topic to ask about.
 - Each question comes with options, a recommended answer, and the reason for it.
 - For topics about the format of persisted data, the recommendation is the option under which existing data, and the older versions and other tools that read it, keep working as before. An option that breaks them is recommended only when no compatible option meets the requirement, and the option's description states what happens to the older versions and other tools.
 - Only topics whose prerequisites are resolved are asked. Independent topics are asked together in one round. If there is a limit on the number of questions per round, the excess goes into the same round and follows in order, starting with those that other topics depend on.
@@ -44,7 +43,6 @@ When a calling skill passes Human-owned decisions, the skill runs in the specifi
 ## Dependencies
 
 - Skill: no other skill is called through the Skill tool. [`mjun-specify`](../mjun-specify/README.md) calls this skill as the caller, in the specified-decision mode.
-- The skill reads `references/glossary_and_adr.md` of `mjun-specify` by the relative path `../mjun-specify/references/`, so [`mjun-specify`](../mjun-specify/README.md) must be installed together.
 - No CLI is required.
 - Optional: a feature that presents multiple-choice questions to the user.
 

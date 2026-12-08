@@ -8,7 +8,7 @@ specの実体は常に `.mjun/specs/<slug>/` である。GitHub Issueは取り�
 
 ```text
 取り込み: Issue → .mjun/specs/<slug>/ へspec化 (このskillだけが行う)
-作業:     spec作成・実装のどの段階でもLocalのspec文書とADRを読み書きする
+作業:     spec作成・実装のどの段階でもLocalのspec文書を読み書きする
 投影:     承認後、判断シートとACを Issue本文 (作成者が自分でなければ投影コメント) へ反映 (Sourceを持つspecのみ)
 完了:     worktreeで実装 → PR (SourceがあればCloses #N)
 ```
@@ -32,7 +32,7 @@ specの実体は常に `.mjun/specs/<slug>/` である。GitHub Issueは取り�
 
 ## ライフサイクル状態 (`status`)
 
-specは作業中だけ使う文書である。作成・取り込み時に `status: active` を書き、PR作成などを終えた時点で実装側が `status: done` へ更新する。その後も残す価値があるものは、コードとテスト、ADR、用語集、Issue、PR、commitに移っている。そのため `status: done` のspecは、どのskillも逆引き・一覧・比較・依存の判定に使わず、ユーザーが手で削除する。残っていても削除されていても、skillの挙動は変わらない。一覧と進行中spec間の比較は `active` だけを対象にし、明示的にパスを渡されたspecはstatusを問わず読む。放棄したspecは手で削除する。
+specは作業中だけ使う文書である。作成・取り込み時に `status: active` を書き、PR作成などを終えた時点で実装側が `status: done` へ更新する。その後も残す価値があるものは、コードとテスト、用語集、Issue、PR、commitに移っている。そのため `status: done` のspecは、どのskillも逆引き・一覧・比較・依存の判定に使わず、ユーザーが手で削除する。残っていても削除されていても、skillの挙動は変わらない。一覧と進行中spec間の比較は `active` だけを対象にし、明示的にパスを渡されたspecはstatusを問わず読む。放棄したspecは手で削除する。
 
 ## Contract承認状態 (`approval`)
 
@@ -51,7 +51,7 @@ grep -m1 "^Source: " <spec.md>                    # 投影先 (あれば)
 複数のspecが同時にactiveになり、別々の会話で並行して実装される前提で扱う。
 
 - 他のactive specの成果に依存するspecは、BoundariesのDependenciesに `spec: <slug>` の行を書く。実装側はそのspecが `status: active` のあいだ実装を始めない (doneになるか、作業を終えた後に削除されたら始める)
-- 境界の重なり (Ownsの重なり、Public Contracts Affectedが同じ公開interfaceを指す、`design.md` のChange Outlineのdirectoryの重なり) は、spec作成時の調査とspec reviewで見つける。並行実装で衝突するので、どちらのspecが所有するか、分割・統合するかは人間が決める (Human-owned)
+- 境界の重なり (Ownsの重なり、Public Contracts Affectedが同じ公開interfaceを指す、`design.md` のChange Outlineのdirectoryの重なり) は、spec作成時の調査で見つける。Change Outlineのパスの重なりは、承認前に `check_spec_format.sh` も検出する。並行実装で衝突するので、どちらのspecが所有するか、分割・統合するかは人間が決める (Human-owned)
 
 ## `Source:` 行
 

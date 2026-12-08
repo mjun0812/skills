@@ -15,7 +15,7 @@
 ## 進め方
 
 1. 作業する場所を決める。現在のcheckoutで作業し、commitするのは自分が変更したファイルだけにする。直すファイルにユーザーの未commitの変更が既にあれば、混ぜてcommitしないよう、触る前に止めて確認する。PRを作る場合は、現在のbranchがbase branchなら `<type>/<slug>` のbranchを切ってから作業する(`<type>` はConventional Commitsの種別、`<slug>` は英語kebab-case)。`github-pr-create` は、base branch上の変更をbranchへ移す前に確認を挟むので、先に切っておけば止まらずに済む
-2. 依頼の範囲を直す。依頼が決めていない点は、コードと文書を根拠に決め、決めたことを控えておく。触るファイルに、repositoryの規約(`AGENTS.md`・`CLAUDE.md`・有効なADR)への既存の違反があれば、振る舞いを変えずに直せる範囲で直す。利用者向けの文書(READMEなど)に使い方が書かれていれば、足した振る舞いも書き足す
+2. 依頼の範囲を直す。依頼が決めていない点は、コードと文書を根拠に決め、決めたことを控えておく。触るファイルに、repositoryの規約(`AGENTS.md`・`CLAUDE.md`)への既存の違反があれば、振る舞いを変えずに直せる範囲で直す。利用者向けの文書(READMEなど)に使い方が書かれていれば、足した振る舞いも書き足す
 3. 新しい振る舞いを足したときは、その振る舞いを公開interfaceから確かめるテストを足す。依頼の例と、空・該当なし・繰り返し指定のような境界を覆う。文言や設定値だけの変更では足さない
 4. 変更したファイルに関係するlint、型チェック、テストを、repositoryの自動化(CI設定、タスクランナー、manifest)から選ぶ。それを1行1コマンドのファイルに書き、`zsh <skill-dir>/../mjun-implement/scripts/run_checks.sh <repo-root> <repo-root>/.mjun/runs/direct direct <commands-file>` で実行する。`.mjun/lint/` があれば、`zsh <skill-dir>/../mjun-rule-lint/scripts/run_local_lint.sh <repo-root> HEAD` も同じファイルへ加える(repositoryに含めないlocalのlintで、未commitの変更だけを見る)。関係するテストが無ければ、lintと型チェックだけでよい。失敗したら直し、範囲内で直せなければ重い種類へ切り替える
 5. 新しい振る舞いを足したときは、アプリを1回動かして、その振る舞いを依頼の例どおりに観察する。`.mjun/verify/README.md` があれば、その手順で起動と操作をする。無ければ、READMEなどに書かれた起動方法で動かす。テストが通っても、実物では動かないことがあるからである

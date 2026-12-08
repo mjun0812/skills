@@ -1,18 +1,17 @@
 # Validation and Delivery
 
-実行可能なtaskが尽きた後の手順: Phase 3.2 (ADRと整理)、Phase 3.3 (feature単位の検証とverifierによる実物の確認)、Phase 4 (commitとPR作成・merge)、Phase 5 (結果の表示)、Phase 6 (worktreeクリーンアップ)。
+実行可能なtaskが尽きた後の手順: Phase 3.2 (整理)、Phase 3.3 (feature単位の検証とverifierによる実物の確認)、Phase 4 (commitとPR作成・merge)、Phase 5 (結果の表示)、Phase 6 (worktreeクリーンアップ)。
 
 全taskがdoneのときだけPhase 3.2〜4を行う。doneでないtaskが残るなら、specをactiveのまま `PARTIAL` としてPhase 5へ進む。
 
 整理をfeature単位の検証より先に行い、feature全体の検証コマンドは最後の内容に対して1回だけ実行する。親の検査はすべて `run_checks.sh` で行うので、内容が変わっていなければ、後の手順に同じコマンドを渡しても成功済みのものは省かれる。
 
-## Phase 3.2: ADRと整理
+## Phase 3.2: 整理
 
-1. ADRを書く。対象は、spec modeの `design.md` の `## Decisions` で `ADR: 要作成` の判断と、どのmodeでも実装中に生じた、[ADRにする基準](../../mjun-specify/references/glossary_and_adr.md#adrにする基準) の3条件を満たす判断である。置き場は [置き場所の決め方](../../mjun-specify/references/glossary_and_adr.md#置き場所の決め方) に従い、Git管理なら作業中のworktreeの `docs/adr/`、ローカルならメインrepositoryの `.mjun/adr/` とする。未決定のまま実装中に新しく3条件を満たす判断が生じたら、ADRを書かずに、その案をPhase 5で示して置き場所を聞く。既存ADRを覆すなら旧ADRに `Status: superseded by ADR-NNNN` を足す。spec modeでは、`design.md` (メインrepositoryの絶対パス) の `ADR:` 行を書いたADRの番号に置き換える。contractを変える判断なら、先にspecへ戻して再承認を得る。ADRを観察するAcceptance Criteriaは、Phase 3.3で確かめる。Phase 3.3の差し戻しで新たに3条件を満たす判断が生じたら、検証をやり直す前に同じように書く
-2. 整理するかを決める。reviewerの `NOTES` に、構造を変える指摘(task間の重複、呼び出し元が1つだけのwrapper、同じ処理の重複のように、読み手の負担を減らすもの)が1件以上あれば手順3へ進む。書式、名前、コメントの言い回しのような書き方だけの `NOTES` では、refactorerとreviewerを1周ずつ動かす時間に見合わないので整理を省く。省くときは、Run Logの `feature:` 行に `refactor=SKIPPED` を残し、`NOTES` をPhase 5のRefactorの行に見送ったものとして並べて、Phase 3.3へ進む。briefを起点にした場合(バグ修正、refactoring、性能改善)は、`NOTES` があっても整理を省いて `refactor=SKIPPED` を残し、`NOTES` はPhase 5の報告とPR本文に回す。どれも変更を必要な範囲に留めることを重視する作業で、整理の変更を足すと、確かめた範囲の外に差分が広がるからである
-3. refactorerを起動する。開始前に、worktreeのrootで全 `CHECK_FILES` の `shasum -a 256` を `<run-dir>/refactor/protected.sha256` へ書き出す。このpassでは、作成者によらず全検査ファイルを変更禁止とする (振る舞いを変えていないことを、検査の不変で示すため)。全taskの `NOTES`、全 `CHECK_COMMANDS` と `CHECK_FILES`、検証コマンドを `<run-dir>/refactor/brief.md` に書いて渡す
-4. `## Refactor Report` の `- STATUS:` をパースする。`SKIPPED` なら何もしない。`DONE` なら、Phase 3.3の手順1と同じコマンド一式を親が `run_checks.sh` (`<name>` は `refactor`) で実行する。失敗があれば、手順5の `REJECTED` と同じく整理を戻す。すべて通れば、`check_mechanical.sh <worktree> HEAD --protected <run-dir>/refactor/protected.sha256 --out <run-dir>/refactor/mechanical.md` (spec modeでは `--design` も) を実行し、通らなければ同じく整理を戻す。通れば、reviewerを `ROUND: refactor` で起動する。起動promptには親の検査結果 (`summary.md` のパス) と機械的な確認の結果 (`mechanical.md` のパス) を書く
-5. `APPROVED` なら `refactor:` 種別でcommitし、ID検査を `log HEAD~1..HEAD` で実行する (検出されたら `git commit --amend` で直す)。`REJECTED` なら、refactorerの `FILES_CHANGED` だけを `git checkout -- <files>` で戻す。失うのは整理だけで、taskのcommitには影響しない。再試行はしない。Run Logの `feature:` 行に `refactor=<DONE | SKIPPED | REJECTED>` を残す
+1. 整理するかを決める。reviewerの `NOTES` に、構造を変える指摘(task間の重複、呼び出し元が1つだけのwrapper、同じ処理の重複のように、読み手の負担を減らすもの)が1件以上あれば手順2へ進む。書式、名前、コメントの言い回しのような書き方だけの `NOTES` では、refactorerとreviewerを1周ずつ動かす時間に見合わないので整理を省く。省くときは、Run Logの `feature:` 行に `refactor=SKIPPED` を残し、`NOTES` をPhase 5のRefactorの行に見送ったものとして並べて、Phase 3.3へ進む。briefを起点にした場合(バグ修正、refactoring、性能改善)は、`NOTES` があっても整理を省いて `refactor=SKIPPED` を残し、`NOTES` はPhase 5の報告とPR本文に回す。どれも変更を必要な範囲に留めることを重視する作業で、整理の変更を足すと、確かめた範囲の外に差分が広がるからである
+2. refactorerを起動する。開始前に、worktreeのrootで全 `CHECK_FILES` の `shasum -a 256` を `<run-dir>/refactor/protected.sha256` へ書き出す。このpassでは、作成者によらず全検査ファイルを変更禁止とする (振る舞いを変えていないことを、検査の不変で示すため)。全taskの `NOTES`、全 `CHECK_COMMANDS` と `CHECK_FILES`、検証コマンドを `<run-dir>/refactor/brief.md` に書いて渡す
+3. `## Refactor Report` の `- STATUS:` をパースする。`SKIPPED` なら何もしない。`DONE` なら、Phase 3.3の手順1と同じコマンド一式を親が `run_checks.sh` (`<name>` は `refactor`) で実行する。失敗があれば、手順4の `REJECTED` と同じく整理を戻す。すべて通れば、`check_mechanical.sh <worktree> HEAD --protected <run-dir>/refactor/protected.sha256 --out <run-dir>/refactor/mechanical.md` (spec modeでは `--design` も) を実行し、通らなければ同じく整理を戻す。通れば、reviewerを `ROUND: refactor` で起動する。起動promptには親の検査結果 (`summary.md` のパス) と機械的な確認の結果 (`mechanical.md` のパス) を書く
+4. `APPROVED` なら `refactor:` 種別でcommitし、ID検査を `log HEAD~1..HEAD` で実行する (検出されたら `git commit --amend` で直す)。`REJECTED` なら、refactorerの `FILES_CHANGED` だけを `git checkout -- <files>` で戻す。失うのは整理だけで、taskのcommitには影響しない。再試行はしない。Run Logの `feature:` 行に `refactor=<DONE | SKIPPED | REJECTED>` を残す
 
 ## Phase 3.3: feature単位の検証
 
@@ -52,7 +51,7 @@ Run Logの `feature:` 行に `validation=<GO | MANUAL_VERIFY_REQUIRED | NO-GO>` 
 
 作業ディレクトリをworktreeの絶対パスに切り替えて行う。commit messageやPR本文に、`.mjun/` 配下のパス、内部spec文書、spec内部の識別子を含めない。外へ見せるspecの参照はGitHub Issue番号だけである。選ばれたところまでだけを行う。選ばれていないmergeやpushは、ユーザーが判断を保留したものを勝手に進めることになる。
 
-1. `git-commit` skillで、Phase 3のtask commitに含まれない残りの変更 (最終検証での修正、Git管理側のADRなど) をcommitする。残りが無ければ省く。commitしたらID検査を `log HEAD~1..HEAD` で実行し、検出されたら `git commit --amend` で直す
+1. `git-commit` skillで、Phase 3のtask commitに含まれない残りの変更 (最終検証での修正など) をcommitする。残りが無ければ省く。commitしたらID検査を `log HEAD~1..HEAD` で実行し、検出されたら `git commit --amend` で直す
 2. baseへ再同期する。worktreeを作った後に、並行する他のspecの成果がmergeされている場合に備える。`--no-pr` と `--merge` でも行う
    - `git fetch` で `<base-branch>` を最新にし、作業branchをその上へ `git rebase` する。remoteが無ければfetchを省いてlocalの `<base-branch>` を使う。remoteに同名branchが既にあれば、rebaseではなく `git merge` で取り込む
    - conflictが出たら自動で解決せず中止し、worktreeとbranchを残して衝突ファイルを報告する
@@ -90,7 +89,6 @@ Run Logの `feature:` 行に `validation=<GO | MANUAL_VERIFY_REQUIRED | NO-GO>` 
 - Refactor:
 - Run Log:
 - Blocked Tasks:
-- ADR:
 - Follow-ups:
 - Lint:
 - model指定:
@@ -111,12 +109,11 @@ Run Logの `feature:` 行に `validation=<GO | MANUAL_VERIFY_REQUIRED | NO-GO>` 
 - Refactor: DONE / SKIPPED / REJECTED (`PARTIAL` では「未実施」) と、見送ったNOTES
 - Run Log: 周回数と差し戻しの要約 (`tasks.md` の `## Run Log` から)
 - Blocked Tasks: task IDとタイトル、直接原因、再開条件、これに依存して未実行のtask。無ければ「なし」
-- ADR: 書いたADRの番号。無ければ「なし」。置き場所が未決定で書かなかったADRの案があれば、その案
 - Follow-ups: 今回の範囲では扱わず、後で取り組む価値のあるもの。specのOut of Scopeのうち別の作業として検討すると書かれたものと、implementerの `CONCERNS` (範囲外の同じ誤りなど) を1行ずつ並べる。Out of Scopeのうち「やらない」と決めたもの (変えてはいけない振る舞いなど) と、reviewerの `NOTES` は含めない。`NOTES` はverdictに影響させなかった指摘で、PRレビューで扱う前提だからである (見送ったものはRefactorの行に出る)。無ければ「なし」
 - Lint: lint-authorが作ったlint(ruleかscriptのパス、severity、出典の規約)と、lintにしなかった候補とその理由。lint-authorを起動しなかったときは「なし」
 - model指定: modelやeffortを指定できなかったroleと、その旨。すべて指定できたときは「なし」
 
-結果を示した後、書かなかったADRの案があれば、置き場所をGit管理かローカルから選んでもらい、選ばれた場所に書く。Git管理を選ばれたら、作業branchとは別のcommitになるので、その届け方も同じ確認で聞く。案が無ければ、聞かずに終える。Follow-upsは報告に並べるだけにし、Issueにするかは聞かない。
+Follow-upsは報告に並べるだけにし、Issueにするかは聞かない。
 
 ## Phase 6: worktreeクリーンアップ
 

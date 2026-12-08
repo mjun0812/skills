@@ -37,15 +37,15 @@
 
   1. 内容の確認とtaskキューの構築: spec modeでは`scripts/check_spec_format.sh`で形式を確かめる。`approval: approved`でないspecや`design.md`が無い場合、doc modeで方針の判断に要る情報が欠けている場合、依存先のspecがactiveのまま残っている場合は中止する。`Status: tentative`のdecision、closedのIssue、取り込み後のIssueの変化は、ユーザーに確認する。taskキューは、spec modeでは`tasks.md`(無ければ分解規則に従って作る。Acceptance Criteriaが24件以下ならspec全体を1 taskにする)、doc modeでは会話内のキューである。`Status: done`のtaskは飛ばしてresumeする。`--pr` / `--no-pr` / `--merge`が未指定なら、worktreeを作る前に確認する。
   2. worktreeの作成: `<repo-root>/.tmp/<repo-name>-worktrees/<branch>`に、`<type>/<slug>`(Issue番号があれば`<type>/<N>-<slug>`)のbranchを作る。呼び出し元がこのtaskのために用意したworktreeならそれを使う。Git管理外の`.mjun`へのsymlinkを張る。検証手順(`.mjun/verify/README.md`)が無ければ、実装と並行して作らせる。
-  3. 実装: taskを1つずつ直列に処理する。implementer SubAgentが実装と検査を作り、メイン会話が検査(`scripts/run_checks.sh`)と機械的な確認(`scripts/check_mechanical.sh`)を実行し、reviewer SubAgentがAcceptance Criteriaを敵対的に確かめる。通ったtaskは、メイン会話がcommitしてdoneにする。差し戻しは同一taskで2周までで、収束しなければdebugger SubAgentが原因を分類する。それでも解決しないtaskはblockedにして、独立したtaskを続ける。
-  4. 整理とfeature単位の検証: ADRを書き、reviewerのNOTESに構造を変える指摘があるときだけrefactorer SubAgentで整理する(briefを起点にした場合は省く)。次に全検証コマンドを実行し、fresh contextのverifier SubAgentが完了条件を1件ずつ実物の操作で確かめる。判定は`GO`、`MANUAL_VERIFY_REQUIRED`(人間が確かめることを結果に示す)、差し戻し(2周まで)のどれかである。レビューで2回以上出た書き方の指摘は、localのlintにする。
+  3. 実装: taskを1つずつ直列に処理する。implementer SubAgentが実装と検査を作り、メイン会話が検査(`scripts/run_checks.sh`)と機械的な確認(`scripts/check_mechanical.sh`)を実行し、reviewer SubAgentがAcceptance Criteriaを敵対的に確かめる。通ったtaskは、メイン会話がcommitしてdoneにする。taskが実装したdecisionのうち、より単純な方法や既存の慣例を採らなかったものと、制約やtrade-offを受け入れたものは、理由をcommitの本文に書く。差し戻しは同一taskで2周までで、収束しなければdebugger SubAgentが原因を分類する。それでも解決しないtaskはblockedにして、独立したtaskを続ける。
+  4. 整理とfeature単位の検証: reviewerのNOTESに構造を変える指摘があるときだけrefactorer SubAgentで整理する(briefを起点にした場合は省く)。次に全検証コマンドを実行し、fresh contextのverifier SubAgentが完了条件を1件ずつ実物の操作で確かめる。判定は`GO`、`MANUAL_VERIFY_REQUIRED`(人間が確かめることを結果に示す)、差し戻し(2周まで)のどれかである。レビューで2回以上出た書き方の指摘は、localのlintにする。
   5. 配送: 残りの変更をcommitし、base branchへ`git rebase`で再同期して検査をやり直す(conflictは自動で解決せず中止する)。`--pr`は、PRを作り、`Source: #N`があれば本文に`Closes #N`があることを確かめる。`--no-pr`は、commitで終える。`--merge`は、メインrepositoryがbase branchをcheckoutしていて未commit変更が無いときだけ`git merge --ff-only`で取り込み、pushはしない。配送を終えたspecとbriefは`status: done`にし、以後の逆引きから外す。
   6. 結果と後片付け: `## 実装結果`として、`COMPLETE`か`PARTIAL`、PR、検査、Acceptance Criteriaごとの判定と証拠、Blocked Tasks、Follow-upsなどを示す。この実行で作ったworktreeは、成果を失わない範囲で片付ける。`--pr`と`--merge`で成功したときはworktreeとlocal branchを削除し、`--no-pr`ではworktreeだけを削除する。失敗や中止ではworktreeとbranchを残して報告する。
 
 ## 依存
 
 - Skill: [`git-commit`](../../git/git-commit/README_ja.md)、[`github-pr-create`](../../github/github-pr-create/README_ja.md)、[`mjun-start`](../mjun-start/README_ja.md)
-- 相対パスで読む他のmjun-*のファイル: [`mjun-specify`](../mjun-specify/README_ja.md)の`references/glossary_and_adr.md`、[`mjun-verify`](../mjun-verify/README_ja.md)の`SKILL.md`と`templates/feature.md`、[`mjun-rule-lint`](../mjun-rule-lint/README_ja.md)の`SKILL.md`と`scripts/`。これらのskillも一緒にinstallされている必要がある
+- 相対パスで読む他のmjun-*のファイル: [`mjun-verify`](../mjun-verify/README_ja.md)の`SKILL.md`と`templates/feature.md`、[`mjun-rule-lint`](../mjun-rule-lint/README_ja.md)の`SKILL.md`と`scripts/`。これらのskillも一緒にinstallされている必要がある
 - 任意: [`agent-browser`](https://github.com/vercel-labs/agent-browser)。verifierが画面を持つ変更を実ブラウザで操作するときに使う
 - `git`、`gh`、`zsh`、`shasum`、`tsort`。任意で`gitleaks`(無ければsecretsの確認は`NOT_RUN`になる)
 
