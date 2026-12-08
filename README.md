@@ -148,7 +148,7 @@ A development flow that connects routing a request, writing a spec, implementing
 | [mjun-grilling](skills/mjun/mjun-grilling)       |      ○      | Resolve the open decisions in a plan, design, or spec by asking the user                                                                        |
 | [mjun-spec-review](skills/mjun/mjun-spec-review) |      ○      | Adversarially review a spec against its source, ADRs, and existing code, and return only verified findings                                      |
 | [mjun-implement](skills/mjun/mjun-implement)     |      ○      | Carry an approved spec or brief from task-by-task implementation through commit and PR creation                                                 |
-| [mjun-orchestrate](skills/mjun/mjun-orchestrate) |      ×      | Drive several worker agents in Herdr panes, sending requests and answering on the user's behalf                                                 |
+| [mjun-orchestrate](skills/mjun/mjun-orchestrate) |      ×      | Drive several worker agents in Herdr or Rex panes, sending requests and answering on the user's behalf                                          |
 | [mjun-rule-lint](skills/mjun/mjun-rule-lint)     |      ○      | Turn written code conventions into local lints that stay out of the repository                                                                  |
 | [mjun-verify](skills/mjun/mjun-verify)           |      ○      | Create the local procedure an agent uses to launch and drive the app the way a user does                                                        |
 
@@ -215,13 +215,13 @@ flowchart LR
     mjun-specify -.-> exhtml
     mjun-implement --> mjun-start & mjun-verify & mjun-rule-lint & git-commit & github-pr-create
     mjun-implement -.-> agent-browser
-    mjun-orchestrate --> herdr
+    mjun-orchestrate -.-> herdr & rex
     mjun-verify --> agent-browser
     cognitive-rhythm-writing --> japanese-tech-writing
     exhtml -.-> japanese-writing & japanese-tech-writing & cognitive-rhythm-writing & stop-ai-slop-jp
 ```
 
-Solid lines are required calls; dotted lines are optional calls, loaded when installed. `herdr` and `agent-browser` are skills distributed outside this repository.
+Solid lines are required calls; dotted lines are optional calls, loaded when installed. `mjun-orchestrate` loads `herdr` or `rex`, whichever multiplexer it runs in. `herdr`, `rex`, and `agent-browser` are skills distributed outside this repository.
 
 External tools each skill depends on are listed below. Without an optional tool, only the part that uses it is skipped. See each skill's README for details.
 
@@ -246,7 +246,7 @@ External tools each skill depends on are listed below. Without an optional tool,
 | `mjun-specify`              | `git`, `gh`, `zsh`                    | `open`                           |
 | `mjun-spec-review`          | `git`, `zsh`                          | `gh`                             |
 | `mjun-implement`            | `git`, `gh`, `zsh`, `shasum`, `tsort` | `gitleaks`                       |
-| `mjun-orchestrate`          | `herdr`, `git`, `jq`, `zsh`           | -                                |
+| `mjun-orchestrate`          | `herdr` or `rex`, `git`, `jq`, `zsh`  | -                                |
 | `mjun-rule-lint`            | `ast-grep`, `git`, `zsh`              | -                                |
 | `mjun-verify`               | `git`, `zsh`, `curl`                  | `tmux`                           |
 | `writing-skills`            | -                                     | `claude` CLI, `codex` CLI, `git` |

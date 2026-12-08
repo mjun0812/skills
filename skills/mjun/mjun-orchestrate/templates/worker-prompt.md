@@ -1,25 +1,25 @@
 # Worker Prompt
 
-`scripts/dispatch.sh` が、下のplaceholderをboardとHerdrの値で埋め、本文をworkerへ送る。
+`scripts/dispatch.sh` が、下のplaceholderをboardとmultiplexer (HerdrかRex) の値で埋め、本文をworkerへ送る。
 依頼文の後ろに添えるのは、作業場所の注意、memory、報告ファイル、完了の知らせ方の4つだけにする。進め方はworkerとskillが持っており、orchestratorが指示を足すとskillの手順と食い違うためである。
 
 `## ` の見出しと、その下で最初に現れるcode blockは `scripts/dispatch.sh` が読む。見出しの文字列を変えるときはscriptも直す。
 
 ## Placeholder一覧
 
-| placeholder           | 値                                            |
-| --------------------- | --------------------------------------------- |
-| `{{request}}`         | boardの `Request`(人間がpaneに打つ文面)       |
-| `{{location_note}}`   | taskのkindに対応する下の文面                  |
-| `{{completion_note}}` | workerのagent種別に対応する下の文面           |
-| `{{memory_path}}`     | memoryの絶対パス(`<run-dir>/memory.md`)       |
-| `{{slug}}`            | taskのslug                                    |
-| `{{report_path}}`     | 報告ファイルの絶対パス(`<run-dir>/<slug>.md`) |
-| `{{worker_name}}`     | worker agent名(`<orch名>-<slug>`)             |
-| `{{orch_pane}}`       | boardの `Orchestrator` にあるpane ID          |
-| `{{checkout_path}}`   | workerのcwd                                   |
-| `{{branch}}`          | boardの `Branch`                              |
-| `{{base}}`            | boardの `Base`                                |
+| placeholder           | 値                                               |
+| --------------------- | ------------------------------------------------ |
+| `{{request}}`         | boardの `Request`(人間がpaneに打つ文面)          |
+| `{{location_note}}`   | taskのkindに対応する下の文面                     |
+| `{{completion_note}}` | multiplexerとworkerのagent種別に対応する下の文面 |
+| `{{memory_path}}`     | memoryの絶対パス(`<run-dir>/memory.md`)          |
+| `{{slug}}`            | taskのslug                                       |
+| `{{report_path}}`     | 報告ファイルの絶対パス(`<run-dir>/<slug>.md`)    |
+| `{{worker_name}}`     | worker agent名(`<orch名>-<slug>`)                |
+| `{{orch_pane}}`       | boardの `Orchestrator` にあるpane ID             |
+| `{{checkout_path}}`   | workerのcwd                                      |
+| `{{branch}}`          | boardの `Branch`                                 |
+| `{{base}}`            | boardの `Base`                                   |
 
 ## body
 
@@ -85,15 +85,23 @@ This branch is stacked on {{base}}, the branch of an earlier task that is not me
 
 ## completion_note: hook
 
-claude、codex、opencodeの文面。claudeとcodexは、workerが止まるたびにStop hook(`hooks/orch-worker-report.sh`)が報告ファイルを読み、orchestratorへ1行で知らせる。opencodeは、通知のplugin(`opencode/plugins/yobirin-notify`)が、turnが成功で終わるたびに同じscriptを呼ぶ。workerに送らせると、turnの途中で届き、送り忘れも起きる。
+Herdrで動くclaude、codex、opencodeの文面。claudeとcodexは、workerが止まるたびにStop hook(`hooks/orch-worker-report.sh`)が報告ファイルを読み、orchestratorへ1行で知らせる。opencodeは、通知のplugin(`opencode/plugins/yobirin-notify`)が、turnが成功で終わるたびに同じscriptを呼ぶ。workerに送らせると、turnの途中で届き、送り忘れも起きる。
 
 ```text
 You do not need to tell anyone when you stop. Each time you stop after changing the report file, its status and first Result line are sent to the orchestrator for you, so write the report before you end your turn.
 ```
 
+## completion_note: watch
+
+Rexで動くworkerの文面。Rexでは、orchestratorがworkerの端末の状態を待ち、止まったら報告ファイルを読む。hookからの知らせはHerdrのpaneへ送るので、Rexには届かない。
+
+```text
+You do not need to tell anyone when you stop. The orchestrator watches your terminal's status and reads the report file each time you stop, so write the report before you end your turn.
+```
+
 ## completion_note: prompt
 
-hookとpluginのどちらも持たないagent種別(agyなど)の文面。worker自身に知らせを送らせる。
+Herdrで動く、hookとpluginのどちらも持たないagent種別(agyなど)の文面。worker自身に知らせを送らせる。
 
 ```text
 When you finish with DONE or DONE_WITH_CONCERNS, send one line to the Herdr pane {{orch_pane}}:

@@ -11,7 +11,7 @@ A development flow that takes a request from routing through a spec, implementat
 | Resolve open decisions in a plan, design, or spec by answering questions | [`mjun-grilling`](mjun-grilling/README.md)       |
 | Review a spec against its source, ADRs, and existing code                | [`mjun-spec-review`](mjun-spec-review/README.md) |
 | Implement an approved spec or a brief through commit and PR              | [`mjun-implement`](mjun-implement/README.md)     |
-| Drive several worker agents in Herdr panes                               | [`mjun-orchestrate`](mjun-orchestrate/README.md) |
+| Drive several worker agents in Herdr or Rex panes                        | [`mjun-orchestrate`](mjun-orchestrate/README.md) |
 | Turn written code conventions into local lints                           | [`mjun-rule-lint`](mjun-rule-lint/README.md)     |
 | Create the procedure for launching and driving the app                   | [`mjun-verify`](mjun-verify/README.md)           |
 
@@ -20,4 +20,4 @@ A development flow that takes a request from routing through a spec, implementat
 - The skills read each other's references, templates, and scripts by relative path. Install all eight together.
 - Working documents (specs, briefs, lints, verification procedures, run logs) live under `.mjun/` in the target repository. The skills expect `.mjun/` to be ignored by a global gitignore and do not edit the repository's `.gitignore`.
 - The scripts are written in zsh.
-- `mjun-orchestrate` needs the `herdr` skill and CLI, and `mjun-verify` calls the `agent-browser` skill. Both are distributed outside this repository.
+- `mjun-orchestrate` needs the `herdr` or `rex` skill and CLI, and `mjun-verify` calls the `agent-browser` skill. Both are distributed outside this repository.
