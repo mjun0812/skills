@@ -1,13 +1,13 @@
 #!/usr/bin/env zsh
-# board、Herdrが返すagentの状態、workerの報告ファイルを合わせて、taskの状態を出力する。
-# boardのStatusはorchestratorが最後に確かめた値なので、runningのtaskはHerdrの今の状態で表示する。
+# board、multiplexer (HerdrかRex) が返すagentの状態、workerの報告ファイルを合わせて、taskの状態を出力する。
+# boardのStatusはorchestratorが最後に確かめた値なので、runningのtaskはmultiplexerの今の状態で表示する。
 # ユーザーへ伝え終えた完了task (Status: done かつ Told: yes) は件数だけを出す。
 # usage: status.sh [--json] <run-dir>
 #        status.sh [--json] --pane <pane-id>
 # 既定ではMarkdownの表を出す。--json は、orchestratorの画面にworkerの状態を並べるprogramが読む形で出す。
 # --pane は、今のrepositoryにあるrun dirのうち、そのpaneのorchestratorが最後に書き換えたものを対象にする。
 # modeを終えたrun dir (boardに `Ended` がある) は対象にしない。該当するrun dirが無ければ、taskが無いものとして出力する。
-# exit: 0 = 出力した、2 = 使い方の誤り、その他 = herdrかjqの失敗
+# exit: 0 = 出力した、2 = 使い方の誤り、その他 = herdr・rex・jqの失敗
 set -euo pipefail
 zmodload zsh/datetime
 zmodload -F zsh/stat b:zstat
@@ -38,13 +38,6 @@ else
     run_dir=$1
 fi
 
-typeset -A pane_state pane_model
-herdr agent list | jq -r '.result.agents[] | [.pane_id, .agent_status, .tokens.model // ""] | @tsv' |
-    while IFS=$'\t' read -r pane state model; do
-        pane_state[$pane]=$state
-        pane_model[$pane]=$model
-    done
-
 # 依頼文は字下げしてあるので、行頭の `## ` と `- ` はboardの見出しとフィールドだけに一致する。
 # フィールド名の空白は `_` に置き換えて連想配列のキーにする
 typeset -a slugs
@@ -58,6 +51,23 @@ while IFS= read -r line; do
         field[$slug,${match[1]// /_}]=$match[2]
     fi
 done <$run_dir/board.md
+
+typeset -A pane_state pane_model
+if [[ $(grep -m1 '^- Orchestrator: ' $run_dir/board.md) == *'pane block:'* ]]; then
+    # Rexにはagentの一覧が無いので、runningのtaskのblockごとに状態を読む。モデルは返らない。
+    # errorは、止まっている点でidleと同じに扱う
+    for slug in $slugs; do
+        [[ ${field[$slug,Status]:-} == running && ${field[$slug,Worker]:-} =~ 'pane ([^ ]+)' ]] || continue
+        state=$(zsh ${0:A:h}/rex.sh state $match[1])
+        [[ $state == none ]] || pane_state[$match[1]]=${state/error/idle}
+    done
+else
+    herdr agent list | jq -r '.result.agents[] | [.pane_id, .agent_status, .tokens.model // ""] | @tsv' |
+        while IFS=$'\t' read -r pane state model; do
+            pane_state[$pane]=$state
+            pane_model[$pane]=$model
+        done
+fi
 
 typeset -A label_of=(
     pending 未起動 working 作業中 blocked 入力待ち idle 待機中 unknown 不明
@@ -114,7 +124,7 @@ for slug in $slugs; do
     ((${#note} > 80)) && note=${note[1,80]}…
     rows+="| $slug | ${field[$slug,Agent]:--} | $label | $elapsed | ${note//\|/\\|} |"
 
-    # モデルは、boardで指定していればその値、していなければHerdrがworkerのpaneから読んだ値
+    # モデルは、boardで指定していればその値、していなければHerdrがworkerのpaneから読んだ値 (Rexでは空)
     agent=${field[$slug,Agent]:-}
     model=${pane_model[$pane]:-}
     [[ $agent == *:* ]] && model=${agent#*:}

@@ -1,19 +1,22 @@
 #!/usr/bin/env zsh
 # boardのtaskから依頼の本文を組み立ててworkerへ送り、受領を確かめてboardをrunningにする。
-# 本文は templates/worker-prompt.md のcode blockを、boardとHerdrの値で埋めて作る。
+# 本文は templates/worker-prompt.md のcode blockを、boardとmultiplexerの値で埋めて作る。
 # orchestratorが毎回全文を書き出すと、出力が増え、写し間違いも起きる。
-# workerは `<orch名>-<slug>` の名前で起動済みであること。
-# usage: dispatch.sh <run-dir> <slug>
+# Herdrでは、workerは `<orch名>-<slug>` の名前で起動済みであること。
+# Rexにはagentの名前が無いので、workerが動いているblockのIDを渡す。Rexかどうかは、boardのOrchestratorのpane IDで見分ける。
+# usage: dispatch.sh <run-dir> <slug>            (Herdr)
+#        dispatch.sh <run-dir> <slug> <block-id> (Rex)
 # stdout: `received` か `not-received`
-# exit: 0 = 受領した、1 = 送れなかった・受領を確かめられなかった (boardは変えない)、2 = 使い方の誤り、その他 = herdrかjqの失敗
+# exit: 0 = 受領した、1 = 送れなかった・受領を確かめられなかった (boardは変えない)、2 = 使い方の誤り、その他 = herdr・rex・jqの失敗
 set -euo pipefail
 
 me=${0:t}
-(($# == 2)) && [[ -f $1/board.md ]] || {
-    print -u2 "usage: $me <run-dir> <slug>"
+usage() {
+    print -u2 "usage: $me <run-dir> <slug> [<block-id>]"
     exit 2
 }
-run_dir=${1:A} slug=$2
+(($# == 2 || $# == 3)) && [[ -f $1/board.md ]] || usage
+run_dir=${1:A} slug=$2 worker_block=${3:-}
 skill_dir=${0:A:h:h}
 
 # boardの先頭と対象のtaskのフィールド、字下げを外した依頼文を読む
@@ -50,14 +53,27 @@ request=${(F)request_lines}
 worker=$match[1]-$slug orch_pane=$match[2]
 [[ ${field[Repository]:-} =~ 'default branch ([^)]+)' ]] && default_branch=$match[1] || default_branch=
 
-info=$(herdr agent get $worker)
-agent=$(jq -r '.result.agent.agent // ""' <<<$info)
-[[ -n $agent ]] || {
-    print -u2 -r -- "$me: worker $worker が起動していない: $info"
-    exit 2
-}
-checkout=$(jq -r '.result.agent.cwd' <<<$info)
-seq_before=$(jq -r '.result.agent.state_change_seq' <<<$info)
+rex=0
+[[ $orch_pane == block:* ]] && rex=1
+
+if ((rex)); then
+    [[ -n $worker_block ]] || usage
+    [[ $(zsh $skill_dir/scripts/rex.sh state $worker_block) != none ]] || {
+        print -u2 -r -- "$me: block $worker_block でagentが動いていない"
+        exit 2
+    }
+    checkout=$(rex block call -s $worker_block -b $worker_block process | jq -r '.foreground.cwd')
+else
+    [[ -z $worker_block ]] || usage
+    info=$(herdr agent get $worker)
+    agent=$(jq -r '.result.agent.agent // ""' <<<$info)
+    [[ -n $agent ]] || {
+        print -u2 -r -- "$me: worker $worker が起動していない: $info"
+        exit 2
+    }
+    checkout=$(jq -r '.result.agent.cwd' <<<$info)
+    seq_before=$(jq -r '.result.agent.state_change_seq' <<<$info)
+fi
 
 # 見出し `## $1` の下で最初に現れるcode blockの中身
 block() {
@@ -72,8 +88,14 @@ location=$(block "location_note: $field[Kind]")
 base=${field[Base]:-}
 [[ $field[Kind] == worktree && -n $base && $base != $default_branch && $base != ${default_branch#origin/} ]] &&
     location+=" $(block 'location_note: stacked')"
-# hooks/orch-worker-report.sh が知らせるのは、claudeとcodexではStop hookから、opencodeでは通知のpluginから呼ばれるときだけ
-[[ $agent == (claude|codex|opencode) ]] && completion=$(block 'completion_note: hook') || completion=$(block 'completion_note: prompt')
+# hooks/orch-worker-report.sh が知らせるのは、Herdrで、claudeとcodexではStop hookから、opencodeでは通知のpluginから呼ばれるときだけ
+if ((rex)); then
+    completion=$(block 'completion_note: watch')
+elif [[ $agent == (claude|codex|opencode) ]]; then
+    completion=$(block 'completion_note: hook')
+else
+    completion=$(block 'completion_note: prompt')
+fi
 
 # 文面の中のplaceholderも埋めるので、文面を先に入れる。依頼文は中身を書き換えないよう最後に入れる
 body=$(block body)
@@ -87,6 +109,17 @@ for ((i = 1; i < $#fills; i += 2)); do
     key="{{$fills[i]}}"
     body=${body//$key/$fills[i + 1]}
 done
+
+if ((rex)); then
+    [[ $(zsh $skill_dir/scripts/rex.sh prompt $worker_block "$body") == received ]] || {
+        print not-received
+        exit 1
+    }
+    zsh $skill_dir/scripts/board.sh set $run_dir $slug Status=running Started=now \
+        "Worker=$worker / pane $worker_block / workspace $(rex block inspect $worker_block -s $worker_block --json | jq -r '.session_id')"
+    print received
+    exit 0
+fi
 
 # agent_promptedは送信できたことしか示さないので、受領はstate_change_seqが進んだかで判定する
 sent=$(herdr agent prompt $worker "$body") && [[ $(jq -r '.error // ""' <<<$sent) == '' ]] || {

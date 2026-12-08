@@ -1,6 +1,6 @@
 interface:
   display_name: "mjun-orchestrate"
-  short_description: "Herdr上で複数のworker agentを並列に操作し、作業をtaskに分けて進める"
+  short_description: "HerdrかRexの上で複数のworker agentを並列に操作し、作業をtaskに分けて進める"
   default_prompt: "$mjun-orchestrate を使って、orchestration modeに入り、この作業をtaskに分けて複数のworkerに並列に任せてください。"
 
 policy:

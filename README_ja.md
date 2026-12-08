@@ -148,7 +148,7 @@ apm update
 | [mjun-grilling](skills/mjun/mjun-grilling/README_ja.md)       |      ○      | 計画・設計・specに残る意思決定を、ユーザーへの質問で解決する                                                      |
 | [mjun-spec-review](skills/mjun/mjun-spec-review/README_ja.md) |      ○      | specをsource・ADR・既存コードと照らして敵対的にレビューし、検証を通過した指摘だけを返す                           |
 | [mjun-implement](skills/mjun/mjun-implement/README_ja.md)     |      ○      | 承認済みのspecやbriefを、task単位の実装からcommit、PR作成まで進める                                               |
-| [mjun-orchestrate](skills/mjun/mjun-orchestrate/README_ja.md) |      ×      | Herdrのpaneで複数のworker agentを動かし、ユーザーの代わりに依頼と応答を行う                                       |
+| [mjun-orchestrate](skills/mjun/mjun-orchestrate/README_ja.md) |      ×      | HerdrかRexのpaneで複数のworker agentを動かし、ユーザーの代わりに依頼と応答を行う                                  |
 | [mjun-rule-lint](skills/mjun/mjun-rule-lint/README_ja.md)     |      ○      | 文章で書かれたコード規約を、repositoryに含めないlocalのlintに変換する                                             |
 | [mjun-verify](skills/mjun/mjun-verify/README_ja.md)           |      ○      | アプリをユーザーと同じように起動・操作して確かめる検証手順を、localの文書として作る                               |
 
@@ -215,13 +215,13 @@ flowchart LR
     mjun-specify -.-> exhtml
     mjun-implement --> mjun-start & mjun-verify & mjun-rule-lint & git-commit & github-pr-create
     mjun-implement -.-> agent-browser
-    mjun-orchestrate --> herdr
+    mjun-orchestrate -.-> herdr & rex
     mjun-verify --> agent-browser
     cognitive-rhythm-writing --> japanese-tech-writing
     exhtml -.-> japanese-writing & japanese-tech-writing & cognitive-rhythm-writing & stop-ai-slop-jp
 ```
 
-実線は必須の呼び出し、点線は任意の呼び出し(installされていれば読み込む)を表す。`herdr` と `agent-browser` は、このrepositoryの外で配布されているskillである。
+実線は必須の呼び出し、点線は任意の呼び出し(installされていれば読み込む)を表す。`mjun-orchestrate` は、動いているmultiplexerに合わせて `herdr` か `rex` を読み込む。`herdr`、`rex`、`agent-browser` は、このrepositoryの外で配布されているskillである。
 
 外部ツールへの依存は次のとおり。任意のツールは、無ければそのツールを使う部分だけを省く。詳細はskillごとのREADMEを参照。
 
@@ -246,7 +246,7 @@ flowchart LR
 | `mjun-specify`              | `git`, `gh`, `zsh`                    | `open`                            |
 | `mjun-spec-review`          | `git`, `zsh`                          | `gh`                              |
 | `mjun-implement`            | `git`, `gh`, `zsh`, `shasum`, `tsort` | `gitleaks`                        |
-| `mjun-orchestrate`          | `herdr`, `git`, `jq`, `zsh`           | -                                 |
+| `mjun-orchestrate`          | `herdr`か`rex`, `git`, `jq`, `zsh`    | -                                 |
 | `mjun-rule-lint`            | `ast-grep`, `git`, `zsh`              | -                                 |
 | `mjun-verify`               | `git`, `zsh`, `curl`                  | `tmux`                            |
 | `writing-skills`            | -                                     | `claude` CLI, `codex` CLI, `git`  |

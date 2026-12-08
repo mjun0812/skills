@@ -1,11 +1,11 @@
 ---
 name: mjun-orchestrate
 description: >-
-  呼び出した会話セッションをHerdr上のorchestration modeへ切り替え、人間の代わりに複数の作業agent(claude / codex / opencode / agy)を並列に操作するSkill。
+  呼び出した会話セッションを、HerdrかRexの上でorchestration modeへ切り替え、人間の代わりに複数の作業agent(claude / codex / opencode / agy)を並列に操作するSkill。
   ユーザーが「mjun-orchestrateで」「orchestration modeに入って」のように明示的に依頼したときだけ使うこと。
-  agent自身の判断で使わない。1 taskをその場で実装する依頼や、Herdrの単一paneの操作だけの依頼には使わない。
-  `HERDR_ENV=1` の会話セッションでのみ動く。
-allowed-tools: Read, Glob, Grep, Bash(herdr:*), Bash(git:*), Bash(jq:*), Bash(cd:*), Bash(cat:*), Bash(ls:*), Bash(mkdir:*), Bash(date:*), Bash(printf:*), Bash(sleep:*), Bash(test:*), Bash(grep:*), Bash(zsh:*), Write(.mjun/orchestrate/**), Edit(.mjun/orchestrate/**), AskUserQuestion, Skill(herdr)
+  agent自身の判断で使わない。1 taskをその場で実装する依頼や、HerdrやRexの単一paneの操作だけの依頼には使わない。
+  `HERDR_ENV=1` (Herdr) か `REX_BLOCK` (Rex) のある会話セッションでのみ動く。
+allowed-tools: Read, Glob, Grep, Bash(herdr:*), Bash(rex:*), Bash(git:*), Bash(jq:*), Bash(cd:*), Bash(cat:*), Bash(ls:*), Bash(mkdir:*), Bash(date:*), Bash(printf:*), Bash(sleep:*), Bash(test:*), Bash(grep:*), Bash(zsh:*), Write(.mjun/orchestrate/**), Edit(.mjun/orchestrate/**), AskUserQuestion, Skill(herdr), Skill(rex)
 disable-model-invocation: true
 ---
 
@@ -14,6 +14,8 @@ disable-model-invocation: true
 呼び出した会話セッションをorchestration modeへ切り替え、main orchestratorとして人間の代わりに複数のworker agentを操作するSkill。ユーザーの作業依頼をtaskに分け、taskごとにworkerを起動して人間が打つのと同じ依頼文を送り、質問やdialogに答え、終わったら結果をユーザーへ伝える。ユーザーはこのセッションとだけ対話し、workerのpaneに自分で入力しなくて済む状態を保つ。
 
 commit、PR、reviewの進め方は、workerとworkerが実行するskillに任せる。検証もそちらの責任なので、orchestratorは成果物を独自に検証し直さない。Herdr CLIの構文・ID・stateの意味は `herdr` skillに従う。
+
+手順はHerdrのコマンドで書いてある。Rexの中で動くときは、同じ手順を [references/rex.md](references/rex.md) の対応で読み替える。
 
 このskillは、ユーザーが明示的に呼んだときだけ使う (`disable-model-invocation`)。workerを権限確認なしで起動し、複数のagentを並列に動かすので、ユーザーの意図なしに始まってはいけない。
 
@@ -187,7 +189,7 @@ orchestratorの画面にworkerの状態を並べるprogram (status lineやplugin
 
 ### Phase 1: modeの開始
 
-1. `herdr` skillを読み、`test "${HERDR_ENV:-}" = 1` を確認する。失敗したら中止し、Herdrの外で動いていることをユーザーに伝える
+1. どちらのmultiplexerの中で動いているかを確かめる。`test "${HERDR_ENV:-}" = 1` が通ればHerdrで、`herdr` skillを読む。通らず、`test -n "${REX_BLOCK:-}"` が通ればRexで、`rex` skillと [references/rex.md](references/rex.md) を読み、以降のherdrコマンドをその対応で読み替える。どちらも通らなければ中止し、HerdrとRexのどちらの中でもないことをユーザーに伝える
 2. 以下を取得する
    - 自分の位置: `printf '%s\n' "$HERDR_WORKSPACE_ID" "$HERDR_TAB_ID" "$HERDR_PANE_ID"`
    - 現在のtab label: `herdr tab list --workspace "$HERDR_WORKSPACE_ID"`
