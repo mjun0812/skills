@@ -1,41 +1,13 @@
 # design.md Template
 
-contractの内側にある実装設計。承認前に書く。後続のtask分解と実装は、構造をここから読む。実装手順書ではなく、実装者 (fresh context) が迷わないための構造の記述に留める。spec.mdと同じく、調査しても埋まらないセクションは省略する (空セクションやプレースホルダーを残さない) が、Modules、Existing Data、Change Outlineは省略しない (task分解がModulesを、実装のreviewerがChange Outlineを読み、Existing Dataは承認前に `check_spec_format.sh` が有無を確かめる)。Trial Implementation Notesはtrial implementationを実施した場合だけ書く。
+specを磨く過程で決めた判断と、変更範囲の記録。構造 (型、署名、moduleの配置、処理の流れ) は `skeleton.patch` のコードとテストが持つので、ここに文章で写さない。
 
-`## Decisions` には、specを磨く過程で解決した論点を1件ずつ書く。新しい依存、抽象、設定項目を採用する判断では、より単純な候補 (既存実装や標準機能など) をAlternativesに、その候補では満たせない要求や制約をRationaleに書く。候補間で優劣が決まらず人間が選んだ場合は、そのtrade-offと選択理由を書き、候補の不足を捏造しない。
+`## Decisions` には、解決した論点を1件ずつ書く。新しい依存、抽象、設定項目を採用する判断では、より単純な候補 (既存実装や標準機能など) をAlternativesに、その候補では満たせない要求や制約をRationaleに書く。候補間で優劣が決まらず人間が選んだ場合は、そのtrade-offと選択理由を書き、候補の不足を捏造しない。より単純な案や既存の慣例を採らなかった判断と、制約やtrade-offを受け入れた判断の理由は、mjun-implementが実装のcommitの本文に写す。
 
-Seamは、taskの検査が呼ぶ公開interfaceを指す。関数、endpoint、CLIコマンドのいずれでもよく、CLI全体や1つのendpointのようなcompositeな境界を1つのSeamにしてよい。テスト時に差し替える依存点はSeamと呼ばず、Test Strategyに書く。
+`## Change Outline` は省かない。承認前に `check_spec_format.sh` が、`skeleton.patch` の触るパスがすべてここにあるかを確かめ、実装のreviewerはdiffのパスがこの範囲に収まるかを照らし合わせる。
 
 ```markdown
 # Design: <Title>
-
-## Modules
-
-<moduleごとの責務。新設・変更の別>
-
-## Interfaces & Seams
-
-<検査が呼ぶ公開interface (Seam)。Acceptance Criteriaが観測するものを列挙する。差し替える依存点は書かない。骨組み (`skeleton.patch`) を作った場合は、Seamの名前とpatchの中の場所 (ファイルと型・関数の名前) だけを書き、型と引数を写さない>
-
-## Data Flow
-
-<入力から出力・永続化までの流れ>
-
-## Existing Data
-
-<永続化するデータの形式 (DBのschema、保存ファイルの形式) を変えないなら、この1行を `なし` に置き換える。変えるなら、この1行を消して下の3行を埋める。実装後に気付いても、データは元に戻せないからである>
-
-- Existing: <既存のデータを読み替えるか、移行するか>
-- On failure: <変更の途中で失敗したとき、データがどの状態で残るか>
-- On rerun: <再実行したとき、同じ結果になるか>
-
-## Test Strategy
-
-<何をどの層でテストするか。テスト時に差し替える依存点 (fake / stubにする外部依存) があればここに書く。UIや対話操作、複数のclientや状態が絡む変更では、実機で確かめる操作シナリオ (操作列 → 期待する見え方) も列挙する。自動の検査が通っても、実機の操作でしか見つからない不具合があるため。見た目や操作感の良し悪しのように人間の目で判定するシナリオには `(目視)` を付け、試作で選んだ案があれば、その画像のパスを見本として添える>
-
-## Trial Implementation Notes
-
-<お試し実装で確認できたこと・落とし穴 (実施した場合)>
 
 ## Decisions
 
@@ -46,11 +18,11 @@ Seamは、taskの検査が呼ぶ公開interfaceを指す。関数、endpoint、C
 - Rationale: <採用理由>
 - Owner: human | agent
 - Status: tentative <確信度lowで未解消のときだけ書く。解消したら行を消す>
-- Evidence: <根拠。repository内のファイルはrootからのパスを `path:line` の形でbacktickに入れ、repository外のものはURLで書く。research/<topic>.md、prototypeの結果など。あれば>
+- Evidence: <根拠。repository内のファイルはrootからのパスを `path:line` の形でbacktickに入れ、repository外のものはURLで書く。research/<topic>.md、prototypeの結果、最小実装で分かったことなど。あれば>
 
 ## Change Outline
 
 - `<repository rootからのパス>` (新設 | 変更 | 削除): <変更の中身>
-
-<変更対象を、1行に1つのパスで上の形に列挙する。module / directory単位で書き (1ファイルのmoduleはそのファイル)、テストの置き場も含める。承認前にcheck_spec_format.shが、変更と削除のパスが実在し、新設のパスがまだ無いことと、他のactiveなspecのChange Outlineとパスが重ならないことを確かめる。実装のreviewerはdiffのパスがこの範囲に収まるかを照らし合わせる>
 ```
+
+Change Outlineには、変更対象を1行に1つのパスで、上の形で列挙する。module / directory単位で書き (1ファイルのmoduleはそのファイル)、`skeleton.patch` が触るパスとテストの置き場も含める。承認前に `check_spec_format.sh` が、変更と削除のパスが実在し、新設のパスがまだ無いことと、他のactiveなspecのChange Outlineとパスが重ならないことを確かめる。

@@ -10,7 +10,9 @@ allowed-tools: Task, Read, Write, Edit, Glob, Grep, AskUserQuestion, Bash(gh:*),
 
 # mjun-specify
 
-ゴールは、実装者(`mjun-implement` がfresh contextで起動するSubAgent)が追加調査なしで着手できるcontract(`spec.md`)と実装設計(`design.md`)を、人間の承認つきで用意することである。人間の時間は、人間にしか決められない論点と、1画面の判断シートでの承認だけに使う。
+ゴールは、実装者(`mjun-implement` がfresh contextで起動するSubAgent)が追加調査なしで着手できるcontractを、人間の承認つきで用意することである。contractは3つでできている。失敗するAcceptance Criteriaのテストと型・署名の骨組みを持つ `skeleton.patch`、目的・範囲・ACを書いた `spec.md`、判断と変更範囲を書いた `design.md` である。
+
+設計はコードで行い、文章は最後に書く。文章だけの設計は、コードベースに合うかを読み比べて推測するしかない。骨組みとテストなら、build・型検査・テストの実行で確かめられ、実装もそのテストを通す形で進む。人間の時間は、人間にしか決められない論点と、1画面の判断シートでの承認だけに使う。
 
 specの実体は常に `.mjun/specs/<slug>/` のLocal specで、GitHub Issueは取り込みと投影にだけ使う。作業中にIssueを読み書きすると、承認したcontractとIssueのどちらが最新か分からなくなるためである。配置、状態、Issueとの対応は [references/source-resolution.md](references/source-resolution.md) にまとめてある。
 
@@ -18,7 +20,6 @@ specの実体は常に `.mjun/specs/<slug>/` のLocal specで、GitHub Issueは�
 
 - `source` (任意): GitHub Issue番号 (`#123` / `123`)、GitHub URL、`.mjun/specs/<slug>`、またはMarkdownパス。未指定なら会話内容を下書きとして新規specを作る
 - `--grill` (任意): Human-firstモード。Agent-ownedを含むすべてのdecisionを人間と決める (factsの調査はAgentが行う)。未指定時はAgent-firstで、Agent-ownedはAgentが決め、Human-ownedと判断に迷うものだけを人間と決める
-- `--skip-trial` (任意): 一時worktreeでの最小実装 (trial implementation) と骨組みを作らない
 
 ## 共通の前提
 
@@ -26,7 +27,7 @@ specの実体は常に `.mjun/specs/<slug>/` のLocal specで、GitHub Issueは�
 - 用語集の置き場所は、[置き場所の決め方](references/glossary.md#置き場所の決め方) で決まる (repo直下の `CONTEXT.md` か `.mjun/CONTEXT.md`)。未決定のまま書く必要が出たら、Phase 3のHuman-ownedの質問とまとめて聞く
 - 選択肢のある確認はAskUserQuestionで行い、使えない環境では同じ選択肢をテキストで示す
 - `gh repo view` が失敗するrepositoryはGitHub remoteが無いものとして扱い、PRやIssue作成の選択肢を出さない
-- 出力言語はsourceまたは依頼の言語に合わせる
+- 出力言語はsourceまたは依頼の言語に合わせる。ただし `spec.md` と `design.md` の見出しはscriptが読むので、templateの英語のままにする
 - Skill toolで呼んだskill(mjun-grilling、mjun-spec-review)が結果のブロックを返したら、ターンを終えずに、このskillの次の手順へ進む。そのブロックはこのskillへの返り値で、ユーザーへの最終回答ではない
 
 ## Task
@@ -52,67 +53,72 @@ specの実体は常に `.mjun/specs/<slug>/` のLocal specで、GitHub Issueは�
 
 contractを作成・更新する前に、`spec.md` のfrontmatterを `approval: pending` にする。`approved` のまま書き換えると、未承認の内容を `mjun-implement` が承認済みとして受け付けてしまう。
 
-- **取り込み** (新規specになったIssue、または `.mjun/specs/` 外のMarkdown): 原文 (Issueは本文とコメント) を `.mjun/specs/<slug>/spec.md` へ機械的に構造化する。slugはタイトルの英語kebab-case、frontmatterは `status: active` と `approval: pending`。Issue由来はH1直下に `Source: #<number>` を書く。Markdown由来は純Localとし、元ファイルは変更しない
-- **新規作成** (sourceなし): 依頼内容を素材に、[references/spec-template.md](references/spec-template.md) の骨子で `spec.md` を作る
-- **実装済みの機能の拡張**: 実装済みの振る舞いを定めるのはコードとテストで、作業を終えたspecではない。既存の機能を拡張するspecも、今のコード・テスト・Issueから新しく作り、増分だけをRequirementsとAcceptance Criteriaにする。既存のテストが固定している振る舞いを変える要求は、期待する振る舞いを変えるのでHuman-owned decisionにする。取り込むIssueの本文の区切り行 `<!-- projected-spec -->` より下と、先頭行が区切り行のコメント (投影コメント) は、前回の投影 (実装済みの判断と完了条件) なので、Requirementsへ写さずContextとして扱う
-- **activeなspecの拡張**: `tasks.md` に `done` のtaskがあるactiveなspec (PR作成などの前) を拡張するときは、既存のRequirementsとAcceptance Criteriaの意味を変えず、増分を新しい項目として足す。doneのtaskはcommit済みで、その意味を変えると完了済みの作業が誰も気づかないまま無効になるためである。意味を変えて再検証へ戻すかはHuman-owned decisionにする
+- **新規** (新規specになったIssue、`.mjun/specs/` 外のMarkdown、sourceなし): `.mjun/specs/<slug>/spec.md` に、frontmatter (`status: active` と `approval: pending`)、H1のタイトル、Issue由来ならH1直下の `Source: #<number>` だけを書く。本文は、骨組みとテストで設計を決めた後のPhase 4で書く。それまでは、sourceの原文 (Issueの本文とコメント、Markdown、会話の依頼) を素材にする。slugはタイトルの英語kebab-caseにする。Markdown由来は純Localとし、元ファイルは変更しない
+- **実装済みの機能の拡張**: 実装済みの振る舞いを定めるのはコードとテストで、作業を終えたspecではない。既存の機能を拡張するspecも、今のコード・テスト・Issueから新しく作り、増分だけをACとそのテストにする。既存のテストが固定している振る舞いを変える要求は、期待する振る舞いを変えるのでHuman-owned decisionにする。取り込むIssueの本文の区切り行 `<!-- projected-spec -->` より下と、先頭行が区切り行のコメント (投影コメント) は、前回の投影 (実装済みの判断と完了条件) なので、ACへ写さず背景として読む
+- **activeなspecの拡張**: `tasks.md` に `done` のtaskがあるactiveなspec (PR作成などの前) を拡張するときは、既存のACとそのテストの意味を変えず、増分を新しいACとテストとして足す。doneのtaskはcommit済みで、その意味を変えると完了済みの作業が誰も気づかないまま無効になるためである。意味を変えて再検証へ戻すかはHuman-owned decisionにする
 
 ### Phase 2: 調査と論点整理
 
-目的は、現在のspecと「実装者が追加調査なしで着手できる状態」との差 (gap) を洗い出し、誰が決める論点かを分けることである。
+目的は、骨組みとACのテストを書くのに足りない点を洗い出し、誰が決める論点かを分けることである。
 
-- 関連コードと用語集を読み、原因、変更箇所、既存パターンを押さえる。specの用語は用語集の定義に揃える。定義を変えたい場合はHuman-owned decisionにする
+- 関連コードと用語集を読み、変更箇所、呼び出し元、既存のパターンと既存のテストの書き方を押さえる。specの用語は用語集の定義に揃える。定義を変えたい場合はHuman-owned decisionにする
 - 広い範囲のコードの調査や長い資料の読み込みは、SubAgentに任せて、要約と `file:line` だけを受け取る。調査の出力で会話の文脈があふれると、後のPhaseの判断の質が落ちる
-- specを [references/spec-template.md](references/spec-template.md) のcontract構成と比べ、欠けたセクション、曖昧な記述、実装者が調べ直すことになる箇所をgapとして挙げる。取り込んだIssueコメントの合意事項も反映する
-- 対象以外のactiveなspecとの境界の重なりと依存は、source-resolution.mdの「spec間の依存と境界」に従って扱う
-- スコープ外の問題は本文に混ぜず、Out of Scopeへの記載と別spec化の提案に回す
-- Requirementsが10件を超える、または `design.md` のModulesが4つ以上に及ぶ見込みなら、独立したPRにできる単位への分割をHuman-owned decisionとして提案する。1本のspecが大きいと、taskをどう切っても実装が長時間になる。分割したspecどうしはDependenciesの `spec: <slug>` で結ぶ
+- 依頼から、外から観察できる振る舞いを洗い出し、それぞれを「操作や入力 → 観察できる結果」の形にする。これがACの候補になる。この形にできない点 (結果が決まっていない、入力の範囲が決まっていない、既存の振る舞いとの関係が決まっていない) を論点にする。取り込んだIssueコメントの合意事項も反映する
+- repositoryにtest runnerが無ければ、ACをテストで書けない。repositoryの言語で標準のtest runnerを足すことを、推奨付きのHuman-owned decisionにする。足さないと決まったら、specを作らずに中止し、その旨を報告する
+- 対象以外のactiveなspecとの境界の重なりと依存は、[references/source-resolution.md](references/source-resolution.md) の「spec間の依存と境界」に従って扱う
+- スコープ外の問題は本文に混ぜず、`spec.md` のScopeのExcludesへの記載と、別spec化の提案に回す
+- ACが24件を超える見込みなら、独立したPRにできる単位への分割をHuman-owned decisionとして提案する。24件は、mjun-implementの1 taskの上限である。1本のspecが大きいと、taskをどう切っても実装が長時間になる。分割したspecどうしはDependenciesの `spec: <slug>` で結ぶ
 - 依頼の解釈が複数成り立ち、どれを取るかで論点の大半が変わるなら (既存の仕組みに載せるか、別の単純な処理を足すか)、その方向だけを先にHuman-owned decisionとして決める。方向が決まる前に細部を詰めても捨てることになる
-- gapを論点にして、[references/decision-authority.md](references/decision-authority.md) の基準でAgent-owned / Human-owned / Evidence-blockedに分ける。前提が解決済みの論点 (frontier) だけを扱い、依存する論点は前提が決まってから分類し直す
+- 論点を、[references/decision-authority.md](references/decision-authority.md) の基準でAgent-owned / Human-owned / Evidence-blockedに分ける。前提が解決済みの論点 (frontier) だけを扱い、依存する論点は前提が決まってから分類し直す
 
-### Phase 3: decisionの解決と設計
+### Phase 3: コードで設計する
 
-frontierの論点を解決し、frontierを1つ解決し終えるごとに、まとめて `spec.md` と `design.md` の `## Decisions` ([references/design-template.md](references/design-template.md) の形式) へ反映する。判断のたびに書き込むと、その間、人間は次の質問を待つことになる。用語が確定したら用語集へ追記する (置き場所は共通の前提に従う)。
+論点を、文章で議論せずにコードで決める。frontierを1つ解決し終えるごとに、まとめて `design.md` の `## Decisions` ([references/design-template.md](references/design-template.md) の形式) へ記録する。判断のたびに書き込むと、その間、人間は次の質問を待つことになる。用語が確定したら用語集へ追記する (置き場所は共通の前提に従う)。
 
-- **Agent-owned**: decision-authority.mdの自己問答で決める。確信度lowは `Status: tentative` として記録し、Phase 4で解消する
-- **Human-owned**: frontierのHuman-ownedの論点をすべて、論点ごとの選択肢と調査結果を付けて `mjun-grilling` の指定decisionモードへまとめて渡す。互いに依存しない論点を1回の質問にすることで、人間の往復を減らす
-- **Evidence-blocked**: [references/research.md](references/research.md) の一次資料の調査 (外部事実) か、[references/prototyping.md](references/prototyping.md) の試作 (UI、状態、ロジックの実物) / 最小実装 (現行コードでの実現可能性) で証拠を集め、分類し直して解決する
+1. **Evidence-blocked**: [references/research.md](references/research.md) の一次資料の調査、または [references/prototyping.md](references/prototyping.md) の試作 (UI、状態、ロジックの実物) / 最小実装 (現行コードでの実現可能性) で証拠を集め、分類し直す。試作と最小実装は、実物を見ないと決められない論点があるときだけ作る
+2. **Agent-owned**: decision-authority.mdの自己問答で決める。確信度lowは `Status: tentative` として記録し、Phase 4で解消する
+3. **骨組みとACのテスト**: [references/skeleton.md](references/skeleton.md) に従って、ACのテストと、テストが呼ぶ型・署名の骨組みを一時worktreeで書き、`skeleton.patch` に保存する。テストを書くと、振る舞いと呼び出し方を細部まで決めることになり、文章では見落とす論点が見つかる。見つかった論点は分類し直し、この手順の1〜2と手順4で解決する
+4. **Human-owned**: frontierのHuman-ownedの論点をすべて、論点ごとの選択肢、agentの推奨、調査結果、骨組みや試作で分かったことを付けて、`mjun-grilling` の指定decisionモードへまとめて渡す。互いに依存しない論点を1回の質問にすることで、人間の往復を減らす。答えで振る舞いや呼び出し方が変わったら、ACのテストと骨組みを直して `skeleton.patch` を作り直す
 
-frontierがすべて解決したら、採択した設計で `design.md` の残りのセクションを書く (既存なら更新する)。Modulesに新設があるか、既存の公開interfaceの署名を変える設計では、型・署名・moduleの配置を [references/skeleton.md](references/skeleton.md) の骨組み (`skeleton.patch`) としてコードで書き、Interfaces & Seamsにはその場所だけを書く。文章の設計がコードベースに合うかは想像するしかないが、骨組みはbuildと型検査で確かめられ、実装もその中身を埋める形で進むからである。設計がうまく働くか (Acceptance Criteriaを満たせるか、失敗したときにどうなるか、抽象が要るか) が不確かなら、prototyping.mdの最小実装で確かめる。spec reviewは、既存のコードとの食い違いしか扱わない。コードの無い設計を読み比べても答えは出ないが、実物を動かせば出るからである。`--skip-trial` 指定時は最小実装を作らず、不確かなまま残ったものを判断シートの「残る不確実性」に書く。
+`--grill` 指定時は、手順2のAgent-ownedも手順4で人間と決める。
 
-### Phase 4: 承認準備
+### Phase 4: 文書化と承認準備
 
-承認を求める前に、次の4つをこの順に行う。人間への質問は4-1で終え、4-1を終えたら承認の質問まで入力が要らない旨を1行で伝える。人間がその間に席を外せるようにするためである。4-2以降で人間の判断が必要になった論点 (4-3の他のspecとの重なり、4-4の `HUMAN_DECISION_CONFLICTS` など) はその場で聞かず、承認の質問の直前にまとめて聞く。
+骨組みとテストで決まったことを、承認のための文書にする。文書を最後に書くので、コードで確かめた内容だけを書ける。
 
-#### 4-1. tentativeの解消
+承認を求める前に、次の5つをこの順に行う。人間への質問は4-2で終え、4-2を終えたら承認の質問まで入力が要らない旨を1行で伝える。人間がその間に席を外せるようにするためである。4-3以降で人間の判断が必要になった論点 (4-4の他のspecとの重なり、4-5の `HUMAN_DECISION_CONFLICTS` など) はその場で聞かず、承認の質問の直前にまとめて聞く。
+
+#### 4-1. spec.mdとdesign.mdを書く
+
+[references/spec-template.md](references/spec-template.md) の形で `spec.md` の本文を書き、[references/design-template.md](references/design-template.md) の形で `design.md` のChange Outlineを書く。Decisionsは、Phase 3で記録したものである。型、署名、処理の流れは `skeleton.patch` が持つので、文章に写さない。
+
+#### 4-2. tentativeの解消
 
 `## Decisions` の `Status: tentative` を、spec reviewより前に0件とする。人間の決定もレビューで確かめるためである。
 
-1. **証拠による昇格**: 確信度の低さが証拠の不足によるなら、Evidence-blockedと同じ手段で証拠を集めて判定し直す (`--skip-trial` 指定時は最小実装を使わない)。high / mediumになれば `Status:` 行を消し、Evidenceへ根拠を足す
-2. **人間の確認**: 上がらなかったものは、論点ごとの選択肢、agentの採択案 (推奨として)、調査結果をまとめて `mjun-grilling` の指定decisionモードへ渡す。`Status:` 行を消して `Owner: human` にし、agentの採択と異なれば、決定内容とそれに依存する `spec.md` と `design.md` の箇所を書き直す
+1. **証拠による昇格**: 確信度の低さが証拠の不足によるなら、Evidence-blockedと同じ手段で証拠を集めて判定し直す。high / mediumになれば `Status:` 行を消し、Evidenceへ根拠を足す
+2. **人間の確認**: 上がらなかったものは、論点ごとの選択肢、agentの採択案 (推奨として)、調査結果をまとめて `mjun-grilling` の指定decisionモードへ渡す。`Status:` 行を消して `Owner: human` にし、agentの採択と異なれば、決定内容と、それに依存する `spec.md`、`design.md`、`skeleton.patch` の箇所を書き直す。patchを作り直したら、skeleton.mdの手順5を確かめ直す
 
-#### 4-2. セルフチェック
+#### 4-3. セルフチェック
 
 spec reviewの指摘を、機械的に見つかる欠けではなく判断の誤りに集中させるため、次を確かめて直す。
 
-1. **AC 1件 = 1コマンド**: 各ACを1つの確認コマンドで判定できるか。複数の観察 (シナリオ、バージョン、dispatch) を束ねていれば分ける。目視の確認シナリオ (`design.md` のTest Strategy) へ移すのは、見た目や操作感の良し悪しだけである。メモリ使用量や処理時間のように測れる量は、計測するコマンドと閾値の形に書き直してACに残す。見た目のうちコマンドで判定できる部分 (適用される値、状態の遷移) もACに残す
-2. **Requirement ↔ ACの対応**: 各Requirementの振る舞いごとに、それを観察するACがあるか (対応表は会話内に持ち、specへは書かない)。件数や回数を問うRequirementのACは、存在ではなく件数で確かめる形にする
-3. **Evidenceの中身**: `## Decisions` のEvidence (`file:line`、引用、件数) が主張を支えるかを、読み直しか再実行で確かめる (パスと行の実在は4-3のscriptが見る)。contractとdesignに書いた外部の固有名 (環境変数名、URL、package名、CLI option) は一次資料で綴りを確かめ、確かめられなければEvidence-blockedとしてPhase 3へ戻す。ここで誤った綴りは、実装者がそのまま写す
-4. **ACのbaseline**: 既存のコマンドで確認できるACは現在のtreeで実行する。新規・変更する振る舞いのACが変更前から通るなら、要求した差分を観察できていないので、差分を捉える形に書き直す。回帰防止のACと、完了済みtaskの意味を保つACは、変更前に通っていても残す。Boundaries外の既存の失敗で成り立たないAC (repository全体のlint成功など) は、観察範囲を変更箇所へ絞る
-5. **designとACの対応**: `design.md` のData Flowでmodule境界をまたぐ箇所ごとに、それを確かめるACがあるか。ACの観測する公開interfaceが、Interfaces & Seamsに挙がっているか。Modulesの新設と変更が、specのOwnsに収まっているか
-6. **既存データ**: Data FlowかChange Outlineが、永続化するデータの形式 (DBのschema、保存ファイルの形式) を変えるのに、`design.md` の `## Existing Data` が `なし` になっていないか
+1. **AC 1件 = 1つの振る舞い = 1つのテスト**: 複数の観察 (シナリオ、バージョン、dispatch) を束ねたACとテストは分ける。メモリ使用量や処理時間のように測れる量は、閾値を持つテストにする。Live Checksへ回すのは、見た目や操作感の良し悪しと、テストからは実物を操作できないものだけである。見た目のうちテストで判定できる部分 (適用される値、状態の遷移) はACに残す
+2. **振る舞い ↔ ACの対応**: GoalとScopeのIncludesにある振る舞いごとに、それを観察するACかLive Checkがあるか (対応表は会話内に持ち、specへは書かない)。件数や回数を問う振る舞いのテストは、存在ではなく件数で確かめる
+3. **Evidenceの中身**: `## Decisions` のEvidence (`file:line`、引用、件数) が主張を支えるかを、読み直しか再実行で確かめる (パスと行の実在は4-4のscriptが見る)。contractとdesignと骨組みに書いた外部の固有名 (環境変数名、URL、package名、CLI option) は一次資料で綴りを確かめ、確かめられなければEvidence-blockedとしてPhase 3へ戻す。ここで誤った綴りは、実装者がそのまま写す
+4. **既存データ**: 骨組みかChange Outlineが、永続化するデータの形式 (DBのschema、保存ファイルの形式) を変えるのに、`spec.md` の `## Existing Data` が `なし` になっていないか
 
-#### 4-3. 形式の確認
+#### 4-4. 形式の確認
 
-`zsh <skill-dir>/../mjun-implement/scripts/check_spec_format.sh .mjun/specs/<slug>` で形式を確かめ、`spec.md` と `design.md` への指摘を直す(tentativeの指摘は4-1で解消しきれていないので、4-1へ戻る)。承認前のspecでは、scriptはEvidenceとChange Outlineのパスが実在するか、依存先のspecがあるか、`## Existing Data` が書かれているか、他のactiveなspecとChange Outlineのパスが重ならないかも見る。他のspecとの重なりは、どちらが所有するかを人間が決める論点 (Human-owned) として扱う。taskへの分解は、承認後にmjun-implementが着手するときに行う。
+`zsh <skill-dir>/../mjun-implement/scripts/check_spec_format.sh .mjun/specs/<slug>` で形式を確かめ、`spec.md`、`design.md`、`skeleton.patch` への指摘を直す (tentativeの指摘は4-2で解消しきれていないので、4-2へ戻る)。scriptは、各ACのテストが `skeleton.patch` の新しいテストファイルにあるか、`skeleton.patch` が触るパスがChange Outlineにあるかも見る。承認前のspecでは、EvidenceとChange Outlineのパスが実在するか、依存先のspecがあるか、他のactiveなspecとChange Outlineのパスが重ならないかも見る。他のspecとの重なりは、どちらが所有するかを人間が決める論点 (Human-owned) として扱う。taskへの分解は、承認後にmjun-implementが着手するときに行う。
 
-#### 4-4. spec review
+#### 4-5. spec review
 
 specが前提にする既存コードの事実を、書き手と別のcontextで確かめる。書き手と同じcontextでは、自分の調査の思い込みとコードの食い違いに気付けないからである。
 
 次の両方に当たるspecでは、spec reviewを省く。小さく方針が明らかな変更では、食い違いの余地が小さく、レビューにかかる時間と承認までの待ちのほうが大きい。人間の決定は、コードの事実と矛盾していないかを確かめる価値があるので、あれば省かない。
 
-- `design.md` のModulesが1つ
+- `design.md` のChange Outlineの項目のうち、テストの置き場を除いたものが1つ
 - `Owner: human` のdecisionが無い
 
 省かないときは、`mjun-spec-review` をSkill toolで呼び、`.mjun/specs/<slug>` を渡す。
@@ -120,14 +126,14 @@ specが前提にする既存コードの事実を、書き手と別のcontextで
 結果ブロック `## Spec Review` の `- VERDICT:`、`FINDINGS`、`HUMAN_DECISION_CONFLICTS` を読む。構造化値が無い、または曖昧なら1回だけ再要求する。
 
 - `PASS` → Phase 5へ進む
-- `NEEDS_FIXES` → 根拠の行を読み、contractの明文とコードの事実に照らして妥当な指摘だけを、specとdesignへ反映する。reviewerは書き手の意図を知らないため、指摘がすべて正しいとは限らない
+- `NEEDS_FIXES` → 根拠の行を読み、contractの明文とコードの事実に照らして妥当な指摘だけを、`spec.md`、`design.md`、`skeleton.patch` へ反映する。reviewerは書き手の意図を知らないため、指摘がすべて正しいとは限らない
 - `HUMAN_DECISION_CONFLICTS` と、反映で新たに生じたHuman-ownedの論点 → `mjun-grilling` の指定decisionモードへまとめて渡して決め直し、`design.md` を更新する
 
 再レビューはしない。反映の結果は判断シートに現れ、人間が承認時に確かめる。レビューを繰り返すと収束しない。
 
 ### Phase 5: 判断シートの提示と承認
 
-人間に見せて承認を取るのは、[references/approval-sheet.md](references/approval-sheet.md) の形式で作る1画面の判断シートである。`spec.md` と `design.md` は、シートの判断を実装者とreviewerが追加調査なしで使える形に展開した、agent向けの文書として扱う。人間は全文を読まない前提なので、文書の正しさはspec reviewと4-2のセルフチェックで確かめ、人間の判断が要る内容はすべてシートに出す。シートと文書のパスを示し、「反映する / 修正して再提示 / HTMLで内容を確認する / キャンセル」で承認を取る。
+人間に見せて承認を取るのは、[references/approval-sheet.md](references/approval-sheet.md) の形式で、`spec.md` と `design.md` の `## Decisions` から作る1画面の判断シートである。`spec.md` は人間の判断が要る内容だけを持つので、シートはその要約になる。`design.md` と `skeleton.patch` は、実装者とreviewerが使う記録とコードとして扱う。人間は全文を読まない前提なので、文書の正しさは4-3のセルフチェック、4-4の形式の確認、spec reviewで確かめ、人間の判断が要る内容はすべてシートに出す。シートと文書のパスを示し、「反映する / 修正して再提示 / HTMLで内容を確認する / キャンセル」で承認を取る。
 
 - **反映する**: `approval: approved` へ更新してPhase 6へ進む。`approved` にするのはこの選択を受けたときだけで、中断、tool障害、キャンセルでは `pending` のまま残す
 - **修正して再提示**: 指摘を反映し、変わった行に印を付けたシートでこのPhaseをやり直す。agentが決めたことを覆す指摘は、その決定を `Owner: human` にして書き直す
@@ -138,7 +144,7 @@ specが前提にする既存コードの事実を、書き手と別のcontextで
 
 - 選択肢は「PRを作る / commitまで / base branchへmergeする / 実装は始めない」である。前の3つは、`mjun-implement` の `--pr` / `--no-pr` / `--merge` に対応する。GitHub remoteが無ければ「PRを作る」を出さない
 - 使うのは「反映する」が選ばれたときの答えである。一度答えを得たら、再提示の回では聞き直さない
-- BoundariesのDependenciesにある `spec: <slug>` のspecが `status: active` なら、この質問を出さない。`mjun-implement` は、依存先の実装が終わるまで始めないからである
+- `spec.md` のDependenciesにある `spec: <slug>` のspecが `status: active` なら、この質問を出さない。`mjun-implement` は、依存先の実装が終わるまで始めないからである
 
 ### Phase 6: Issueへの投影
 
@@ -149,7 +155,7 @@ specが前提にする既存コードの事実を、書き手と別のcontextで
 - **Spec**: Local specのパス。`Source:` があればIssue番号とURLも書く。Phase 6でIssueを作らないと決めたなら、その旨と理由を1行添える
 - **変更点サマリ**: 追加または変更したセクション
 - **Review**: spec reviewのVERDICTと、反映した指摘の件数 (決め直したdecisionがあればその見出し)。省いた場合はその旨と、当てはまった条件
-- **Decisions**: 4-1で解消したtentative (見出しと、証拠で昇格 / 人間の決定の別)。無ければ「なし」
+- **Decisions**: 4-2で解消したtentative (見出しと、証拠で昇格 / 人間の決定の別)。無ければ「なし」
 - **次の一手**: Phase 8で実装へ進む場合は、続けて `mjun-implement` を実行することと、選ばれた届け方を1行で伝える。進まない場合は、`mjun-implement` の呼び出しを、そのままコピペできる1行の `text` コードブロックで示す(Codexでは `$mjun-implement`、Claude Codeでは `/mjun-implement`、OpenCodeでは `@mjun-implement`)。引数は `Source: #N` があれば実際のIssue番号、無ければ実際のLocal specディレクトリのパスとし、プレースホルダーを残さない。案内文はブロックの外に置く。Phase 5で質問を出さなかった場合は、その理由も添える。単一task規模の増分で `tasks.md` に `Implementation Branch:` が記録済みなら、そのbranchへ直接commitする選択肢も1行添える
 
 ### Phase 8: 実装への連結

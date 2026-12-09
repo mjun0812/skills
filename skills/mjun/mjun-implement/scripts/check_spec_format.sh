@@ -1,8 +1,9 @@
 #!/usr/bin/env zsh
-# Local spec (spec.md、design.md、tasks.md) の形式を検査する。mjun-implementが読む見出し・フィールド・語彙が崩れていないか、
+# Local spec (spec.md、design.md、skeleton.patch、tasks.md) の形式を検査する。mjun-implementが読む見出し・フィールド・語彙が崩れていないか、
+# ACごとのテストがskeleton.patchの新しいテストファイルにあるか、skeleton.patchが触るパスがChange Outlineにあるか、
 # taskの依存が実在して循環していないか、Acceptance Criteriaが多すぎるtaskや未解消のtentativeが無いかを見る。内容の妥当性は見ない。
 # 承認前 (approval: pending) のspecでは、design.mdのEvidenceとChange Outlineのパスが実在するか、依存先のspecがあるか、
-# 既存データの扱いが書かれているか、他のactiveなspecとChange Outlineが重なっていないかも見る。
+# 他のactiveなspecとChange Outlineが重なっていないかも見る。
 # usage:
 #   check_spec_format.sh <spec-dir>   # <spec-dir>/tasks.md が無ければtaskの検査を省く
 # exit: 0 = 問題なし、1 = 問題あり (各行が"<file>:<line>: <内容>")、2 = 使い方の誤り
@@ -14,6 +15,7 @@ set -euo pipefail
 }
 dir=${1%/}
 tasks=$dir/tasks.md
+patch=$dir/skeleton.patch
 [[ -f $dir/spec.md ]] || {
     print -u2 "${0:t}: $dir/spec.md が無い"
     exit 2
@@ -21,11 +23,10 @@ tasks=$dir/tasks.md
 
 findings=""
 
-# "<行番号>\t<slug>": BoundariesのDependenciesにある"spec: <slug>"
+# "<行番号>\t<slug>": spec.mdのDependenciesにある"spec: <slug>"
 dependency_slugs() {
     awk '
-        /^## / { dep = 0; next }
-        /^### / { dep = ($0 == "### Dependencies"); next }
+        /^## / { dep = ($0 == "## Dependencies"); next }
         dep && match($0, /spec: [A-Za-z0-9._-]+/) { print NR "\t" substr($0, RSTART + 6, RLENGTH - 6) }' "$1"
 }
 
@@ -38,35 +39,88 @@ outline_paths() {
         }' "$1"
 }
 
-# spec.md: frontmatterの語彙と、task分解と検証が使う節
+# spec.md: frontmatterの語彙、省略できない節、既存データの扱い、ACに添えたテスト
 findings+=$(awk -v f="$dir/spec.md" '
     NR == 1 && $0 == "---" { fm = 1; next }
     fm && $0 == "---" { fm = 0; next }
     fm && /^status:/ { st = $2; stl = NR }
     fm && /^approval:/ { ap = $2; apl = NR }
-    /^## / { sec = $0; if ($0 == "## Requirements") req = 1; if ($0 == "## Acceptance Criteria") acs = 1; next }
-    sec == "## Acceptance Criteria" && /^- \[[ x]\] / { ac++ }
+    /^## / { sec = $0; if (!(sec in seen)) seen[sec] = NR; next }
+    sec == "## Acceptance Criteria" && /^- \[[ x]\] / {
+        ac++
+        if ($0 !~ /`[^`]+::[^`]+`/) print f ":" NR ": ACに、確かめるテストを `<テストファイルのパス>::<テスト名>` で添える"
+    }
+    sec == "## Existing Data" && $0 == "なし" { none = 1 }
+    sec == "## Existing Data" && /^- Existing: ./ { ex = 1 }
+    sec == "## Existing Data" && /^- On failure: ./ { fail = 1 }
+    sec == "## Existing Data" && /^- On rerun: ./ { rerun = 1 }
     END {
         if (st != "active" && st != "done") print f ":" (stl ? stl : 1) ": frontmatterの status は active | done のどちらか (現在: " (st == "" ? "無し" : st) ")"
         if (ap != "pending" && ap != "approved") print f ":" (apl ? apl : 1) ": frontmatterの approval は pending | approved のどちらか (現在: " (ap == "" ? "無し" : ap) ")"
-        if (!req) print f ":1: ## Requirements が無い"
-        if (!acs) print f ":1: ## Acceptance Criteria が無い"
-        else if (!ac) print f ":1: ## Acceptance Criteria に \"- [ ] \" の項目が無い"
+        if (!("## Goal" in seen)) print f ":1: ## Goal が無い"
+        if (!("## Scope" in seen)) print f ":1: ## Scope が無い"
+        # 既存データの扱い。実装後に気付いても、データは元に戻せないので、承認前に書かせる
+        if (!("## Existing Data" in seen)) print f ":1: ## Existing Data が無い (永続化するデータの形式を変えないなら「なし」と書く)"
+        else if (!none) {
+            hl = seen["## Existing Data"]
+            if (!ex) print f ":" hl ": ## Existing Data に - Existing: が無い"
+            if (!fail) print f ":" hl ": ## Existing Data に - On failure: が無い"
+            if (!rerun) print f ":" hl ": ## Existing Data に - On rerun: が無い"
+        }
+        if (!("## Acceptance Criteria" in seen)) print f ":1: ## Acceptance Criteria が無い"
+        else if (!ac) print f ":" seen["## Acceptance Criteria"] ": ## Acceptance Criteria に \"- [ ] \" の項目が無い"
     }' "$dir/spec.md")$'\n'
 
 # design.md: 省略できない節と、承認前に0件にすべきtentative
 if [[ -f $dir/design.md ]]; then
     findings+=$(awk -v f="$dir/design.md" '
-        /^## / { sec = $0; if ($0 == "## Modules") mod = 1; if ($0 == "## Change Outline") co = 1 }
+        /^## / { sec = $0; if ($0 == "## Change Outline") co = 1 }
         /^### / { dec = substr($0, 5) }
         sec == "## Decisions" && /^- Status: tentative/ { print f ":" NR ": tentativeのdecisionが残っている (" dec ")" }
-        END {
-            if (!mod) print f ":1: ## Modules が無い"
-            if (!co) print f ":1: ## Change Outline が無い"
-        }' "$dir/design.md")$'\n'
+        END { if (!co) print f ":1: ## Change Outline が無い" }' "$dir/design.md")$'\n'
 fi
 
-# 承認前だけ見るもの: 依存先のspec、EvidenceとChange Outlineのパス。
+# skeleton.patch: ACのテストは、patchが新しく作るテストファイルにある (実装中に書き換えられないよう、ファイルごと守るため)。
+# patchが触るパスは、すべてChange Outlineにある
+if [[ ! -f $patch ]]; then
+    findings+="$patch:1: skeleton.patch が無い (ACのテストと、テストが呼ぶ型・署名の骨組みを置く)"$'\n'
+else
+    # "F\t<path>\t<新規なら1>" と、足した行の "L\t<path>\t<行>"
+    entries=$(awk '
+        /^diff --git / { path = ""; isnew = 0; next }
+        /^--- \/dev\/null/ { isnew = 1; next }
+        /^--- a\// { path = substr($0, 7); next }
+        /^\+\+\+ b\// { path = substr($0, 7); print "F\t" path "\t" isnew; next }
+        /^\+\+\+ \/dev\/null/ { print "F\t" path "\t0"; next }
+        path != "" && /^\+/ { print "L\t" path "\t" substr($0, 2) }' "$patch")
+
+    while IFS=$'\t' read -r ln id; do
+        tpath=${id%%::*}
+        tname=${id##*::}
+        tname=${tname%%\[*}
+        if ! print -r -- "$entries" | grep -qFx "F"$'\t'"$tpath"$'\t'"1"; then
+            findings+="$dir/spec.md:$ln: ACのテスト $id のファイル $tpath を、skeleton.patchが新しく作っていない (ACのテストは新しいテストファイルに置く)"$'\n'
+            continue
+        fi
+        print -r -- "$entries" | awk -F'\t' -v p="$tpath" -v n="$tname" '$1 == "L" && $2 == p && index($3, n) { found = 1 } END { exit !found }' ||
+            findings+="$dir/spec.md:$ln: skeleton.patchの $tpath に、ACのテスト $tname が無い"$'\n'
+    done < <(awk '
+        /^## / { sec = $0; next }
+        sec == "## Acceptance Criteria" && /^- \[[ x]\] / && match($0, /`[^`]+::[^`]+`/) { print NR "\t" substr($0, RSTART + 1, RLENGTH - 2) }' "$dir/spec.md")
+
+    if [[ -f $dir/design.md ]]; then
+        outline=(${(f)"$(outline_paths "$dir/design.md" | cut -f2)"})
+        while IFS=$'\t' read -r _ p _; do
+            covered=0
+            for q in $outline; do
+                [[ $p == "${q%/}" || $p == "${q%/}"/* ]] && covered=1 && break
+            done
+            ((covered)) || findings+="$patch:1: skeleton.patchが触る $p が、design.mdのChange Outlineに無い"$'\n'
+        done < <(print -r -- "$entries" | grep '^F'$'\t' || true)
+    fi
+fi
+
+# 承認前だけ見るもの: 依存先のspec、他のactiveなspecとの重なり、EvidenceとChange Outlineのパス。
 # 承認後は実装でコードの行がずれ、作業を終えたspecも手で消されるので見ない
 approval=$(awk 'NR == 1 && $0 == "---" { fm = 1; next } fm && $0 == "---" { exit } fm && /^approval:/ { print $2 }' "$dir/spec.md")
 if [[ $approval == pending ]]; then
@@ -82,22 +136,6 @@ if [[ $approval == pending ]]; then
     done < <(dependency_slugs "$dir/spec.md")
 
     if [[ -f $dir/design.md ]]; then
-        # 既存データの扱い。実装後に気付いても、データは元に戻せないので、承認前に書かせる
-        findings+=$(awk -v f="$dir/design.md" '
-            /^## / { sec = $0; if (sec == "## Existing Data") { found = 1; hl = NR }; next }
-            sec != "## Existing Data" { next }
-            $0 == "なし" { none = 1 }
-            /^- Existing: ./ { ex = 1 }
-            /^- On failure: ./ { fail = 1 }
-            /^- On rerun: ./ { rerun = 1 }
-            END {
-                if (!found) { print f ":1: ## Existing Data が無い (永続化するデータの形式を変えないなら「なし」と書く)"; exit }
-                if (none) exit
-                if (!ex) print f ":" hl ": ## Existing Data に - Existing: が無い"
-                if (!fail) print f ":" hl ": ## Existing Data に - On failure: が無い"
-                if (!rerun) print f ":" hl ": ## Existing Data に - On rerun: が無い"
-            }' "$dir/design.md")$'\n'
-
         # 他のactiveなspecとChange Outlineのパスが重なると、並行して実装したときに衝突する。
         # どちらかがDependenciesで相手を指していれば、実装は順に行われるので見ない
         for other in ${abs:h}/*(/N); do
@@ -172,7 +210,7 @@ if [[ -f $tasks ]]; then
     out=$(awk -v f="$tasks" '
         function close_task() {
             if (id == "") return
-            n = split("Status|Boundary|Blocked by|Done when|Seam", req, "|")
+            n = split("Status|Boundary|Blocked by|Done when", req, "|")
             for (i = 1; i <= n; i++) if (!(req[i] in fld)) print f ":" tl ": " id " に - " req[i] ": が無い"
             if (fld["Status"] == "blocked") {
                 if (!("Blocked reason" in fld)) print f ":" tl ": " id " はblockedだが - Blocked reason: が無い"

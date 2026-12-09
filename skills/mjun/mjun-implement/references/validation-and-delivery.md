@@ -22,7 +22,7 @@ taskごとのレビューでは見えない、feature全体としての充足と
 
    次に、verifierを新しく起動し、完了条件を1件ずつ実物の操作で確かめさせる。implementerとして起動したSubAgentは使い回さない。実装した本人は、自分が作るつもりだったものを確かめるからである。`<run-dir>/feature/verify.md` に次を書いて渡す
    - 完了条件の一覧。spec modeではspecのAcceptance Criteria、doc modeではtaskキューのAcceptance Criteriaで、briefなら `完了条件` である
-   - `design.md` のTest Strategyにある実機の操作シナリオ。`(目視)` の印と、見本の画像のパスを含める
+   - spec modeでは、specのLive Checksを実機の操作シナリオとして渡す。`(目視)` の印と、見本の画像のパスを含める
    - メインrepositoryに `.mjun/verify/README.md` があれば、そのパス。無ければ、無いことを書く
    - 一時データの置き場所 `<run-dir>/verifier/`
    - 証拠の置き場所 `<repo-root>/.mjun/evidence/<branch-name>/`。`<run-dir>` と違って片付けで消さないのは、人間がPR作成などの後にこの証拠で確かめるためである
@@ -31,14 +31,14 @@ taskごとのレビューでは見えない、feature全体としての充足と
    `## Verification Report` の `RESULTS` をパースする。構造化値が無い、または曖昧なら1回だけ再要求する。親は、`RESULTS` が完了条件と操作シナリオをすべて覆っていることと、`PASS` の証拠に挙げられたファイルが実在することを確かめる。`RESULTS` に無い完了条件と、証拠のファイルが無い `PASS` は、`INCONCLUSIVE` として扱う。最後に `git status --porcelain` が空であることを確かめ、空でなければ、verifierが `LEFTOVER_FILES` に挙げた検証で生じたファイルを、親が消す
 
 3. task同士が共有するinterface、データ形、エラー形式、設定が一致しているかをコードで確かめる
-4. branch全体の変更 (`git diff <base>..HEAD`) が、specのBoundaries (Owns / Does Not Own) とOut of Scopeに収まるかを照合する。BoundariesとOut of Scopeがどちらも無ければ省く
-5. `check_mechanical.sh <worktree> <base-branch> --final` を実行する。spec modeでは `--design` と、全taskの `CHECK_FILES` を書いた `--exclude` を付ける。`Change Outline` の `OUTSIDE` はboundary違反、骨組みの未実装 (`Skeleton stubs`) の残りはcriterionの未充足として扱う
+4. branch全体の変更 (`git diff <base>..HEAD`) が、specのScope (`Includes:` / `Excludes:`) と `design.md` のChange Outlineに収まるかを照合する。contractにScopeが無ければ省く
+5. `check_mechanical.sh <worktree> <base-branch> --final` を実行する。spec modeでは `--design`、全taskの `CHECK_FILES` を書いた `--exclude`、`--protected <run-dir>/acceptance.sha256` を付ける。`Change Outline` の `OUTSIDE` はboundary違反、骨組みの未実装 (`Skeleton stubs`) の残りはcriterionの未充足、`Check files` の `MODIFIED` はACのテストの変更として扱う
 
 判定は次のとおり。
 
 - 検証コマンドがすべて成功し、verifierの判定が全完了条件で `PASS` で、task間が整合し、boundary違反が無い → `GO`。Phase 4へ進む
-- 他はすべて成功だが、`INCONCLUSIVE` の完了条件か操作シナリオがある、`(目視)` のシナリオがある、またはreview-onlyのtaskがある → `MANUAL_VERIFY_REQUIRED`。`INCONCLUSIVE` は、verifierが実物で確かめられなかったことを表し、通ったことを表さない。`(目視)` のシナリオは、実行して画像を撮れても合否を人間が決めるので、これに当たる。止まらずにPhase 4へ進み、Phase 5の報告とPR本文の検証結果に、人間が確かめることと証拠を示す
-- 検証コマンドの失敗、verifierの `FAIL`、task間の不整合、boundary違反のどれかがある → 差し戻す。該当する完了条件を持つtaskの文脈と問題の内容、verifierの `FAIL` のコマンドと出力、全taskの `CHECK_COMMANDS` / `CHECK_FILES` を `<run-dir>/feature/brief.md` に書き、implementerを新しく起動して渡す(合わせて2周まで。2周目は同じimplementerを継続する)。検査を直すときは、期待値を実装に合わせて弱めない。修正後の報告は、Phase 3.1の手順2〜4 (親の検査とreviewer)を通してから、この検証を手順1からやり直す。verifierも新しく起動し直す。最終検証の後の変更だけが、実物での確認やboundaryの照合を迂回しないようにするためである。収束しなければ中止し、`FAIL` の完了条件を示す
+- 他はすべて成功だが、`INCONCLUSIVE` の完了条件か操作シナリオがある、`(目視)` の付いたLive Checkがある、またはreview-onlyのtaskがある → `MANUAL_VERIFY_REQUIRED`。`INCONCLUSIVE` は、verifierが実物で確かめられなかったことを表し、通ったことを表さない。`(目視)` のLive Checkは、実行して画像を撮れても合否を人間が決めるので、これに当たる。止まらずにPhase 4へ進み、Phase 5の報告とPR本文の検証結果に、人間が確かめることと証拠を示す
+- 検証コマンドの失敗、verifierの `FAIL`、task間の不整合、boundary違反、ACのテストの変更のどれかがある → 差し戻す。該当する完了条件を持つtaskの文脈と問題の内容、verifierの `FAIL` のコマンドと出力、全taskの `CHECK_COMMANDS` / `CHECK_FILES` を `<run-dir>/feature/brief.md` に書き、implementerを新しく起動して渡す(合わせて2周まで。2周目は同じimplementerを継続する)。検査を直すときは、期待値を実装に合わせて弱めない。修正後の報告は、Phase 3.1の手順2〜4 (親の検査とreviewer)を通してから、この検証を手順1からやり直す。verifierも新しく起動し直す。最終検証の後の変更だけが、実物での確認やboundaryの照合を迂回しないようにするためである。収束しなければ中止し、`FAIL` の完了条件を示す
 
 Run Logの `feature:` 行に、verifierの判定ごとの件数を `verify=PASS <n>, FAIL <n>, INCONCLUSIVE <n>` として残す。
 Run Logの `feature:` 行に `validation=<GO | MANUAL_VERIFY_REQUIRED | NO-GO>` を残す。
@@ -104,12 +104,12 @@ Run Logの `feature:` 行に `validation=<GO | MANUAL_VERIFY_REQUIRED | NO-GO>` 
 - task進捗: 完了task数と、resumeで飛ばした完了済みtask数
 - Checks: taskごとの検査数と結果。review-onlyのtaskがあれば、そのtask IDと自動検査で覆えなかった理由
 - AC coverage: verifierの判定ごとの件数(PASS / FAIL / INCONCLUSIVE)と、完了条件ごとの判定と証拠(コマンドと出力、または証拠のファイル)
-- Validation: Phase 3.3の判定(GO / MANUAL_VERIFY_REQUIRED。`PARTIAL` では「未実施」)。`INCONCLUSIVE` の完了条件は、verifierが確かめられなかった理由と、手動で確かめる手順を示す。`(目視)` のシナリオとreview-onlyのtaskは、人間が確かめることを1行ずつ、画像のパスと一緒に示す。Phase 3.3で検証手順を作ったときはそのことを、作れなかったときは原因を1行で示す。機能マップへ書いた機能ファイルのパスも示す
+- Validation: Phase 3.3の判定(GO / MANUAL_VERIFY_REQUIRED。`PARTIAL` では「未実施」)。`INCONCLUSIVE` の完了条件は、verifierが確かめられなかった理由と、手動で確かめる手順を示す。`(目視)` のLive Checkとreview-onlyのtaskは、人間が確かめることを1行ずつ、画像のパスと一緒に示す。Phase 3.3で検証手順を作ったときはそのことを、作れなかったときは原因を1行で示す。機能マップへ書いた機能ファイルのパスも示す
 - Base sync: CLEAN / FIXED (修正内容) / CONFLICT (衝突ファイル) (`PARTIAL` では「未実施」)
 - Refactor: DONE / SKIPPED / REJECTED (`PARTIAL` では「未実施」) と、見送ったNOTES
 - Run Log: 周回数と差し戻しの要約 (`tasks.md` の `## Run Log` から)
 - Blocked Tasks: task IDとタイトル、直接原因、再開条件、これに依存して未実行のtask。無ければ「なし」
-- Follow-ups: 今回の範囲では扱わず、後で取り組む価値のあるもの。specのOut of Scopeのうち別の作業として検討すると書かれたものと、implementerの `CONCERNS` (範囲外の同じ誤りなど) を1行ずつ並べる。Out of Scopeのうち「やらない」と決めたもの (変えてはいけない振る舞いなど) と、reviewerの `NOTES` は含めない。`NOTES` はverdictに影響させなかった指摘で、PRレビューで扱う前提だからである (見送ったものはRefactorの行に出る)。無ければ「なし」
+- Follow-ups: 今回の範囲では扱わず、後で取り組む価値のあるもの。specのScopeの `Excludes:` のうち別のspecに回すと書かれたものと、implementerの `CONCERNS` (範囲外の同じ誤りなど) を1行ずつ並べる。`Excludes:` のうち「やらない」と決めたもの (変えてはいけない振る舞いなど) と、reviewerの `NOTES` は含めない。`NOTES` はverdictに影響させなかった指摘で、PRレビューで扱う前提だからである (見送ったものはRefactorの行に出る)。無ければ「なし」
 - Lint: lint-authorが作ったlint(ruleかscriptのパス、severity、出典の規約)と、lintにしなかった候補とその理由。lint-authorを起動しなかったときは「なし」
 - model指定: modelやeffortを指定できなかったroleと、その旨。すべて指定できたときは「なし」
 

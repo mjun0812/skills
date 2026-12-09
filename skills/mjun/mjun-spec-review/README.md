@@ -31,15 +31,15 @@ Other skills may also call it as a pre-approval spec review.
 
 - The skill looks only at consistency with the existing code. A finding must rest on a `file:line` in the real code and a quotation of that line. Angles that compare documents with each other, and concerns that the code cannot settle, are not raised.
 - The other checks belong to the following.
-  - The format of the spec, overlaps between its Change Outline and those of other active specs, and whether the handling of existing data is written down: `scripts/check_spec_format.sh` of `mjun-implement`
+  - The format of the spec, whether the AC tests are in the skeleton, overlaps between its Change Outline and those of other active specs, and whether the handling of existing data is written down: `scripts/check_spec_format.sh` of `mjun-implement`
   - Divergence from what the source asked for, and mismatches between a human's decision and the text: the human who reads the decision sheet and approves it
-  - Doubts about whether the design works: the minimal implementation in [`mjun-specify`](../mjun-specify/README.md)
+  - Doubts about whether the design works: the skeleton and AC tests, prototypes, and minimal implementation in [`mjun-specify`](../mjun-specify/README.md)
   - The structure of the implementation and the task breakdown: the reviewer of the implementation, and re-breakdown during implementation
 
 The procedure has three phases.
 
 1. Collecting the material. The reviewer cannot read this conversation, so this phase gathers the contract (requirements, constraints, scope), the implementation design, and the list of human-owned decisions. How the material is taken depends on the form of the source.
-   - Spec mode (`.mjun/specs/<slug>`): `spec.md` is the contract and `design.md` is the implementation design. The skill also runs `scripts/check_spec_format.sh` of `mjun-implement` and treats each output line as a format finding.
+   - Spec mode (`.mjun/specs/<slug>`): `spec.md` is the contract, and `design.md` and `skeleton.patch` (the AC tests and the skeleton) are the implementation design. The skill also runs `scripts/check_spec_format.sh` of `mjun-implement` and treats each output line as a format finding.
    - Issue number: if an imported spec with `status: active` exists, it is handled in spec mode. Otherwise issue mode reads the body and comments with `gh issue view`, and a projected decision sheet with Acceptance Criteria, if present, becomes the contract.
    - PR number: the issue number is taken from `Closes #N` or similar in the PR body and resolved as an issue number. If none can be taken, the skill stops. The code diff of the PR is not read.
    - Markdown path (doc mode): the statements of requirements, constraints, and scope are the contract, and the statements of the implementation approach are the implementation design.

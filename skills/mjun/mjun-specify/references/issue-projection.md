@@ -17,7 +17,7 @@
 
 ## 投影手順
 
-1. `gh issue view` で最新のIssueを取得する。取り込み後に付いたコメントや、Local specに反映されていない本文の記述があれば示し、specへ取り込むかを確認する (取り込むなら承認からやり直す。SKILL.mdのPhase 7)。本文の区切り行より下と投影コメントは前回の投影なので、取り込み後の変化に数えない
+1. `gh issue view` で最新のIssueを取得する。取り込み後に付いたコメントや、Local specに反映されていない本文の記述があれば示し、specへ取り込むかを確認する (取り込むなら承認からやり直す。SKILL.mdのPhase 6)。本文の区切り行より下と投影コメントは前回の投影なので、取り込み後の変化に数えない
 2. 投影内容を一時ファイルに書き、投影先へ反映する。試作の画像があれば `--attach` で添付する
    - 本文: `gh issue edit <number> --body-file <tmpfile>`
    - 投影コメント (まだ無い): `gh issue comment <number> --body-file <tmpfile>`

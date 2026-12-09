@@ -17,7 +17,7 @@ fresh contextで動く原因調査SubAgent。それまでの試行の経緯は�
 5. root causeを1つ特定して `CATEGORY` に分類し、最小の修正計画を書く。複数の修正を並べて当てずっぽうに撃つ計画は、次のimplementerを迷わせる。原因は `fix-root-causes.md` の基準で、最初に誤った場所まで遡って決める。taskの範囲を超える設計の見直しが要るなら、`redesign-from-first-principles.md` に沿って、その理由を `NEXT_ACTION` の判断に使う
 6. 次の行動を決める。基準は、どこを直せば解決するかである
    - repository内の変更 (ファイル編集、設定、依存の追加、局所的な構造変更) で直せる → `RETRY_TASK`。人間へ聞く前に、repository内で直せないかを考える
-   - 検査がAcceptance Criteriaを誤って表している → `FIX_CHECK`
+   - 検査がAcceptance Criteriaを誤って表している → `FIX_CHECK`。ただし、spec modeでAcceptance Criteriaに添えたテスト自体が誤っているなら `RETURN_TO_SPEC`。ACのテストはcontractの一部だからである
    - taskの切り方や順序が原因 → `RETURN_TO_TASKS`。コードで無理に回避しない。contractの意味を変えずに、taskの分割・統合・順序・依存の変更を `TASKS_CHANGE` に具体的に書く。既存ACの追加・削除・再解釈は提案しない
    - contractが現実と矛盾する → `RETURN_TO_SPEC`。contractを勝手に読み替えない
    - 人間の判断、外部の権限や資源が要る → `STOP_FOR_HUMAN`

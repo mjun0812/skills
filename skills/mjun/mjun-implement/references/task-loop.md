@@ -20,7 +20,7 @@ Phase 3.0 (実装準備)とPhase 3.1 (実装とレビュー)をtaskごとに繰�
 taskの成功の定義(`TASK_BRIEF`)を揃える。
 
 1. taskの `Blocked by` がすべて `done` であることを確かめ直し、満たさなければ依存待ちへ戻す。spec modeでは、メインrepository側の `tasks.md` でtaskを `Status: in-progress` にする。taskを隔離するときに戻す先として、HEADと `git status --porcelain` を記録しておく
-2. 親がtaskのAcceptance Criteria、Done when、Seam、既存の設計制約と検証コマンドを `TASK_BRIEF` にまとめ、taskの `brief.md` を書く。新しい設計や検査はここで作らない
+2. 親がtaskのAcceptance Criteriaと各criterionのテスト、Done when、関係するdecision、Change Outline、検証コマンドを `TASK_BRIEF` にまとめ、taskの `brief.md` を書く。新しい設計や検査はここで作らない
 
 ## Phase 3.1: 実装とレビュー (taskごと)
 
@@ -28,11 +28,11 @@ taskを1つのimplementerに渡し、親の検査とreviewerを通った時点�
 
 1. taskの `brief.md` が先行のtaskで採用した検査まで反映していることを確かめ、implementerを起動する
 2. `## Status Report` の `- STATUS:` をパースする
-   - `READY_FOR_REVIEW`: reviewerの時間を、親の検査で落ちる実装に使わない。次の順に確かめ、どこかで失敗したらreviewerを起動せずに同じimplementerを継続して直させる (原因がtaskの外にあれば `BLOCKED` で返させる)。この差し戻しは周回に数えず、回数を `precheck=` に残す。同じ項目で2回戻しても残るなら、`BLOCKED` と同じ原因調査へ進む。変更前から同じように失敗していた証拠がある項目と、Implementation Notesにある既知のflakyテストは除く
+   - `READY_FOR_REVIEW`: reviewerの時間を、親の検査で落ちる実装に使わない。次の順に確かめ、どこかで失敗したらreviewerを起動せずに同じimplementerを継続して直させる (原因がtaskの外にあれば `BLOCKED` で返させる)。この差し戻しは周回に数えず、回数を `precheck=` に残す。同じ項目で2回戻しても残るなら、`BLOCKED` と同じ原因調査へ進む。変更前から同じように失敗していた証拠がある項目と、Implementation Notesにある既知のflakyテストは除く。spec modeでは、後のtaskが担当するACのテストが `skeleton: not implemented` で落ちる失敗も除く。その骨組みは後のtaskが埋めるからである
      1. `CHECKS_RUN` と `TESTS_RUN` に、FAILや完了しなかった実行 (hang、timeout、途中で止めたもの) が無い
-     2. 報告の内容を採用できる。`CHECK_FILES` は検査・fixture・テストヘルパーだけでproduction codeを含まず、`CHECK_COMMANDS` はAcceptance Criterionに対応している。採用済みコマンドを削除・変更していれば、Acceptance Criteriaに基づく理由があり、変更前後と理由をreviewerへ渡す。コマンドの無いcriterionのtaskと、implementerの `REVIEW_ONLY` は、review-onlyに加える。バグ修正では `REPRODUCTION` に証拠の段階と修正前後の出力があり、testより下の段階のtaskはreview-onlyに加わっている。不足はimplementerに1回だけ補わせ、それでも足りなければ `BLOCKED` と同じ原因調査へ進む。採用した内容で `brief.md` を書き直す
+     2. 報告の内容を採用できる。`CHECK_FILES` は検査・fixture・テストヘルパーだけでproduction codeを含まず、`CHECK_COMMANDS` はAcceptance Criterionに対応している。spec modeでは、各criterionのコマンドがそのACのテストだけを実行し、`CHECK_FILES` が担当のACのテストのファイルを含む。採用済みコマンドを削除・変更していれば、Acceptance Criteriaに基づく理由があり、変更前後と理由をreviewerへ渡す。コマンドの無いcriterionのtaskと、implementerの `REVIEW_ONLY` は、review-onlyに加える。バグ修正では `REPRODUCTION` に証拠の段階と修正前後の出力があり、testより下の段階のtaskはreview-onlyに加わっている。不足はimplementerに1回だけ補わせ、それでも足りなければ `BLOCKED` と同じ原因調査へ進む。採用した内容で `brief.md` を書き直す
      3. 採用した `CHECK_COMMANDS` とtaskに関係する検証コマンドが、親の `run_checks.sh` (`<name>` は `<task-id>-r<周回>`) で通る。変更と無関係に見えるテストだけが落ちたら、そのテストを単独で2回まで実行し直す。単独では通り、失敗が変更ファイルを通らないと示せれば、flakyとしてImplementation Notesと `brief.md` に記録して先へ進む
-     4. `check_mechanical.sh <worktree> HEAD` が通る。spec modeでは `--design <run-dir>/design.md` を付ける。`--exclude` には採用した `CHECK_FILES` を1行1パスで書いた `<run-dir>/<task-id>/check_files.txt` を、`--out` には `<run-dir>/<task-id>/mechanical-r<周回>.md` を渡す。Change Outlineの外のパス(`OUTSIDE`)があっても、そのパスが担当taskのAcceptance Criteriaに必要で、specのOwns内なら、差し戻さない。親がメインrepository側の `design.md` のChange Outlineへそのパスを足し、`<run-dir>/design.md` を置き直して実行し直す。足したことはImplementation Notesに1行残す。必要性を示せない、またはOwns外なら差し戻す。`Skeleton stubs` はここでは失敗にしない。後のtaskが埋める骨組みの未実装は、残っていてよい
+     4. `check_mechanical.sh <worktree> HEAD` が通る。spec modeでは `--design <run-dir>/design.md` と `--protected <run-dir>/acceptance.sha256` を付ける。`Check files` の `MODIFIED` は、ACのテストを変えたものとして差し戻す。`--exclude` には採用した `CHECK_FILES` を1行1パスで書いた `<run-dir>/<task-id>/check_files.txt` を、`--out` には `<run-dir>/<task-id>/mechanical-r<周回>.md` を渡す。Change Outlineの外のパス(`OUTSIDE`)があっても、そのパスが担当taskのAcceptance Criteriaに必要で、specのScopeの `Includes:` に収まるなら、差し戻さない。親がメインrepository側の `design.md` のChange Outlineへそのパスを足し、`<run-dir>/design.md` を置き直して実行し直す。足したことはImplementation Notesに1行残す。必要性を示せない、または `Includes:` に収まらなければ差し戻す。`Skeleton stubs` はここでは失敗にしない。後のtaskが埋める骨組みの未実装は、残っていてよい
 
      すべて通れば、採用した検査一覧をユーザーに簡潔に示して手順3へ進む
 
