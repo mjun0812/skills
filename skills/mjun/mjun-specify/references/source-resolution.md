@@ -19,15 +19,16 @@ specの実体は常に `.mjun/specs/<slug>/` である。GitHub Issueは取り�
 
 ```text
 .mjun/specs/<slug>/
-├── spec.md          # 必須。実装者が従うcontract (人間は判断シートで承認する)
-├── design.md        # 必須。contract内の実装設計。承認前に書く
+├── spec.md          # 必須。人間が承認し、実装者が従うcontract (目的、範囲、AC)
+├── design.md        # 必須。判断の記録と変更範囲 (Decisions、Change Outline)
+├── skeleton.patch   # 必須。失敗するACのテストと、テストが呼ぶ型・署名の骨組み
 ├── tasks.md         # taskと実装状態。mjun-implementが着手時に作り、単一taskでも持つ
 ├── prototype/       # artifact自体を一次資料として残す場合だけ
 └── research/        # 外部調査が発生した場合だけ
 ```
 
 - `<slug>` は内容を表す英語kebab-case。既存slugと衝突すれば末尾に `-2`, `-3` を付ける
-- `spec.md` だけから始めてよい
+- `spec.md` のfrontmatterとタイトルだけから始め、本文は骨組みとテストができた後に書く
 - `tasks.md` のtaskの `Status` と、resume先の `Implementation Branch` は実装側が管理する
 
 ## ライフサイクル状態 (`status`)
@@ -50,8 +51,8 @@ grep -m1 "^Source: " <spec.md>                    # 投影先 (あれば)
 
 複数のspecが同時にactiveになり、別々の会話で並行して実装される前提で扱う。
 
-- 他のactive specの成果に依存するspecは、BoundariesのDependenciesに `spec: <slug>` の行を書く。実装側はそのspecが `status: active` のあいだ実装を始めない (doneになるか、作業を終えた後に削除されたら始める)
-- 境界の重なり (Ownsの重なり、Public Contracts Affectedが同じ公開interfaceを指す、`design.md` のChange Outlineのdirectoryの重なり) は、spec作成時の調査で見つける。Change Outlineのパスの重なりは、承認前に `check_spec_format.sh` も検出する。並行実装で衝突するので、どちらのspecが所有するか、分割・統合するかは人間が決める (Human-owned)
+- 他のactive specの成果に依存するspecは、`spec.md` のDependenciesに `spec: <slug>` の行を書く。実装側はそのspecが `status: active` のあいだ実装を始めない (doneになるか、作業を終えた後に削除されたら始める)
+- 境界の重なり (ScopeのIncludesの重なり、同じ公開interfaceの署名を変える骨組み、`design.md` のChange Outlineのdirectoryの重なり) は、spec作成時の調査で見つける。Change Outlineのパスの重なりは、承認前に `check_spec_format.sh` も検出する。並行実装で衝突するので、どちらのspecが所有するか、分割・統合するかは人間が決める (Human-owned)
 
 ## `Source:` 行
 

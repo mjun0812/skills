@@ -13,9 +13,9 @@ specが前提にする既存コードの事実を、それを書いた会話と�
 
 見るのは、既存のコードとの整合だけである。文書どうしを読み比べる観点と、コードで確かめられない懸念 (起こると決まっていない失敗、将来に備えるだけの構造) は扱わない。文書だけから論じると、起こりもしない懸念が増え、その対応に承認前の時間を使うことになるからである。それらは次のものが受け持つ。
 
-- specの形式、他のactiveなspecとのChange Outlineの重なり、既存データの扱いの記載: `check_spec_format.sh` (Phase 1で実行する)
+- specの形式、ACのテストが骨組みにあるか、他のactiveなspecとのChange Outlineの重なり、既存データの扱いの記載: `check_spec_format.sh` (Phase 1で実行する)
 - sourceの要求との乖離と、人間の決定と本文の食い違い: 判断シートを読んで承認する人間
-- 設計が成り立つかどうかの不安: mjun-specifyの最小実装
+- 設計が成り立つかどうかの不安: mjun-specifyの骨組みとACのテスト (buildとテストの実行で確かめる)、試作、最小実装
 - 実装の構造とtask分解: 実装のreviewerと、実装中の再分解
 
 ファイルは読むだけで、spec・design・コードを変更しない。指摘をどう反映するかは呼び出し元 (人間、または承認前のspec reviewとしてこのskillを呼んだ側) が決めるからである。
@@ -34,7 +34,7 @@ repository rootは `git rev-parse --show-toplevel` で決める。Git repository
 
 sourceの形ごとに、材料を次のように取る。
 
-- **spec mode** (`.mjun/specs/<slug>`): `spec.md` がcontract、`design.md` (あれば骨組みの `skeleton.patch` も)が実装設計、その `## Decisions` のうち `Owner: human` のdecisionの見出しがHuman-owned decisionの一覧になる。あわせて `zsh <skill-dir>/../mjun-implement/scripts/check_spec_format.sh <spec-dir>` を実行し、出力の各行を形式の指摘としてPhase 3へ回す
+- **spec mode** (`.mjun/specs/<slug>`): `spec.md` がcontract、`design.md` と `skeleton.patch` (ACのテストと骨組み) が実装設計、`design.md` の `## Decisions` のうち `Owner: human` のdecisionの見出しがHuman-owned decisionの一覧になる。あわせて `zsh <skill-dir>/../mjun-implement/scripts/check_spec_format.sh <spec-dir>` を実行し、出力の各行を形式の指摘としてPhase 3へ回す
 - **Issue番号**: 取り込み済みのIssueは作業中のLocal specが正しいので、`spec.md` に `Source: #N` を持つ `status: active` のspecを探し、見つかればspec modeで扱う (複数あれば一覧から選んでもらう。`status: done` のspecは作業を終えた使い捨ての文書なので探さない)。無ければ **issue mode** とし、`gh issue view N --json title,body,comments` で読む。投影された判断シートとAcceptance Criteriaは、本文の区切り行 `<!-- projected-spec -->` より下か、先頭行が区切り行のコメント (投影コメント。作成者が他人のIssueへの投影) にある。どちらかがあれば、判断シートの目的・やること・やらないこと・動作の例とACをcontract、「agentが決めたこと」を実装設計、「人間が決めたこと」の見出しをHuman-owned decisionの一覧にする。どちらも無ければ、本文の要求・制約・スコープの記述をcontract、実装方針の記述を実装設計にし、Human-owned decisionの一覧は無い
 - **PR番号**: `gh pr view N --json body` の `Closes #N` / `Fixes #N` / `Resolves #N` からIssue番号を取り出し、Issue番号として解決する (複数あれば一覧から選んでもらう)。無ければレビュー対象のspecを特定できないと報告して中止する。PRのコード差分は読まない
 - **doc mode** (`.mjun/specs/` 外のMarkdown): 要求・制約・スコープの記述がcontract、実装方針の記述が実装設計になる

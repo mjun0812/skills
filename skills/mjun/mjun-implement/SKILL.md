@@ -18,7 +18,7 @@ allowed-tools: Task, Read, Write, Edit, Glob, Grep, Bash(gh:*), Bash(git:*), Bas
 
 - SubAgentの完了主張を検証の代わりにしない。判定は、親が `run_checks.sh` で実行した検査、reviewerとverifierの判定、親自身の照合の結果だけで行う。報告をそのまま信じると、検証を経ていない変更がcommitされる
 - repositoryに残るもの (コード、コメント、テスト名、ファイル名) とGitHubへ出すもの (commit message、PRのタイトルと本文) に、spec内部の識別子 (task ID、AC番号、Requirement番号、`.mjun/` のパス、`spec.md` / `tasks.md`) を書かない。specはrepositoryに無い内部文書で、番号は再分解で変わる。`zsh <skill-dir>/scripts/check_internal_ids.sh` (以下、ID検査) で機械的に確かめ、検出されたら振る舞いや目的を表す言葉に書き換える
-- 実装をcontractのBoundariesとOut of Scopeの外へ広げない。contractに無い追加要求を受けても `spec.md` を書き換えて実装に入らず、現在のtaskを終えた時点で止めて、specの磨き直し (承認を含む) が先に必要であることを案内する。contractは人間が承認した範囲であり、実装側で広げると、承認を経ていない変更が入る
+- 実装をcontractのScope (doc modeでは本文に書かれた範囲) の外へ広げない。contractに無い追加要求を受けても `spec.md` を書き換えて実装に入らず、現在のtaskを終えた時点で止めて、specの磨き直し (承認を含む) が先に必要であることを案内する。contractは人間が承認した範囲であり、実装側で広げると、承認を経ていない変更が入る
 - spec modeの `tasks.md` の作成と作り直しは、[references/task-planning.md](references/task-planning.md) の分解規則と書き込みの規則に従う
 - 量の多い読み込み(長いログ、大きなファイル、広い範囲のコードの調査)を、親の文脈に入れない。SubAgentに調べさせ、要約と該当箇所のパスだけを受け取る。親の文脈があふれると、判断の質が落ち、要約された不正確な経緯をもとに残りのPhaseを進めることになる
 
@@ -35,7 +35,7 @@ allowed-tools: Task, Read, Write, Edit, Glob, Grep, Bash(gh:*), Bash(git:*), Bas
 - その他のMarkdownパス → doc mode。ファイル全文 (frontmatterを除く) を起点とする
 - spec・brief・設計docのどれも無い作業の依頼を渡されたら、依頼内容を添えてmjun-startへ渡し、このskillを終える。作業の種類によって進め方の重さが違うので、振り分けはmjun-startが持つ
 
-spec modeでは、specディレクトリ配下の `spec.md`、`design.md`、`tasks.md` を読む。specの判断は `design.md` の `## Decisions` にある。taskに関係する判断は、Phase 3の受け渡しファイルでSubAgentへ渡す。
+spec modeでは、specディレクトリ配下の `spec.md`、`design.md`、`skeleton.patch`、`tasks.md` を読む。specの判断は `design.md` の `## Decisions` にある。taskに関係する判断は、Phase 3の受け渡しファイルでSubAgentへ渡す。
 
 ### Issue番号の逆引き
 
@@ -57,13 +57,13 @@ Local specの参照と更新は、メインrepositoryの絶対パスで行う。
    - source本文、現在のbranch、`git worktree list --porcelain`
    - メインrepositoryのroot (`<repo-root>`): `git rev-parse --path-format=absolute --git-common-dir` の親ディレクトリ。起動場所がworktreeでもメインのcheckoutを指す
 2. 出力言語は、repositoryの既存のPR・commit message・READMEに合わせる (判別できなければ英語)。specや依頼の言語には合わせない。コメント、commit、PRに使う
-3. 内容の確認。次のどれかに当たれば止める。実装依頼そのものを承認の代わりにしない。spec modeでは先に `zsh <skill-dir>/scripts/check_spec_format.sh <spec-dir>` で形式を確かめ、指摘を次のように振り分ける。tentativeとAC件数の指摘は、下の該当項目と手順4で扱う。taskの形式の指摘(見出し、フィールド、Statusの語彙、Blocked byの実在と循環、specのACとの写しの食い違い)は、[task-planning.md](references/task-planning.md) に従って `tasks.md` を直してから確かめ直す。直すのは1回までとし、それでも残れば指摘を示して中止する。`spec.md` と `design.md` の形式の指摘は、specの磨き直しが要ると案内して中止する
-   - spec modeで、`spec.md` が `approval: approved` でない、または `design.md` が無い。中止して、contractの承認と実装設計の作成のうち足りないものを案内する。`tasks.md` が無いだけなら止めず、手順4で作る
+3. 内容の確認。次のどれかに当たれば止める。実装依頼そのものを承認の代わりにしない。spec modeでは先に `zsh <skill-dir>/scripts/check_spec_format.sh <spec-dir>` で形式を確かめ、指摘を次のように振り分ける。tentativeとAC件数の指摘は、下の該当項目と手順4で扱う。taskの形式の指摘(見出し、フィールド、Statusの語彙、Blocked byの実在と循環、specのACとの写しの食い違い)は、[task-planning.md](references/task-planning.md) に従って `tasks.md` を直してから確かめ直す。直すのは1回までとし、それでも残れば指摘を示して中止する。`spec.md`、`design.md`、`skeleton.patch` の形式の指摘は、specの磨き直しが要ると案内して中止する
+   - spec modeで、`spec.md` が `approval: approved` でない、または `design.md` か `skeleton.patch` が無い。中止して、contractの承認と、実装設計や骨組みの作成のうち足りないものを案内する。`tasks.md` が無いだけなら止めず、手順4で作る
    - doc modeで、Goal、受け入れ基準、実装方針など、方針の判断に要る情報が欠けている。コードを読めば分かる事実は自分で調べる。方針を推測で補わず、欠けている項目を具体的に挙げて中止する。briefでは、種類ごとの節、`完了条件`、`範囲` がそろっていれば足りる (実装方針はimplementerが決める)。spec modeのcontractの十分性は承認で確定済みなので、ここで判定し直さない
    - `## Decisions` (doc modeでは本文の要確認の記載) に `Status: tentative` が残っている。承認前に解消されるはずのものなので、一覧を示して進めてよいかをユーザーに確認する。続行が選ばれたら、該当decisionの `Status:` 行を消して `Owner: human` にする。再実行のたびに同じ箇所で止まらないためである
    - `Source: #N` を持つspecで、`gh issue view <N> --json state,body,comments` が取り込み後の変化を示す。closedなら実装済みの可能性を警告して続行を確認する。新しいコメントや本文の変更があれば内容を示し、specへ反映するかを確認する。mjun-specifyの投影 (本文の区切り行 `<!-- projected-spec -->` より下と、先頭行が区切り行のコメント) は、変化に数えない。反映するなら `approval: pending` へ戻してから反映し、更新後のcontractの承認を得て `approved` に戻す。承認されなければ中止する
    - `Source: #N` を持つbriefで、Issueがclosedになっている。実装済みの可能性を警告して続行を確認する
-   - spec modeで、BoundariesのDependenciesにある `spec: <slug>` のspecが `status: active` のまま残っている。先にそのspecの実装を終える必要があると案内して中止する。`status: done` か、存在しない (作業を終えた後に手で削除された) specは、依存を満たしたものとして扱い、そう判断したことを実装方針と一緒に示す
+   - spec modeで、`spec.md` の `## Dependencies` にある `spec: <slug>` のspecが `status: active` のまま残っている。先にそのspecの実装を終える必要があると案内して中止する。`status: done` か、存在しない (作業を終えた後に手で削除された) specは、依存を満たしたものとして扱い、そう判断したことを実装方針と一緒に示す
 4. taskキューを組む
    - spec modeでは `tasks.md` をキューにする。無ければ [task-planning.md](references/task-planning.md) に従って作る。`Status: done` のtaskは完了扱いで飛ばす(resume)。`Status: blocked` のtaskは、`Resume when` が満たされたと確認できたものだけ `ready` に戻す
    - Acceptance Criteriaが24件を超えるtask(手順3の形式の確認が件数で指摘する)は、分解規則の大きさを外れている。そのtaskを [task-planning.md](references/task-planning.md) に従って作り直し、読み直したキューを使う
@@ -124,8 +124,7 @@ SubAgentへの文脈は、親が書いたファイルのパスで渡す。LLMは
   - spec modeでは `design.md`。親が `design.md` を更新したら置き直す
   - コードの書き方と作業の進め方の原則 `<skill-dir>/principles/*.md` を `<run-dir>/principles/` に。どのroleにどの原則を渡すかは [references/subagent.md](references/subagent.md) の表で決まり、起動promptで渡す
   - briefなら、`kind` に対応する観点 `<skill-dir>/templates/kind-<kind>.md`。spec modeでも、バグ修正のtaskでは `kind-bug.md` を置く。種類ごとに重視する確かめ方 (バグ修正の再現と原因、refactoringの振る舞い不変、性能改善の計測) を、implementerとreviewerにそろえて渡すためである
-- taskごとに `<run-dir>/<task-id>/brief.md` を書く。中身は、task (ID、説明、Boundary、Done when、Seam、Blocked by、Acceptance Criteria)、Phase 1の実装方針、`TASK_BRIEF`、採用済みの `CHECK_FILES` / `CHECK_COMMANDS`、review-onlyのtask、関係するdecision、`design.md` で読むべきセクション名、taskに関係する検証コマンド、Implementation Notes (既知のflakyテストを含む)。検査の一覧などが変わったら、次のSubAgentを起動する前に書き直す
-- `design.md` で読むべきセクションは、taskのBoundaryに対応するModules、Seamに対応するInterfaces & Seams、それらを通るData Flow、Test Strategy、Change Outlineの全体とする。対応を判断できないセクションは含める
+- taskごとに `<run-dir>/<task-id>/brief.md` を書く。中身は、task (ID、説明、Boundary、Done when、Blocked by、Acceptance Criteriaと各criterionのテスト)、Phase 1の実装方針、`TASK_BRIEF`、採用済みの `CHECK_FILES` / `CHECK_COMMANDS`、review-onlyのtask、関係するdecision、`design.md` のChange Outline、taskに関係する検証コマンド、Implementation Notes (既知のflakyテストを含む)。検査の一覧などが変わったら、次のSubAgentを起動する前に書き直す
 - 起動promptは次の形にする。ファイルの内容は書き写さず、本文にはそのroleだけに渡すものを書く
 
   ```text
@@ -153,29 +152,29 @@ SubAgentへの文脈は、親が書いたファイルのパスで渡す。LLMは
 - `FAIL (worktreeを書き換えた)` は、formatterの自動修正やlockfileの更新などで内容が変わったことを示す。失敗と同じに扱う
 - toolのtimeoutに収まらない見込みのコマンドは、commands-fileを分けて実行する
 
-判断の要らない確認は、親が `zsh <skill-dir>/scripts/check_mechanical.sh <worktree> <base> [--design <run-dir>/design.md] [--exclude <検査ファイルの一覧>] [--protected <ハッシュのファイル>] [--final] --out <結果のファイル>` でまとめて行う。見るのは、Change Outlineの外のパス、足した行のTODO類、spec内部の識別子、secrets、骨組みの未実装の残りである。`--protected` は、検査ファイルを変更禁止にするPhase 3.2の整理でだけ使い、検査ファイルのハッシュが変わっていないことを確かめる。reviewerが同じ確認を自分で回すと、手順と結果が毎回揺れ、判断が要る項目に使う時間も減る。だからreviewerには結果のファイルを渡し、写させるだけにする。`<base>` は、taskの未commitの変更を見るときは `HEAD`、branch全体を見るときはbase branchにする。`--exclude` には、`CHECK_FILES` を1行1パスで書いたファイルを渡す。
+判断の要らない確認は、親が `zsh <skill-dir>/scripts/check_mechanical.sh <worktree> <base> [--design <run-dir>/design.md] [--exclude <検査ファイルの一覧>] [--protected <ハッシュのファイル>] [--final] --out <結果のファイル>` でまとめて行う。見るのは、保護した検査ファイルのハッシュ、Change Outlineの外のパス、足した行のTODO類、spec内部の識別子、secrets、骨組みの未実装の残りである。`--protected` には、spec modeでは毎回 `<run-dir>/acceptance.sha256` を渡し、ACのテストのファイルが変わっていないことを確かめる。Phase 3.2の整理では、全検査ファイルのハッシュを渡す。reviewerが同じ確認を自分で回すと、手順と結果が毎回揺れ、判断が要る項目に使う時間も減る。だからreviewerには結果のファイルを渡し、写させるだけにする。`<base>` は、taskの未commitの変更を見るときは `HEAD`、branch全体を見るときはbase branchにする。`--exclude` には、`CHECK_FILES` を1行1パスで書いたファイルを渡す。
 
 検査ファイルは次のように扱う。
 
-- `CHECK_FILES` はimplementerが作成・変更した検査ファイル全体、`CHECK_COMMANDS` はAcceptance Criterionごとの検証コマンドを指す
-- 検査はimplementerが作成・修正し、妥当性はreviewerがAcceptance Criteriaから判定する
+- `CHECK_FILES` はimplementerが作成・変更した検査ファイル全体、`CHECK_COMMANDS` はAcceptance Criterionごとの検証コマンドを指す。spec modeでは、`CHECK_FILES` にtaskのACのテストのファイルを含め、各criterionの `CHECK_COMMANDS` はそのACのテストだけを実行するコマンドにする
+- 検査はimplementerが作成・修正し、妥当性はreviewerがAcceptance Criteriaから判定する。spec modeのACのテストは例外で、承認済みのcontractの一部なので、実装の間は変えない。implementer、debugger、refactorerは書き換えない。ACのテスト自体が誤っていれば、implementerは `BLOCKED` で返し、contractの変更 (`RETURN_TO_SPEC`) として扱う。テストを書き換えて通すと、人間が承認した完了の定義が変わるからである
 - 後続のtaskで採用済みの検査を直すときは、期待値を実装に合わせて弱めず、変えたファイル・コマンドと理由をRun Logに残す
 
 #### 骨組み
 
-spec modeで `<spec-dir>/skeleton.patch` があれば、最初のtaskの前に一度だけworktreeへ当てる。mjun-specifyが、型・署名・moduleの配置をコードで書き、buildと型チェックを通したものである。実装はこの中身を埋める形で進む。
+spec modeでは、最初のtaskの前に一度だけ `<spec-dir>/skeleton.patch` をworktreeへ当てる。mjun-specifyが、Acceptance Criteriaを失敗するテストとして新しいテストファイルに書き、テストが呼ぶ型と署名を中身の無い骨組み (`skeleton: not implemented`) として書いたものである。実装は骨組みの中身を埋めて、ACのテストを通す形で進む。
 
-worktreeに骨組みが既に入っていれば、resumeでも当て直さない。入っているかは、`git apply --reverse --check <spec-dir>/skeleton.patch` が通るかで判定する。
+worktreeに骨組みが既に入っていれば、resumeでも当て直さない。入っているかは、ACのテストのファイルがすべてworktreeにあるかで判定する。ACのテストはpatchが新しく作るファイルにだけあるからである。patch全体の逆適用では判定しない。先行のtaskが骨組みの中身を埋めた後は、逆適用が通らないからである。このとき `<run-dir>/acceptance.sha256` が無ければ、手順2と同じ方法で書く。commit済みのACのテストは、保護の確認を通ったものだからである。
 
 1. `<run-dir>` を作り、worktreeで `git apply --3way --index <spec-dir>/skeleton.patch` を実行し、`git reset -q` でstageから外す。stageに残すと、taskのcommitで骨組みだけがcommitされることがある
-2. 当たったら、`LINT_COMMANDS` / `BUILD_COMMANDS` / `TEST_COMMANDS` を、`<name>` を `skeleton` にした `run_checks.sh` で実行する。通ったら、commitはせずに骨組みをworktreeへ残し、最初のtaskのcommitに含める。中身が未実装のままのcommitを履歴に残すと、そのcommitでは足した引数やflagが何もしないまま通り、bisectやrevertで誤りの元になるからである。Run Logに `- skeleton: APPLIED` を残す
-3. 当たらない、または検査が通らなければ、骨組みを戻す。worktreeには骨組み以外の変更が無いので、`git reset --hard HEAD` と `git clean -fd` で当てる前に戻せる。patchを `<run-dir>/skeleton.patch` に置き、各taskの `brief.md` に参照として挙げる。implementerは、その署名で書く。Run Logに `- skeleton: REFERENCE (<当たらなかった理由>)` を残す
+2. 当たったら、`LINT_COMMANDS` / `BUILD_COMMANDS` / `TEST_COMMANDS` を、`<name>` を `skeleton` にした `run_checks.sh` で実行する。`LINT_COMMANDS` と `BUILD_COMMANDS` は通り、`TEST_COMMANDS` の失敗はACのテストだけでなければならない。後者は、`TEST_COMMANDS` のログを読んで確かめる。どのACのテストが失敗すべきかは、承認前にmjun-specifyが確かめている (回帰を防ぐACのテストは、骨組みの段階で通ってよい)。条件を満たさなければ、patchかbase branchがspecと合っていない。満たせば、ACのテストのファイルの `shasum -a 256` を、worktreeのrootからのパスで `<run-dir>/acceptance.sha256` に書く。commitはせずに骨組みをworktreeへ残し、最初のtaskのcommitに含める。中身が未実装のままのcommitを履歴に残すと、そのcommitでは足した引数やflagが何もしないまま通り、bisectやrevertで誤りの元になるからである。Run Logに `- skeleton: APPLIED` を残す
+3. 当たらない、または手順2の条件を満たさなければ、骨組みを戻して中止する。worktreeには骨組み以外の変更が無いので、`git reset --hard HEAD` と `git clean -fd` で当てる前に戻せる。ACのテストはcontractの一部なので、骨組み無しでは実装に入れない。理由を示し、mjun-specifyで骨組みを作り直すよう案内する
 
 #### Phase 3の間の約束
 
 - SubAgent共通の約束 (再委譲しない、途中経過を送らない、検証コマンドを前面で実行する、commitしないなど) は [templates/common.md](templates/common.md) にある。追加の委譲は親だけが判断する
 - commitはtaskの承認ごとに親が行う (Phase 3.1)。pushとPR作成はPhase 4まで行わない
-- `git reset --hard` などの破壊的リセットをしない。未commitの成果や他のtaskの変更を失うからである。例外は、Phase 3.2で整理の変更だけを戻す場合と、当たらなかった骨組みを戻す場合である
+- `git reset --hard` などの破壊的リセットをしない。未commitの成果や他のtaskの変更を失うからである。例外は、Phase 3.2で整理の変更だけを戻す場合と、当たらなかった、または条件を満たさなかった骨組みを戻す場合である
 - 複数のtaskを同じworktreeで並列に実装しない。どのtaskの未commit変更かを区別できなくなる
 - 構造化値が無い、または曖昧なときは、作業したSubAgentを継続して1回だけ再要求する。継続できない環境では、そのroleを最初からやり直す (作業していないagentにブロックだけを書かせると捏造になる)
 - SubAgentの報告で `NOT_RUN` の項目は、親が該当コマンドを実行して埋める。推測で埋めない

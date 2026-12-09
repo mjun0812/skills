@@ -1,7 +1,7 @@
 #!/usr/bin/env zsh
 # Acceptance Criteriaが24件以下のspecについて、spec全体を表す1 taskのtasks.mdを書く。
-# タイトルとDone whenはspec.md、Boundaryはspec.mdのOwns、Seamはdesign.mdのInterfaces & Seamsから写し、
-# Acceptance Criteriaはspec.mdの文を変えずに写す。分解の判断は入らないので、書き換えによる食い違いが起きない。
+# タイトルとDone whenはspec.mdのH1とGoal、Boundaryはspec.mdのScopeのIncludesから写し、
+# Acceptance Criteriaはspec.mdの文 (確かめるテストの参照を含む) を変えずに写す。分解の判断は入らないので、書き換えによる食い違いが起きない。
 # usage:
 #   write_single_task.sh <spec-dir>   # <spec-dir>/tasks.md に書く
 # exit: 0 = 書いた、1 = このspecには使えない (理由をstderrに出す)、2 = 使い方の誤り
@@ -22,7 +22,6 @@ refuse() {
 }
 
 [[ -f $dir/spec.md ]] || refuse "$dir/spec.md が無い"
-[[ -f $dir/design.md ]] || refuse "$dir/design.md が無い"
 # 既存のtasks.mdには実装側の進捗とRun Logがあるので、上書きしない
 [[ ! -e $out ]] || refuse "$out が既にある (更新はmjun-implementのtask計画の書き込み規則で行う)"
 
@@ -49,13 +48,8 @@ count=$(print -r -- "$criteria" | grep -c '^- \[ \] ' || true)
 ((count >= 1)) || refuse "$dir/spec.md のAcceptance Criteriaに項目が無い"
 ((count <= max)) || refuse "Acceptance Criteriaが ${count} 件で、${max} 件を超える (mjun-implementのtask計画の分解規則で分ける)"
 
-boundary=$(section "$dir/spec.md" "### Owns" | awk '/^- / { printf "%s%s", sep, substr($0, 3); sep = ", " }')
+boundary=$(section "$dir/spec.md" "## Scope" | awk '/^- Includes: / { printf "%s%s", sep, substr($0, 13); sep = ", " }')
 [[ -n $boundary ]] || boundary=$title
-
-# Seamは、各項目の最初のbacktickの中身を名前として取る
-seam=$(section "$dir/design.md" "## Interfaces & Seams" | awk '
-    /^- / && match($0, /`[^`]+`/) { printf "%s%s", sep, substr($0, RSTART + 1, RLENGTH - 2); sep = ", " }')
-[[ -n $seam ]] || seam="design.mdのInterfaces & Seamsに項目が無い"
 
 {
     print -r -- "## T-001: $title"
@@ -64,7 +58,6 @@ seam=$(section "$dir/design.md" "## Interfaces & Seams" | awk '
     print -r -- "- Boundary: $boundary"
     print -r -- "- Blocked by: none"
     print -r -- "- Done when: $goal"
-    print -r -- "- Seam: $seam"
     print
     print -r -- "### Acceptance Criteria"
     print

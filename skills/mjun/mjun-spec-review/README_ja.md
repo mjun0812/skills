@@ -31,15 +31,15 @@ specが前提にする既存コードの事実を、それを書いた会話と�
 
 - 見るのは、既存のコードとの整合だけである。指摘の根拠は、実コードの`file:line`とその行の引用でなければならない。文書どうしを読み比べる観点と、コードで確かめられない懸念は扱わない。
 - それ以外の確認は、次のものが受け持つ。
-  - specの形式、他のactiveなspecとのChange Outlineの重なり、既存データの扱いの記載: `mjun-implement`の`scripts/check_spec_format.sh`
+  - specの形式、ACのテストが骨組みにあるか、他のactiveなspecとのChange Outlineの重なり、既存データの扱いの記載: `mjun-implement`の`scripts/check_spec_format.sh`
   - sourceの要求との乖離と、人間の決定と本文の食い違い: 判断シートを読んで承認する人間
-  - 設計が成り立つかどうかの不安: [`mjun-specify`](../mjun-specify/README_ja.md)の最小実装
+  - 設計が成り立つかどうかの不安: [`mjun-specify`](../mjun-specify/README_ja.md)の骨組みとACのテスト、試作、最小実装
   - 実装の構造とtask分解: 実装のreviewerと、実装中の再分解
 
 手順は次の3段階で進む。
 
 1. 材料の収集。reviewerはこの会話を読めないので、contract(要求・制約・スコープ)、実装設計、Human-owned decisionの一覧をここで揃える。sourceの形で材料の取り方が変わる。
-   - spec mode(`.mjun/specs/<slug>`): `spec.md`がcontract、`design.md`が実装設計になる。あわせて`mjun-implement`の`scripts/check_spec_format.sh`を実行し、出力の各行を形式の指摘として扱う。
+   - spec mode(`.mjun/specs/<slug>`): `spec.md`がcontract、`design.md`と`skeleton.patch`(ACのテストと骨組み)が実装設計になる。あわせて`mjun-implement`の`scripts/check_spec_format.sh`を実行し、出力の各行を形式の指摘として扱う。
    - Issue番号: 取り込み済みの`status: active`のspecがあればspec modeで扱う。無ければissue modeとして`gh issue view`で本文とコメントを読み、投影された判断シートとAcceptance Criteriaがあればそれをcontractにする。
    - PR番号: PR本文の`Closes #N`などからIssue番号を取り出し、Issue番号として解決する。取り出せなければ中止する。PRのコード差分は読まない。
    - Markdownのパス(doc mode): 要求・制約・スコープの記述をcontract、実装方針の記述を実装設計にする。
