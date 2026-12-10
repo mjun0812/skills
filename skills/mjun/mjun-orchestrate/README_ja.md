@@ -13,14 +13,14 @@ workerを権限確認なしで起動するため、ユーザーが明示的に�
 
 ```text
 /mjun-orchestrate
-/mjun-orchestrate .mjun/specs/<slug>/tasks.md
+/mjun-orchestrate todo.md
 ```
 
 ## 引数
 
-| 引数    | 効果                                                                                                                                                              |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tasks` | 最初に流すtaskの一覧(任意)。会話中の箇条書き、`.mjun/specs/<slug>/tasks.md`の`ready` task、または単発Markdownのパス。省略するとmodeに入ってユーザーの依頼を待つ。 |
+| 引数    | 効果                                                                                                                 |
+| ------- | -------------------------------------------------------------------------------------------------------------------- |
+| `tasks` | 最初に流すtaskの一覧(任意)。会話中の箇条書き、または単発Markdownのパス。省略するとmodeに入ってユーザーの依頼を待つ。 |
 
 ## 動作
 
@@ -56,7 +56,7 @@ modeは終了を指示するまで続く。modeの間は次のように動く。
 
 - Skill: `herdr`(Herdr CLIの構文、ID、stateの意味に従うために読む。このリポジトリには無く、配布元は[Herdr](https://github.com/herdrdev/herdr))
 - Skill: `rex`(Rexで動かすときに、Rex CLIの構文に従うために読む。このリポジトリには無く、`rex skill setup`が置く)
-- workerへの依頼文に書くskill: [`mjun-implement`](../mjun-implement/README_ja.md)。対象specの`tasks.md`に`Implementation Branch:`があれば、そのbranchをworktreeに使う
+- workerへの依頼文に書くskill: [`mjun-implement`](../mjun-implement/README_ja.md)
 - `herdr`か`rex`、`git`、`jq`、`zsh`。選んだagent種別に応じて、workerのCLI(`claude`、`codex`、`opencode`、`agy`)
 - claudeとcodexのworkerの完了通知に使うStop hook(`hooks/orch-worker-report.sh`)と、opencodeのworkerに使う通知plugin(`opencode/plugins/yobirin-notify`)。どちらもこのリポジトリには含まれない。Herdrのpaneへ知らせるものなので、Rexでは使わず、orchestratorがworkerの端末の状態を待って報告ファイルを読む
 - `status.sh --json`でworkerの直近の動作を返すには、workerのtool実行時に`<run-dir>/<slug>.activity`へ1行を書くhook(`hooks/orch-worker-activity.sh`)が要る。無くても、ほかの項目は返る。このリポジトリには含まれない

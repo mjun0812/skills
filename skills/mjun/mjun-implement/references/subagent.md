@@ -1,6 +1,6 @@
 # SubAgentに渡す原則
 
-コードの書き方と作業の進め方の原則は `principles/` に1原則1ファイルで置き、roleごとに次の原則だけを渡す。roleの仕事に関係しない原則まで読ませると、判断の材料が増えるだけで、そのroleの作業は良くならないからである。原則は、cursor/pluginsのpstack(MIT License)のprincipleを元にしている。
+コードの書き方と作業の進め方の原則は、[mjun-principles](../../mjun-principles/SKILL.md) に1原則1ファイルで置いてある。roleごとに次の原則だけを、そのroleの手順のファイルの末尾につなげて渡す (SKILL.mdの「受け渡しファイル」)。roleの仕事に関係しない原則まで読ませると、判断の材料が増えるだけで、そのroleの作業は良くならないからである。判断に効いた原則は、SubAgentが報告に挙げる。
 
 | 原則                                          | implementer | reviewer | refactorer | verifier | debugger |
 | --------------------------------------------- | ----------- | -------- | ---------- | -------- | -------- |

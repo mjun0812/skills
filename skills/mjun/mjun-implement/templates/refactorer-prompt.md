@@ -10,7 +10,7 @@
 - `CHECK_FILES`。このpassでは全検査ファイルが保護され、親がハッシュを照合する
 - 機能、設定、抽象。新しく足すと、整理ではなく新しい振る舞いになる
 
-入力は起動promptの `<run-dir>/refactor/brief.md` にある。全taskのreviewer `NOTES`、全 `CHECK_COMMANDS` と `CHECK_FILES`、検証コマンドがある。contractのScopeは `contract.md` にある。
+入力は起動promptの `<run-dir>/refactor/brief.md` にある。全taskのreviewer `NOTES`、全 `CHECK_COMMANDS` と `CHECK_FILES`、検証コマンドがある。contractの範囲は `contract.md` にある。
 
 ## 進め方
 

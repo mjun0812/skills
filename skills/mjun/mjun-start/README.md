@@ -2,7 +2,7 @@
 
 [日本語](README_ja.md)
 
-Route a development request to one of five kinds (small change, bug fix, refactoring, performance improvement, new feature) and carry it out with a process as heavy as that kind needs. Each kind has different things to protect, so running everything through one process would slow down light work and miss the checks specific to each kind. Use [`mjun-specify`](../mjun-specify/README.md) when you already know the work starts from writing a spec for a new feature, and [`mjun-implement`](../mjun-implement/README.md) when you only need to implement an approved spec or brief.
+Route a development request to one of five kinds (small change, bug fix, refactoring, performance improvement, new feature) and carry it out with a process as heavy as that kind needs. Each kind has different things to protect, so running everything through one process would slow down light work and miss the checks specific to each kind. Use [`mjun-implement`](../mjun-implement/README.md) when you only need to implement a brief that is already written.
 
 ## Usage
 
@@ -12,7 +12,7 @@ Route a development request to one of five kinds (small change, bug fix, refacto
 - 「遅いので速くして」
 - 「この機能を足して」
 
-It is also used when [`mjun-specify`](../mjun-specify/README.md) or [`mjun-implement`](../mjun-implement/README.md) hands over a request that does not fit their premises.
+It is also used when [`mjun-implement`](../mjun-implement/README.md) hands over a request that does not fit its premises.
 
 ```text
 /mjun-start #123
@@ -23,43 +23,44 @@ It is also used when [`mjun-specify`](../mjun-specify/README.md) or [`mjun-imple
 
 - Routes the request to one of five kinds. It reads only as much code as the decision needs, tells you the chosen kind and the reason in one line, and proceeds without asking for confirmation. It asks, with a reason, only when the kind is genuinely unclear.
 
-  | Kind         | What it protects                                                                      | How it proceeds                                                                                                                       |
-  | ------------ | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-  | Small change | Speed and not breaking existing behavior                                              | Fixes it inside this skill without subagents                                                                                          |
-  | Bug fix      | Finding the cause, reproducing it, and preventing recurrence                          | Writes a brief and hands it to `mjun-implement` in doc mode                                                                           |
-  | Refactoring  | Leaving behavior unchanged                                                            | Writes a brief and hands it to `mjun-implement` in doc mode                                                                           |
-  | Performance  | Confirming by measurement                                                             | Fixes the target and the measurement method, measures the current value, writes a brief, and hands it to `mjun-implement` in doc mode |
-  | New feature  | Deciding what humans must decide, and settling the design and the Acceptance Criteria | Hands it to `mjun-specify`; if chosen at approval, `mjun-specify` then calls `mjun-implement`                                         |
+  | Kind         | What it protects                                                                               | How it proceeds                                                                                                                       |
+  | ------------ | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+  | Small change | Speed and not breaking existing behavior                                                       | Fixes it inside this skill without subagents                                                                                          |
+  | Bug fix      | Finding the cause, reproducing it, and preventing recurrence                                   | Writes a brief and hands it to `mjun-implement` in doc mode                                                                           |
+  | Refactoring  | Leaving behavior unchanged                                                                     | Writes a brief and hands it to `mjun-implement` in doc mode                                                                           |
+  | Performance  | Confirming by measurement                                                                      | Fixes the target and the measurement method, measures the current value, writes a brief, and hands it to `mjun-implement` in doc mode |
+  | New feature  | Deciding what humans must decide, and writing the completion conditions as failing tests first | Writes a `kind: feature` brief and hands it to doc mode of `mjun-implement`                                                           |
 
 - The boundaries that are easy to get wrong are these.
   - A fix for incorrect behavior is a bug fix even when the fix is one line, because keeping a reproduction test is what supports the quality of a bug fix.
   - A defect whose "correct behavior" is not fixed by any document, code, or test is a specification decision, so it is a new feature.
   - A small change is limited to cases where one module changes, the format of persisted data and existing public behavior stay the same, and no decision is left for a human. If any of these fails, use the kind that fits. A change to the format of persisted data is a new feature even when it is small.
-  - Refactoring covers only work that fits in one task. Broad refactoring is a new feature.
+  - Work that does not fit in one task (expected to have more than 24 completion conditions, or a refactoring that spreads beyond one module) is also written as one brief. `mjun-implement` splits it into tasks and implements them in order on one branch. Because a wrong scope is costly to redo, after writing the brief it shows the completion conditions and the scope and confirms them once, even when no decision is left for a human.
   - A request that mixes kinds is split and done in order when it can be split, and otherwise handled as the heavier kind.
-- When the request is an Issue number, it fetches the Issue with `gh issue view` and stops if it is closed. If an active spec under `.mjun/specs/` has `Source: #N`, the work belongs to that spec: it goes to `mjun-implement` when `approval: approved`, and to `mjun-specify` otherwise.
-- Except for new features, it asks once at the start how far to go (up to a PR, or up to a commit). For a small change you choose from "create a PR / commit only", and otherwise from `--pr` / `--no-pr` / `--merge` of `mjun-implement`. Without a GitHub remote, the PR option is not offered. For a new feature, `mjun-specify` asks in the same prompt as the spec approval.
+- When the request is an Issue number, it fetches the Issue with `gh issue view` and stops if it is closed. If an active brief under `.mjun/briefs/` has `Source: #N`, the work continues that brief and goes to `mjun-implement`.
+- It asks once at the start how far to go (up to a PR, or up to a commit). For a small change you choose from "create a PR / commit only", and otherwise from `--pr` / `--no-pr` / `--merge` of `mjun-implement`. Without a GitHub remote, the PR option is not offered.
 - A small change is fixed without subagents in this order.
   1. Work in the current checkout and commit only the files you changed. If a file to touch already has your uncommitted changes, stop and ask before touching it. When creating a PR and the current branch is the base branch, cut a `<type>/<slug>` branch first.
-  2. Fix the requested scope. Points the request leaves open are decided from the code and documents, and noted. If a touched file has an existing violation of the repository's conventions, fix it as far as that is possible without changing behavior.
-  3. When new behavior is added, add a test that checks it through the public interface, and document it in user-facing docs such as the README. No test is added for a wording or setting-value change.
+  2. Points the request leaves open are decided from the code and documents, and noted. When new behavior is added, a test that checks it through the public interface is written before the fix and confirmed to fail. No test is written for a wording or setting-value change.
+  3. Fix the requested scope until the test from step 2 passes. If a touched file has an existing violation of the repository's conventions, fix it as far as that is possible without changing behavior. Document the new behavior in user-facing docs such as the README.
   4. Run the lint, type checks, and tests relevant to the change, chosen from the repository's automation (CI config, task runner, manifests). If `.mjun/lint/` exists, the local lint is added too.
   5. When new behavior is added, run the app once and observe the behavior as in the request's example.
-  6. Check that no `.mjun/` path or spec-internal identifier is left in the repository, and reread the diff.
+  6. Check that no `.mjun/` path or internal identifier such as a task ID is left in the repository, and reread the diff.
   7. Commit with `git-commit`. When creating a PR, call `github-pr-create` next.
   8. List the decisions it made, one per line, in the report.
-- For bug fixes, refactoring, and performance improvements, it writes the facts collected from the request into `.mjun/briefs/<slug>.md` and hands it to `mjun-implement`. The brief's `完了条件` (completion criteria) is the definition of success, and `範囲` (scope) becomes the Boundary. What is collected for each kind is below. The brief is kept after the work ends, and `mjun-implement` appends a Run Log to it.
+- For every kind except a small change, it writes the facts collected from the request into `.mjun/briefs/<slug>.md` and hands it to `mjun-implement`. The brief's `完了条件` (completion criteria) is the definition of success, and `範囲` (scope) becomes the Boundary. What is collected for each kind is below. The brief is kept after the work ends, and `mjun-implement` appends a Run Log to it.
   - Bug fix: reproduction steps, the expected behavior and its basis, the actual behavior, and a guess at the cause.
   - Refactoring: the purpose and the behavior that must not change.
   - Performance: the measurement method, the current value, and the target value. If the request has no target value, it shows the current value and asks a human.
+  - New feature: the purpose, the decisions made, and the completion conditions. Each completion condition is written so that one test fails before the change and passes after it. Only when a decision is left for a human does it show the list of completion conditions and the decisions to confirm. When the feature changes the format of persisted data and the request does not say how to handle the existing data, it asks the human, recommending the option that keeps the existing data and older versions working.
 - When the premise of the chosen kind breaks during the work, it switches to a heavier kind automatically, says so with the reason in one line, and continues.
   - A small change that turns out to fix incorrect existing behavior becomes a bug fix.
-  - A case where existing behavior has to change, the bug's "correct behavior" is not decided, a refactoring does not fit in one task, a small change falls outside its conditions, or `mjun-implement` stops on a contradiction between the contract and reality or on a gap in the brief becomes a new feature.
+  - A case where existing behavior has to change, the bug's "correct behavior" is not decided, a small change falls outside its conditions, or `mjun-implement` stops on a contradiction between the contract and reality or on a gap in the brief becomes a new feature.
 - The final report includes the chosen kind and the reason, how the kind was switched if it was, the result (the PR URL or commits), and the path of the brief.
 
 ## Dependencies
 
-- Skills: [`mjun-specify`](../mjun-specify/README.md), [`mjun-implement`](../mjun-implement/README.md), [`git-commit`](../../git/git-commit/README.md), [`github-pr-create`](../../github/github-pr-create/README.md)
+- Skills: [`mjun-implement`](../mjun-implement/README.md), [`git-commit`](../../git/git-commit/README.md), [`github-pr-create`](../../github/github-pr-create/README.md)
 - It reads `references/task-planning.md`, `templates/kind-*.md`, `scripts/run_checks.sh`, and `scripts/check_internal_ids.sh` of `mjun-implement`, and `scripts/run_local_lint.sh` of [`mjun-rule-lint`](../mjun-rule-lint/README.md), by relative path, so `mjun-implement` and `mjun-rule-lint` must be installed together
 - `git`, `zsh`, and `gh` (to fetch Issues and to check for a GitHub remote)
 
