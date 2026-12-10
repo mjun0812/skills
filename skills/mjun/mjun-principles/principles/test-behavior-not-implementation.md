@@ -1,4 +1,4 @@
-# 実装ではなく振る舞いをテストする (Test Behavior, Not Implementation)
+# 実装ではなく振る舞いをテストする (`test-behavior-not-implementation.md`)
 
 テストは、コードの利用者 (呼び出し元、使う人、他のservice) が観察できる振る舞いを確かめる。
 

@@ -139,7 +139,7 @@ Skills marked × in the `auto-invoke` column run only when the user names them.
 
 ### [mjun](skills/mjun)
 
-A development flow that connects routing a request, writing a spec, implementing it, and verifying it. Working documents live under `.mjun/` in the target repository. The skills read each other's files by relative path, so install all eight together.
+A development flow that connects routing a request, writing a spec, implementing it, and verifying it. Working documents live under `.mjun/` in the target repository. The skills read each other's files by relative path, so install all nine together.
 
 | skill                                            | auto-invoke | Description                                                                                                                                     |
 | ------------------------------------------------ | :---------: | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -149,6 +149,7 @@ A development flow that connects routing a request, writing a spec, implementing
 | [mjun-spec-review](skills/mjun/mjun-spec-review) |      ○      | Check the existing-code facts a spec relies on in a fresh context and return only mismatches backed by a line of code                           |
 | [mjun-implement](skills/mjun/mjun-implement)     |      ○      | Carry an approved spec or brief from task-by-task implementation through commit and PR creation                                                 |
 | [mjun-orchestrate](skills/mjun/mjun-orchestrate) |      ×      | Drive several worker agents in Herdr or Rex panes, sending requests and answering on the user's behalf                                          |
+| [mjun-principles](skills/mjun/mjun-principles)   |      ×      | Hold the principles for writing code and running work that the mjun-* skills share, with their index; read by the other mjun-* skills           |
 | [mjun-rule-lint](skills/mjun/mjun-rule-lint)     |      ○      | Turn written code conventions into local lints that stay out of the repository                                                                  |
 | [mjun-verify](skills/mjun/mjun-verify)           |      ○      | Create the local procedure an agent uses to launch and drive the app the way a user does                                                        |
 
@@ -247,6 +248,7 @@ External tools each skill depends on are listed below. Without an optional tool,
 | `mjun-spec-review`          | `git`, `zsh`                          | `gh`                             |
 | `mjun-implement`            | `git`, `gh`, `zsh`, `shasum`, `tsort` | `gitleaks`                       |
 | `mjun-orchestrate`          | `herdr` or `rex`, `git`, `jq`, `zsh`  | -                                |
+| `mjun-principles`           | -                                     | -                                |
 | `mjun-rule-lint`            | `ast-grep`, `git`, `zsh`              | -                                |
 | `mjun-verify`               | `git`, `zsh`, `curl`                  | `tmux`                           |
 | `writing-skills`            | -                                     | `claude` CLI, `codex` CLI, `git` |

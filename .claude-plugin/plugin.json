@@ -27,6 +27,7 @@
     "./skills/mjun/mjun-grilling",
     "./skills/mjun/mjun-implement",
     "./skills/mjun/mjun-orchestrate",
+    "./skills/mjun/mjun-principles",
     "./skills/mjun/mjun-rule-lint",
     "./skills/mjun/mjun-spec-review",
     "./skills/mjun/mjun-specify",

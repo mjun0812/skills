@@ -139,7 +139,7 @@ apm update
 
 ### [mjun](skills/mjun)
 
-依頼の振り分けからspecの作成、実装、検証までをつなぐ開発フローの一式。作業用の文書は、利用先repositoryの `.mjun/` に置く。互いのファイルを相対パスで読むため、8つをまとめてinstallする。
+依頼の振り分けからspecの作成、実装、検証までをつなぐ開発フローの一式。作業用の文書は、利用先repositoryの `.mjun/` に置く。互いのファイルを相対パスで読むため、9つをまとめてinstallする。
 
 | skill                                                         | auto-invoke | 説明                                                                                                              |
 | ------------------------------------------------------------- | :---------: | ----------------------------------------------------------------------------------------------------------------- |
@@ -149,6 +149,7 @@ apm update
 | [mjun-spec-review](skills/mjun/mjun-spec-review/README_ja.md) |      ○      | specが前提にする既存コードの事実をfresh contextで確かめ、コードの行を根拠に持つ食い違いだけを返す                 |
 | [mjun-implement](skills/mjun/mjun-implement/README_ja.md)     |      ○      | 承認済みのspecやbriefを、task単位の実装からcommit、PR作成まで進める                                               |
 | [mjun-orchestrate](skills/mjun/mjun-orchestrate/README_ja.md) |      ×      | HerdrかRexのpaneで複数のworker agentを動かし、ユーザーの代わりに依頼と応答を行う                                  |
+| [mjun-principles](skills/mjun/mjun-principles/README_ja.md)   |      ×      | mjun-*のskillが共有する、コードの書き方と作業の進め方の原則と索引。ほかのmjun-*のskillが読む                      |
 | [mjun-rule-lint](skills/mjun/mjun-rule-lint/README_ja.md)     |      ○      | 文章で書かれたコード規約を、repositoryに含めないlocalのlintに変換する                                             |
 | [mjun-verify](skills/mjun/mjun-verify/README_ja.md)           |      ○      | アプリをユーザーと同じように起動・操作して確かめる検証手順を、localの文書として作る                               |
 
@@ -247,6 +248,7 @@ flowchart LR
 | `mjun-spec-review`          | `git`, `zsh`                          | `gh`                              |
 | `mjun-implement`            | `git`, `gh`, `zsh`, `shasum`, `tsort` | `gitleaks`                        |
 | `mjun-orchestrate`          | `herdr`か`rex`, `git`, `jq`, `zsh`    | -                                 |
+| `mjun-principles`           | -                                     | -                                 |
 | `mjun-rule-lint`            | `ast-grep`, `git`, `zsh`              | -                                 |
 | `mjun-verify`               | `git`, `zsh`, `curl`                  | `tmux`                            |
 | `writing-skills`            | -                                     | `claude` CLI, `codex` CLI, `git`  |

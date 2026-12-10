@@ -1,4 +1,4 @@
-# 呼び出し元を移してから古いAPIを消す (Migrate Callers Then Delete Legacy APIs)
+# 呼び出し元を移してから古いAPIを消す (`migrate-callers-then-delete-legacy-apis.md`)
 
 新しい内部APIを入れたら、呼び出し元の移行と古いAPIの削除を、同じ変更で行う。互換層や、新旧の処理の並存を残さない。
 

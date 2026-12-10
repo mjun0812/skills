@@ -1,4 +1,4 @@
-# 型で不正な状態を表せなくする (Type System Discipline)
+# 型で不正な状態を表せなくする (`type-system-discipline.md`)
 
 ありえない状態、取り違えたprimitive、扱っていないvariantを、型checkerが拒むようにする。特別な場合をhandlerで増やすより、型で起きないようにする。
 

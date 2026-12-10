@@ -1,4 +1,4 @@
-# 先にデータの形を決める (Foundational Thinking)
+# 先にデータの形を決める (`foundational-thinking.md`)
 
 logicを書く前に、データ構造と型を決める。データの形が合っていれば、後のコードは自明になる。
 

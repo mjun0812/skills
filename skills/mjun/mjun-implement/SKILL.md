@@ -31,7 +31,7 @@ allowed-tools: Task, Read, Write, Edit, Glob, Grep, Bash(gh:*), Bash(git:*), Bas
 
 - `.mjun/specs/<slug>` のディレクトリ、またはその配下のファイルパス → spec mode
 - Issue番号またはGitHub URL → 取り込み済みspecへの逆引き (下記) を経てspec mode
-- `.mjun/briefs/<slug>.md` → doc mode。mjun-startがバグ修正・refactoring・性能改善のために書いたbriefで、frontmatterの `kind` (`bug` / `refactor` / `perf`)によって、Phase 3でimplementerとreviewerに渡す観点が変わる
+- `.mjun/briefs/<slug>.md` → doc mode。mjun-startがバグ修正・refactoring・性能改善と、specを作らない新規機能のために書いたbriefで、frontmatterの `kind` (`bug` / `refactor` / `perf` / `feature`)によって、Phase 3でimplementerとreviewerに渡す観点が変わる
 - その他のMarkdownパス → doc mode。ファイル全文 (frontmatterを除く) を起点とする
 - spec・brief・設計docのどれも無い作業の依頼を渡されたら、依頼内容を添えてmjun-startへ渡し、このskillを終える。作業の種類によって進め方の重さが違うので、振り分けはmjun-startが持つ
 
@@ -118,12 +118,13 @@ SubAgentのモデルと推論設定は、作業の難しさに応じて実行環
 
 SubAgentへの文脈は、親が書いたファイルのパスで渡す。LLMは入力を読むより出力を書くほうがずっと遅く、テンプレートやcontractを起動のたびにpromptへ書き写すと、その時間がすべて待ちになる。
 
-- 受け渡しディレクトリ `<run-dir>` は `<repo-root>/.mjun/runs/<branch-name>/` (Git管理外) とする。最初のSubAgentを起動する前に作り、`cp` で次を置く
-  - 使うroleのテンプレート (`<skill-dir>/templates/<role>-prompt.md`) と、全roleに共通の約束 `<skill-dir>/templates/common.md`
+- 受け渡しディレクトリ `<run-dir>` は `<repo-root>/.mjun/runs/<branch-name>/` (Git管理外) とする。最初のSubAgentを起動する前に作り、次を置く
+  - 使うroleの手順。テンプレート `<skill-dir>/templates/<role>-prompt.md` の後ろに、そのroleの原則のファイルをつなげて、`<run-dir>/<role>-prompt.md` に置く (`cat <テンプレート> <原則のファイル…> > <run-dir>/<role>-prompt.md`)。roleごとの原則は [references/subagent.md](references/subagent.md) の表で決まり、`<skill-dir>/../mjun-principles/principles/` にある。原則を別のファイルの一覧で渡すと、SubAgentはほとんど読まない。手順と同じファイルにあれば、手順と一緒に読まれる
+  - 全roleに共通の約束 `<skill-dir>/templates/common.md`
   - contract (spec modeでは `spec.md`、doc modeではsourceのMarkdown) を `contract.md` として
   - spec modeでは `design.md`。親が `design.md` を更新したら置き直す
-  - コードの書き方と作業の進め方の原則 `<skill-dir>/principles/*.md` を `<run-dir>/principles/` に。どのroleにどの原則を渡すかは [references/subagent.md](references/subagent.md) の表で決まり、起動promptで渡す
-  - briefなら、`kind` に対応する観点 `<skill-dir>/templates/kind-<kind>.md`。spec modeでも、バグ修正のtaskでは `kind-bug.md` を置く。種類ごとに重視する確かめ方 (バグ修正の再現と原因、refactoringの振る舞い不変、性能改善の計測) を、implementerとreviewerにそろえて渡すためである
+  - 全原則 `<skill-dir>/../mjun-principles/principles/*.md` を `<run-dir>/principles/` に。種類の観点とreviewerの `NOTES` は原則をファイル名で指すので、roleの手順につなげていない原則も読めるようにしておく
+  - briefなら、`kind` に対応する観点 `<skill-dir>/templates/kind-<kind>.md`。spec modeでも、バグ修正のtaskでは `kind-bug.md` を置く。種類ごとに重視する確かめ方 (バグ修正の再現と原因、refactoringの振る舞い不変、性能改善の計測、新規機能のテスト先行) を、implementerとreviewerにそろえて渡すためである
 - taskごとに `<run-dir>/<task-id>/brief.md` を書く。中身は、task (ID、説明、Boundary、Done when、Blocked by、Acceptance Criteriaと各criterionのテスト)、Phase 1の実装方針、`TASK_BRIEF`、採用済みの `CHECK_FILES` / `CHECK_COMMANDS`、review-onlyのtask、関係するdecision、`design.md` のChange Outline、taskに関係する検証コマンド、Implementation Notes (既知のflakyテストを含む)。検査の一覧などが変わったら、次のSubAgentを起動する前に書き直す
 - 起動promptは次の形にする。ファイルの内容は書き写さず、本文にはそのroleだけに渡すものを書く
 
@@ -133,7 +134,6 @@ SubAgentへの文脈は、親が書いたファイルのパスで渡す。LLMは
   - contract: <run-dir>/contract.md
   - 実装設計: <run-dir>/design.md (spec modeのみ)
   - 種類の観点: <run-dir>/kind-<kind>.md (置いた場合だけ。implementerとreviewer)
-  - 原則: <run-dir>/principles/ の <このroleに渡す原則のファイル名をカンマ区切りで>
   - task: <run-dir>/<task-id>/brief.md
   <このroleへの差分: 対象task、周回、前回のFINDINGSとREMEDIATION、親の検査結果のパスなど>
   ```

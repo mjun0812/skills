@@ -34,7 +34,7 @@
 
 処理は次の順に進む。
 
-1. source解決と振り分け: Issue番号やURLは`gh`で取得し、closedなら中止する。同じIssueを`Source:`に持つactiveなspecがあれば、それを対象にする。既存のactiveなspecの境界内の依頼(sourceなしまたはMarkdown)は、質問せずにそのspecを磨き直す。小さな変更、バグ修正、1つのtaskに収まるrefactoring、性能改善のようにspec作りに当たらない依頼は、specを作らず、判定理由を添えて[`mjun-start`](../mjun-start/README_ja.md)へ渡して終える。`mjun-start`から新規機能として渡された依頼では、この判定を省く。
+1. source解決と振り分け: Issue番号やURLは`gh`で取得し、closedなら中止する。同じIssueを`Source:`に持つactiveなspecがあれば、それを対象にする。既存のactiveなspecの境界内の依頼(sourceなしまたはMarkdown)は、質問せずにそのspecを磨き直す。[`mjun-start`](../mjun-start/README_ja.md)の「specを作る条件」(1つのtaskに収まらない、進行中の他のspecと関わる、永続化するデータの形式を変える)のどれにも当たらない依頼は、specを作らず、条件ごとの判定を添えて`mjun-start`へ渡して終える。ユーザーがspecを頼んでいても同じで、調査の後にも判定し直す。`mjun-start`からspecを作る条件に当たるとして渡された依頼では、この判定を省く。
 2. Local specの確保: `spec.md`には、frontmatter、タイトル、Issue由来なら`Source:`だけを書き、本文は最後に書く(元のMarkdownは変更しない)。作成・更新の前に、frontmatterを`approval: pending`へ変える。実装済みの機能の拡張は、今のコード・テスト・Issueから新しく作り、増分だけをACとそのテストにする。
 3. 調査と論点整理: 関連コード、既存のテストの書き方、用語集を読み、依頼を「操作 → 観察できる結果」の形の振る舞いに分ける。この形にできない点を論点にする。広い調査はSubAgentに任せ、要約と`file:line`だけを受け取る。ACが24件を超える見込みなら、独立したPRにできる単位への分割をHuman-owned decisionとして提案する。test runnerが無いrepositoryでは、標準のtest runnerを足すかを人間に聞き、足さないなら中止する。
 4. コードで設計する: Evidence-blockedは、外部事実なら一次資料の調査、UIや状態やロジックの実物なら試作、現行コードでの実現可能性なら最小実装で証拠を集めてから、分類し直す。Agent-ownedは自己問答で決め、確信度lowのものは`Status: tentative`として残す。次に、ACのテストとテストが呼ぶ骨組みを一時worktreeで書き、build・型検査・lintと既存のテストが通り、ACのテストだけが失敗することを確かめて`skeleton.patch`に保存する。テストを書いて見つかった論点は、分類し直して解決する。Human-ownedは、選択肢、調査結果、骨組みや試作で分かったことを付けて[`mjun-grilling`](../mjun-grilling/README_ja.md)へまとめて渡し、答えで変わったテストと骨組みを作り直す。決定は`design.md`の`## Decisions`へ記録する。試作、最小実装、骨組みは一時directoryか一時worktreeで作り、終了後に削除する。ユーザーのworking treeでは作業しない。
@@ -49,7 +49,7 @@
 - Skill: [`mjun-grilling`](../mjun-grilling/README_ja.md)、[`mjun-spec-review`](../mjun-spec-review/README_ja.md)、[`mjun-start`](../mjun-start/README_ja.md)、[`mjun-implement`](../mjun-implement/README_ja.md)、[`github-issue-create`](../../github/github-issue-create/README_ja.md)
 - 任意: [`exhtml`](../../docs/exhtml/README_ja.md)。承認用のHTMLを作るときに使い、無ければその場で1枚の自己完結HTMLを書く
 - `git`、`gh`、`zsh`。承認用のHTMLを開くには`open`
-- `mjun-start`の`references/direct.md`と`mjun-implement`の`scripts/check_spec_format.sh`を相対パスで読むため、この2つのskillも一緒にinstallする必要がある
+- `mjun-start`の`SKILL.md`(specを作る条件)、`mjun-implement`の`scripts/check_spec_format.sh`、[`mjun-principles`](../mjun-principles/README_ja.md)の索引と`principles/`を相対パスで読むため、この3つのskillも一緒にinstallする必要がある
 - specを置く`.mjun/`は、グローバルgitignoreでgit管理外にしておく前提である
 
 手順の詳細は[SKILL.md](SKILL.md)を参照。

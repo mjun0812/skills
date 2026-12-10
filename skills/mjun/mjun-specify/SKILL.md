@@ -1,10 +1,8 @@
 ---
 name: mjun-specify
 description: >-
-  アイデア、GitHub Issue、Markdownを、実装者が追加調査なしで着手できる仕様へ磨き上げるSkill。
-  調査で決まる論点はAgentが決め、人間の判断が必要な論点だけを確認して仕様を確定し、承認後にspecファイルを作成する。
-  承認のときに選ばれれば、続けてmjun-implementで実装する。
-  ユーザーが「specを作って」「仕様を作成して」のように依頼したら使うこと。
+  アイデア、GitHub Issue、Markdownを、実装者が追加調査なしで着手できる仕様 (失敗するAcceptance Criteriaのテストと骨組みを含む) にするSkill。
+  ユーザーが「specを作って」「仕様を作成して」のように依頼したときや、mjun-startからspecの要る新規機能を渡されたときに使うこと。
 allowed-tools: Task, Read, Write, Edit, Glob, Grep, AskUserQuestion, Bash(gh:*), Bash(git:*), Bash(mkdir:*), Bash(rm:*), Bash(cd:*), Bash(ls:*), Bash(cat:*), Bash(mktemp:*), Bash(open:*), Bash(zsh:*), WebSearch, WebFetch, Skill(exhtml), Skill(mjun-grilling), Skill(mjun-spec-review), Skill(mjun-start), Skill(github-issue-create), Skill(mjun-implement)
 ---
 
@@ -46,8 +44,8 @@ specの実体は常に `.mjun/specs/<slug>/` のLocal specで、GitHub Issueは�
 既存specを対象にした場合は省く。それ以外は、依頼内容とactiveなspecの一覧 (H1タイトルと `Source:` 行) を比べ、判定に要る範囲だけコードを見て、最初に当てはまるものを選ぶ。
 
 1. **既存specの拡張**: 依頼が既存のactiveなspecの境界内の拡張、修正、または重複である。sourceなしとMarkdownなら、質問せずに依頼内容を素材としてそのspecを磨き直す。Issueは `Source:` を1つしか持てないので新規specとして取り込み、境界の重なりはPhase 2で扱う
-2. **spec作りに当たらない**: mjun-startの[小さな変更の条件](../mjun-start/references/direct.md#条件)を満たす変更か、新しい振る舞いを足すのでも期待する振る舞いを変えるのでもない変更(バグ修正、1つのtaskに収まるrefactoring、性能改善)。specを作らず、判定理由を1行添えて、依頼内容と調べた範囲(sourceがIssueならその番号)を `mjun-start` へ渡し、このskillを終える。これらは種類ごとに重視する点が違い、spec作りの流れはそれに合わない。`mjun-start` から新規機能(広範囲のrefactoringを含む)として渡された依頼では、この判定を省く
-3. **新規spec**: 上のどちらにも当たらない
+2. **specを作らない**: mjun-startの[specを作る条件](../mjun-start/SKILL.md#specを作る条件)のどれにも当たらない。小さな変更、バグ修正、1つのtaskに収まるrefactoringと性能改善、1つのtaskに収まる新規機能がここに入る。条件ごとに、当たるかどうかを根拠付きの1行で示す。そのうえでspecを作らず、判定と依頼内容と調べた範囲 (sourceがIssueならその番号) を `mjun-start` へ渡して、このskillを終える。ユーザーがspecを作るよう頼んでいても、この判定に従う。specは、複数のtaskにまたがる作業、並行する作業、戻せない変更のための文書で、それ以外では手間に見合う効果が無いからである。`mjun-start` からspecを作る条件に当たるとして渡された依頼では、この判定を省く
+3. **新規spec**: specを作る条件のどれかに当たる
 
 ### Phase 1: Local specの確保
 
@@ -70,6 +68,7 @@ contractを作成・更新する前に、`spec.md` のfrontmatterを `approval: 
 - ACが24件を超える見込みなら、独立したPRにできる単位への分割をHuman-owned decisionとして提案する。24件は、mjun-implementの1 taskの上限である。1本のspecが大きいと、taskをどう切っても実装が長時間になる。分割したspecどうしはDependenciesの `spec: <slug>` で結ぶ
 - 依頼の解釈が複数成り立ち、どれを取るかで論点の大半が変わるなら (既存の仕組みに載せるか、別の単純な処理を足すか)、その方向だけを先にHuman-owned decisionとして決める。方向が決まる前に細部を詰めても捨てることになる
 - 論点を、[references/decision-authority.md](references/decision-authority.md) の基準でAgent-owned / Human-owned / Evidence-blockedに分ける。前提が解決済みの論点 (frontier) だけを扱い、依存する論点は前提が決まってから分類し直す
+- 調べた結果で、specを作る条件を判定し直す。調べないと分からない条件があるからである。どれにも当たらなくなったら (1つのtaskに収まり、他のspecと重ならず、データの形式も変えないと分かったなど)、作りかけの `.mjun/specs/<slug>/` を消し、判定と調べたことを `mjun-start` へ渡して、このskillを終える
 
 ### Phase 3: コードで設計する
 
@@ -77,7 +76,7 @@ contractを作成・更新する前に、`spec.md` のfrontmatterを `approval: 
 
 1. **Evidence-blocked**: [references/research.md](references/research.md) の一次資料の調査、または [references/prototyping.md](references/prototyping.md) の試作 (UI、状態、ロジックの実物) / 最小実装 (現行コードでの実現可能性) で証拠を集め、分類し直す。試作と最小実装は、実物を見ないと決められない論点があるときだけ作る
 2. **Agent-owned**: decision-authority.mdの自己問答で決める。確信度lowは `Status: tentative` として記録し、Phase 4で解消する
-3. **骨組みとACのテスト**: [references/skeleton.md](references/skeleton.md) に従って、ACのテストと、テストが呼ぶ型・署名の骨組みを一時worktreeで書き、`skeleton.patch` に保存する。テストを書くと、振る舞いと呼び出し方を細部まで決めることになり、文章では見落とす論点が見つかる。見つかった論点は分類し直し、この手順の1〜2と手順4で解決する
+3. **骨組みとACのテスト**: [references/skeleton.md](references/skeleton.md) に従って、ACのテストと、テストが呼ぶ型・署名の骨組みを一時worktreeで書き、`skeleton.patch` に保存する。テストを書くと、振る舞いと呼び出し方を細部まで決めることになり、文章では見落とす論点が見つかる。見つかった論点は分類し直し、この手順の1〜2と手順4で解決する。書く前に、`<skill-dir>/../mjun-principles/SKILL.md` の索引を読み、`model-the-domain`、`type-system-discipline`、`boundary-discipline`、`test-behavior-not-implementation` の本体を読む。ほかに当てはまる原則も読む。骨組みの型と署名は、実装者が後から変えにくいcontractになるので、設計の原則はここで当てる。判断に効いた原則は、そのdecisionのRationaleに挙げる
 4. **Human-owned**: frontierのHuman-ownedの論点をすべて、論点ごとの選択肢、agentの推奨、調査結果、骨組みや試作で分かったことを付けて、`mjun-grilling` の指定decisionモードへまとめて渡す。互いに依存しない論点を1回の質問にすることで、人間の往復を減らす。答えで振る舞いや呼び出し方が変わったら、ACのテストと骨組みを直して `skeleton.patch` を作り直す
 
 `--grill` 指定時は、手順2のAgent-ownedも手順4で人間と決める。

@@ -24,6 +24,7 @@
 
 - 実装と検査のどちらを先にするかは任せる (TDDを強制しない)。期待する振る舞いを先に固めたほうが進めやすければ、検査から書いてよい
 - バグ修正だけは、production codeを直す前に、報告された不具合の修正前の証拠を取り、修正後に同じ手順で直ったことを示す。証拠の段階 (test / observation / instrumentation) と取り方は、種類の観点 (`kind-bug.md`) に従う。修正前後の結果を `REPRODUCTION` に書く
+- `kind: feature` のbriefでは、production codeを書く前に、完了条件ごとのテストを書いて変更前に失敗することを示す。取り方は種類の観点 (`kind-feature.md`) に従い、各テストの変更前後の結果を `REPRODUCTION` に書く
 - 検査の期待値は、Acceptance Criteriaから実装と独立に決める。実装の計算を写すだけの検査や、振る舞いを確かめず文言だけを固定する検査は、何も保証しない。回帰検査のGREENを保ち、失敗させるための期待値の反転やproduction codeの破壊をしない
 - worktreeに骨組み (中身が `skeleton: not implemented` の型と署名) があれば、それが実装設計である。担当taskのACのテストが通るように中身を埋め、署名は変えない。署名を変えないと要求を満たせないなら変えてよいが、変えた署名と理由を `CONCERNS` に書く。骨組みが誤っていたのか、要求を読み落としていたのか、実装が出過ぎているのかを、親とreviewerが判断する材料になるからである
 - 担当taskが変えるファイルに、repositoryの規約(`AGENTS.md`・`CLAUDE.md`)への既存の違反があれば、外から観察できる振る舞い(出力、戻り値、保存されるデータ)を変えずに直せる範囲で直し、`CONVENTION_FIXES` に書く。範囲外として残すと、触ったコードに違反が残ったまま届く。直すと振る舞いが変わる違反は直さず、`CONCERNS` に書く
@@ -49,10 +50,11 @@
 - CHECK_COMMANDS: <各Acceptance Criterionに対応する検証コマンド。渡された採用済みのコマンドも含める>
 - CHECKS_RUN: <各CHECK_COMMANDと結果 (PASS | FAIL | NOT_RUN (理由))>
 - REVIEW_ONLY: <自動検査で覆えないcriterionがあるtask ID。無ければ none>
-- REPRODUCTION: <バグ修正のtaskごとの証拠の段階 (test | observation | instrumentation。testでなければ届かない理由)、再現の手順、修正前の出力と原因、修正後の結果。バグ修正が無ければ N/A>
+- REPRODUCTION: <バグ修正のtaskでは、証拠の段階 (test | observation | instrumentation。testでなければ届かない理由)、再現の手順、修正前の出力と原因、修正後の結果。`kind: feature` のbriefでは、完了条件ごとのテストの変更前の失敗と変更後の成功の出力。どちらでもなければ N/A>
 - FILES_CHANGED: <変更ファイルのカンマ区切り一覧>
 - CONVENTION_FIXES: <直した既存の規約違反と、振る舞いを保ったことの根拠。無ければ none>
 - TESTS_RUN: <実行した検証コマンドと最終結果。実行していないものは NOT_RUN (理由)>
+- PRINCIPLES: <判断に効いた原則のファイル名と、それで変えた選択。本体を読んでいない原則は挙げない。無ければ none>
 - CONCERNS: <任意。reviewerに注意してほしい非ブロッキングの懸念>
 - BLOCKER: <BLOCKEDの場合のみ。完了を妨げているもの>
 - BLOCKER_REMEDIATION: <BLOCKEDの場合のみ。何があれば解除できるか>

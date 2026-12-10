@@ -1,4 +1,4 @@
-# 教訓を構造で表す(Encode Lessons in Structure)
+# 教訓を構造で表す (`encode-lessons-in-structure.md`)
 
 同じ注意を2回書いている、または同じ誤りを繰り返し直していると気づいたら、文章を足す代わりに、型、lint、テスト、実行時のcheck、scriptで表す。
 

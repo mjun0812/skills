@@ -28,7 +28,7 @@ Take an approved spec or brief through implementation task by task, verification
 
 ## Behavior
 
-- The kind of source decides the mode. A local spec directory runs in spec mode; a brief or a standalone Markdown file runs in doc mode. The `kind` in a brief's frontmatter (`bug`, `refactor`, or `perf`) changes the perspective given to the implementer and the reviewer.
+- The kind of source decides the mode. A local spec directory runs in spec mode; a brief or a standalone Markdown file runs in doc mode. The `kind` in a brief's frontmatter (`bug`, `refactor`, `perf`, or `feature`) changes the perspective given to the implementer and the reviewer.
 - An issue number is resolved by looking for an active spec with `Source: #<number>` and running in spec mode. If there is none, the request is handed to mjun-start and the skill ends. A request with no spec, brief, or design doc is also handed to mjun-start with the request attached, and the skill ends.
 - The implementation never goes beyond the contract's Scope. An additional request that the contract does not cover stops the run once the current task is finished, and the skill points out that the spec has to be refined first.
 - Nothing that stays in the repository or goes to GitHub contains spec-internal identifiers such as task IDs, AC numbers, or `.mjun/` paths. `scripts/check_internal_ids.sh` checks this mechanically, and any hit is rewritten.
@@ -45,12 +45,8 @@ Take an approved spec or brief through implementation task by task, verification
 ## Dependencies
 
 - Skills: [`git-commit`](../../git/git-commit/README.md), [`github-pr-create`](../../github/github-pr-create/README.md), [`mjun-start`](../mjun-start/README.md)
-- Files of other mjun-* skills read by relative path: `SKILL.md` and `templates/feature.md` of [`mjun-verify`](../mjun-verify/README.md), and `SKILL.md` and `scripts/` of [`mjun-rule-lint`](../mjun-rule-lint/README.md). These skills must be installed together with this one
+- Files of other mjun-* skills read by relative path: `principles/` of [`mjun-principles`](../mjun-principles/README.md), `SKILL.md` and `templates/feature.md` of [`mjun-verify`](../mjun-verify/README.md), and `SKILL.md` and `scripts/` of [`mjun-rule-lint`](../mjun-rule-lint/README.md). These skills must be installed together with this one
 - Optional: [`agent-browser`](https://github.com/vercel-labs/agent-browser), which the verifier uses to operate changes that have a screen in a real browser
 - `git`, `gh`, `zsh`, `shasum`, and `tsort`. Optionally `gitleaks` (without it, the secrets check reports `NOT_RUN`)
-
-## Source
-
-The principles in `principles/` are based on the principles of pstack from cursor/plugins (MIT License).
 
 See [SKILL.md](SKILL.md) for the full procedure.

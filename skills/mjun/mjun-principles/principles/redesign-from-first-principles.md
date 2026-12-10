@@ -1,4 +1,4 @@
-# 前提から設計し直す (Redesign from First Principles)
+# 前提から設計し直す (`redesign-from-first-principles.md`)
 
 新しい要求を既存の設計へ継ぎ足さない。最初からその要求があったら何を作るかを考え、その形へ寄せる。
 

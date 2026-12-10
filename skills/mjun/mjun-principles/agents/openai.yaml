@@ -1,0 +1,7 @@
+interface:
+  display_name: "mjun-principles"
+  short_description: "mjun-*のskillが共有する、コードの書き方と作業の進め方の原則と索引"
+  default_prompt: "$mjun-principles の索引を読み、この作業に当てはまる原則を挙げてください。"
+
+policy:
+  allow_implicit_invocation: false

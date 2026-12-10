@@ -28,7 +28,7 @@
 
 ## 動作
 
-- sourceの種類でmodeが決まる。Local specのディレクトリはspec mode、briefと単発Markdownはdoc modeになる。briefのfrontmatterの`kind`(`bug` / `refactor` / `perf`)は、implementerとreviewerに渡す観点を変える。
+- sourceの種類でmodeが決まる。Local specのディレクトリはspec mode、briefと単発Markdownはdoc modeになる。briefのfrontmatterの`kind`(`bug` / `refactor` / `perf` / `feature`)は、implementerとreviewerに渡す観点を変える。
 - Issue番号は、`Source: #<番号>`を持つactiveなspecを探してspec modeで進める。無ければmjun-startへ渡して終了する。spec・brief・設計docのどれも無い依頼も、依頼内容を添えてmjun-startへ渡して終了する。
 - 実装はcontractのScopeの外へ広げない。contractに無い追加要求は、現在のtaskを終えた時点で止め、specの磨き直しが先に必要であることを案内する。
 - repositoryに残るものとGitHubへ出すものに、task ID、AC番号、`.mjun/`のパスなど、spec内部の識別子を書かない。`scripts/check_internal_ids.sh`で機械的に確かめ、検出されたら書き換える。
@@ -45,12 +45,8 @@
 ## 依存
 
 - Skill: [`git-commit`](../../git/git-commit/README_ja.md)、[`github-pr-create`](../../github/github-pr-create/README_ja.md)、[`mjun-start`](../mjun-start/README_ja.md)
-- 相対パスで読む他のmjun-*のファイル: [`mjun-verify`](../mjun-verify/README_ja.md)の`SKILL.md`と`templates/feature.md`、[`mjun-rule-lint`](../mjun-rule-lint/README_ja.md)の`SKILL.md`と`scripts/`。これらのskillも一緒にinstallされている必要がある
+- 相対パスで読む他のmjun-*のファイル: [`mjun-principles`](../mjun-principles/README_ja.md)の`principles/`、[`mjun-verify`](../mjun-verify/README_ja.md)の`SKILL.md`と`templates/feature.md`、[`mjun-rule-lint`](../mjun-rule-lint/README_ja.md)の`SKILL.md`と`scripts/`。これらのskillも一緒にinstallされている必要がある
 - 任意: [`agent-browser`](https://github.com/vercel-labs/agent-browser)。verifierが画面を持つ変更を実ブラウザで操作するときに使う
 - `git`、`gh`、`zsh`、`shasum`、`tsort`。任意で`gitleaks`(無ければsecretsの確認は`NOT_RUN`になる)
-
-## 出典
-
-`principles/`の原則は、cursor/pluginsのpstack(MIT License)のprincipleを元にしている。
 
 手順の詳細は[SKILL.md](SKILL.md)を参照。

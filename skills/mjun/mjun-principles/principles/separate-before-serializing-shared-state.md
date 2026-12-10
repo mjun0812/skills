@@ -1,4 +1,4 @@
-# 共有をやめてから直列化を考える (Separate Before Serializing Shared State)
+# 共有をやめてから直列化を考える (`separate-before-serializing-shared-state.md`)
 
 並行に動く処理が同じ状態を書き換えうるなら、まず同じ書き込み先が要るのかを問う。要らなければ共有をやめる。共有が本当に要るときだけ、構造で直列化する (lockファイル、段階の分離、書き手を1つに限る、compare-and-swap)。
 

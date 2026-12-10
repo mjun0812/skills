@@ -1,4 +1,4 @@
-# 何度実行しても同じ結果にする (Make Operations Idempotent)
+# 何度実行しても同じ結果にする (`make-operations-idempotent.md`)
 
 状態を変える操作は、何回実行しても、前回の実行が途中で落ちていても、同じ正しい状態に収束させる。
 
