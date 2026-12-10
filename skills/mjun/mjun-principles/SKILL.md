@@ -2,7 +2,7 @@
 name: mjun-principles
 description: >-
   mjun-*のskillが共有する、コードの書き方と作業の進め方の原則と、その索引を持つSkill。
-  mjun-specifyとmjun-implementの手順から読まれる。ユーザーが「mjun-principlesで」のように名前で指定したときだけ使うこと。
+  mjun-implementの手順から読まれる。ユーザーが「mjun-principlesで」のように名前で指定したときだけ使うこと。
 disable-model-invocation: true
 ---
 

@@ -19,7 +19,7 @@
 3. 依頼の範囲を直し、手順2のテストを通す。触るファイルに、repositoryの規約(`AGENTS.md`・`CLAUDE.md`)への既存の違反があれば、振る舞いを変えずに直せる範囲で直す。利用者向けの文書(READMEなど)に使い方が書かれていれば、足した振る舞いも書き足す
 4. 変更したファイルに関係するlint、型チェック、テストを、repositoryの自動化(CI設定、タスクランナー、manifest)から選ぶ。それを1行1コマンドのファイルに書き、`zsh <skill-dir>/../mjun-implement/scripts/run_checks.sh <repo-root> <repo-root>/.mjun/runs/direct direct <commands-file>` で実行する。`.mjun/lint/` があれば、`zsh <skill-dir>/../mjun-rule-lint/scripts/run_local_lint.sh <repo-root> HEAD` も同じファイルへ加える(repositoryに含めないlocalのlintで、未commitの変更だけを見る)。関係するテストが無ければ、lintと型チェックだけでよい。失敗したら直し、範囲内で直せなければ重い種類へ切り替える
 5. 新しい振る舞いを足したときは、アプリを1回動かして、その振る舞いを依頼の例どおりに観察する。`.mjun/verify/README.md` があれば、その手順で起動と操作をする。無ければ、READMEなどに書かれた起動方法で動かす。テストが通っても、実物では動かないことがあるからである
-6. `zsh <skill-dir>/../mjun-implement/scripts/check_internal_ids.sh diff HEAD` を実行する。repositoryに `.mjun/` のパスやspec内部の識別子を残さないためである
+6. `zsh <skill-dir>/../mjun-implement/scripts/check_internal_ids.sh diff HEAD` を実行する。repositoryに `.mjun/` のパスやtask IDのような内部の識別子を残さないためである
 7. 差分を読み直す。依頼したことだけが変わっているか、関係の無い変更や消し忘れが無いか、既存の振る舞いが変わっていないかを見る。既存の振る舞いが変わっていれば、重い種類へ切り替える
 8. `git-commit` skillで、自分の変更だけをcommitする。commitの本文には、決めたことと、直した規約違反を書く。PRを作る場合は、続けて `github-pr-create` skillを呼び(sourceがIssueならその番号を `spec` として渡す)、作成後に元のbranchへ戻る
 9. 結果の報告に、決めたことを1行ずつ並べる。人間はここで、agentが決めたことを確かめ、違えば直しを依頼する

@@ -32,7 +32,7 @@ dialogへの自動応答も同じ理由で絞る。自動で答えてよいの�
 
 ## Arguments
 
-- `tasks` (任意): 最初に流すtaskの一覧。会話中の箇条書き、`.mjun/specs/<slug>/tasks.md` の `ready` task、または単発Markdownのパス。省略したらmodeに入ってユーザーの依頼を待つ
+- `tasks` (任意): 最初に流すtaskの一覧。会話中の箇条書き、または単発Markdownのパス。省略したらmodeに入ってユーザーの依頼を待つ
 
 ## workerのagent種別とモデル
 
@@ -208,7 +208,6 @@ orchestratorの画面にworkerの状態を並べるprogram (status lineやplugin
 - `slug` (kebab-case、20文字以内) とagent種別
 - kind: 作業場所を誰が用意するかで決める。`/mjun-implement` と、skillを使わずにtracked fileを変更する作業は、orchestratorがworktreeを用意する `worktree`。自分でworktreeやcheckoutを用意するskillと、ファイルを変更しない調査・レビュー・質問は `tab`
 - branch名 (kind `worktree` のみ): `<type>/<slug>`。依頼にIssue番号 `#N` があれば `<type>/<N>-<slug>`。`<type>` はConventional Commitsの種別。`git rev-parse --verify --quiet refs/heads/<branch>` で既存branchと衝突したら末尾に `-2`, `-3` を付ける
-  - 例外として、`/mjun-implement` の対象spec (引数のslugの `.mjun/specs/<slug>/`、`#N` なら `spec.md` に `Source: #N` を持つspec) の `tasks.md` に `Implementation Branch: <branch>` があれば、そのbranch名を使う。Herdrが既存branchをcheckoutし、skillがresumeとして採用する。そのbranchが別のworktreeにcheckout済みのため `herdr worktree create` が失敗したら、kindを `tab` に変えてskillに任せる
 - 依頼文: 人間がworkerのpaneに打つのと同じ文面。skillを使う作業ならskillの呼び出しと引数を書く (例: `/mjun-implement #12 --pr`)。ユーザーが指定したオプションはそのまま含め、ユーザーが決めていないことは補わない
   - boardの `Finish` が `任せる` 以外なら、「仕上げ方」に従って含める
   - 終わったtaskの続きなら、どのtaskの続きかをslugで添える(例: 「task `run-local` の続き」)。経緯や今の状態は書き写さなくてよい。workerがmemoryとそのtaskの報告ファイルで読めるうえ、orchestratorが書き写した値は古くなっていることがある

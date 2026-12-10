@@ -1,6 +1,6 @@
 # briefの形式
 
-briefは、バグ修正・refactoring・性能改善と、specを作らない新規機能で、mjun-startが集めた事実をmjun-implementへ渡すファイルである。mjun-implementはdoc modeでこれを読み、`完了条件` を成功の定義、`範囲` をBoundaryとして扱う。implementerとreviewerはbriefに書かれたことだけを頼りに作業するので、依頼者しか知らない事実を書き漏らさない。
+briefは、小さな変更を除く作業で、mjun-startが集めた事実をmjun-implementへ渡すファイルである。mjun-implementはdoc modeでこれを読み、`完了条件` を成功の定義、`範囲` をBoundaryとして扱う。implementerとreviewerはbriefに書かれたことだけを頼りに作業するので、依頼者しか知らない事実を書き漏らさない。
 
 ```markdown
 ---

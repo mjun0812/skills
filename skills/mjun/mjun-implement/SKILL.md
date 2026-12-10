@@ -1,50 +1,48 @@
 ---
 name: mjun-implement
 description: >-
-  承認済みのspec (`.mjun/specs/` のLocal spec、GitHub Issue番号、または単発の設計doc) や、mjun-startが書いたbrief (`.mjun/briefs/`) を起点に、task単位の実装からAcceptance Criteriaの照合、commit、必要ならPR作成までを一気通貫で行うSkill。
-  ユーザーが「#Nを実装して」「このspecを実装して」「実装してPRまで」のように依頼したら使うこと。
-  specの作成・磨き上げ・承認や、未取り込みIssueの取り込みには使わない。
-  spec・brief・設計docのどれも無い作業の依頼にも使わない (mjun-startが作業の種類を振り分ける)。
+  mjun-startが書いたbrief (`.mjun/briefs/`、またはそれを指すGitHub Issue番号) や単発の設計docを起点に、task単位の実装からAcceptance Criteriaの照合、commit、必要ならPR作成までを一気通貫で行うSkill。
+  ユーザーが「#Nを実装して」「このbriefを実装して」「実装してPRまで」のように依頼したら使うこと。
+  briefの作成や、briefの無いIssueの取り込みには使わない。
+  brief・設計docのどちらも無い作業の依頼にも使わない (mjun-startが作業の種類を振り分ける)。
   呼び出し元から作業指示を渡された実装担当 (SubAgentやorchestratorのworker) は、指示がこのSkillの実行を明示しているときだけ使い、それ以外はその指示に従う。
 allowed-tools: Task, Read, Write, Edit, Glob, Grep, Bash(gh:*), Bash(git:*), Bash(jq:*), Bash(cd:*), Bash(cat:*), Bash(ls:*), Bash(shasum:*), Bash(zsh:*), AskUserQuestion, Skill(git-commit), Skill(github-pr-create), Skill(mjun-start)
 ---
 
 # mjun-implement
 
-承認済みのspecを、taskごとの実装・レビュー・commitを経て、選ばれた方法 (PR、local commit、fast-forward merge) で届けるSkill。
-メイン会話 (以下、親) は、検査、worktree、SubAgentへの受け渡し、進捗の永続化、結果の検証、片付けを担う。実装 (Phase 3) はSubAgentに任せ、commitとPR作成 (Phase 4) は `git-commit` skillと `github-pr-create` skillに任せる。
+briefや単発の設計docを、taskごとの実装・レビュー・commitを経て、選ばれた方法 (PR、local commit、fast-forward merge) で届けるSkill。
+メイン会話 (以下、親) は、検査、worktree、SubAgentへの受け渡し、進捗の管理、結果の検証、片付けを担う。実装 (Phase 3) はSubAgentに任せ、commitとPR作成 (Phase 4) は `git-commit` skillと `github-pr-create` skillに任せる。
 
 全Phaseを通して、次のことを守る。
 
 - SubAgentの完了主張を検証の代わりにしない。判定は、親が `run_checks.sh` で実行した検査、reviewerとverifierの判定、親自身の照合の結果だけで行う。報告をそのまま信じると、検証を経ていない変更がcommitされる
-- repositoryに残るもの (コード、コメント、テスト名、ファイル名) とGitHubへ出すもの (commit message、PRのタイトルと本文) に、spec内部の識別子 (task ID、AC番号、Requirement番号、`.mjun/` のパス、`spec.md` / `tasks.md`) を書かない。specはrepositoryに無い内部文書で、番号は再分解で変わる。`zsh <skill-dir>/scripts/check_internal_ids.sh` (以下、ID検査) で機械的に確かめ、検出されたら振る舞いや目的を表す言葉に書き換える
-- 実装をcontractのScope (doc modeでは本文に書かれた範囲) の外へ広げない。contractに無い追加要求を受けても `spec.md` を書き換えて実装に入らず、現在のtaskを終えた時点で止めて、specの磨き直し (承認を含む) が先に必要であることを案内する。contractは人間が承認した範囲であり、実装側で広げると、承認を経ていない変更が入る
-- spec modeの `tasks.md` の作成と作り直しは、[references/task-planning.md](references/task-planning.md) の分解規則と書き込みの規則に従う
+- repositoryに残るもの (コード、コメント、テスト名、ファイル名) とGitHubへ出すもの (commit message、PRのタイトルと本文) に、作業の内部の識別子 (task ID、`.mjun/` のパス) を書かない。briefや設計docはrepositoryに無い内部文書で、task IDは分解し直すと変わる。`zsh <skill-dir>/scripts/check_internal_ids.sh` (以下、ID検査) で機械的に確かめ、検出されたら振る舞いや目的を表す言葉に書き換える
+- 実装をcontract (sourceの本文) に書かれた範囲の外へ広げない。contractに無い追加要求を受けてもsourceを書き換えて実装に入らず、現在のtaskを終えた時点で止めて、sourceの書き直しが先に必要であることを案内する。contractは依頼者と決めた範囲であり、実装側で広げると、確かめていない変更が入る
 - 量の多い読み込み(長いログ、大きなファイル、広い範囲のコードの調査)を、親の文脈に入れない。SubAgentに調べさせ、要約と該当箇所のパスだけを受け取る。親の文脈があふれると、判断の質が落ち、要約された不正確な経緯をもとに残りのPhaseを進めることになる
 
 ## Arguments
 
-- `source` (必須): 実装対象。GitHub Issue番号 (`#123` / `123`)、`.mjun/specs/<slug>` のLocal specディレクトリ、`.mjun/briefs/<slug>.md` のbrief、または単発Markdownのパス
+- `source` (必須): 実装対象。GitHub Issue番号 (`#123` / `123`)、`.mjun/briefs/<slug>.md` のbrief、または単発Markdownのパス
 - `--pr` / `--no-pr` / `--merge` (任意): 実装をPRとして届けるか、local commitまでで終えるか、base branchへfast-forward mergeして届けるか。いずれも未指定なら、worktree作成前に確認する (長時間の自律実装の最後で確認待ちにしない)
 
 ### source種別
 
-- `.mjun/specs/<slug>` のディレクトリ、またはその配下のファイルパス → spec mode
-- Issue番号またはGitHub URL → 取り込み済みspecへの逆引き (下記) を経てspec mode
-- `.mjun/briefs/<slug>.md` → doc mode。mjun-startがバグ修正・refactoring・性能改善と、specを作らない新規機能のために書いたbriefで、frontmatterの `kind` (`bug` / `refactor` / `perf` / `feature`)によって、Phase 3でimplementerとreviewerに渡す観点が変わる
-- その他のMarkdownパス → doc mode。ファイル全文 (frontmatterを除く) を起点とする
-- spec・brief・設計docのどれも無い作業の依頼を渡されたら、依頼内容を添えてmjun-startへ渡し、このskillを終える。作業の種類によって進め方の重さが違うので、振り分けはmjun-startが持つ
+sourceはどれもMarkdownの文書で、その本文 (frontmatterを除く) をcontractとして進める (doc mode)。
 
-spec modeでは、specディレクトリ配下の `spec.md`、`design.md`、`skeleton.patch`、`tasks.md` を読む。specの判断は `design.md` の `## Decisions` にある。taskに関係する判断は、Phase 3の受け渡しファイルでSubAgentへ渡す。
+- `.mjun/briefs/<slug>.md` → brief。mjun-startがバグ修正・refactoring・性能改善・新規機能のために書いたもので、frontmatterの `kind` (`bug` / `refactor` / `perf` / `feature`)によって、Phase 3でimplementerとreviewerに渡す観点が変わる
+- Issue番号またはGitHub URL → briefへの逆引き (下記) を経てbriefとして扱う
+- その他のMarkdownパス → 単発の設計doc
+- brief・設計docのどちらも無い作業の依頼を渡されたら、依頼内容を添えてmjun-startへ渡し、このskillを終える。作業の種類によって進め方の重さが違うので、振り分けはmjun-startが持つ
 
 ### Issue番号の逆引き
 
-Issueの取り込みと磨き上げはspec作成側の仕事であり、Issueが直接実装できる品質かをこのskillで判断しない。
+Issueを読んで作業の種類を決め、briefにするのはmjun-startの仕事であり、Issueが直接実装できる品質かをこのskillで判断しない。
 
-1. activeなspec (`status: active`) から `Source: #<number>` を持つものを探す。見つかればそれを対象にする (複数あれば一覧を示して選んでもらう)
-2. 無ければ、Issue番号を添えてmjun-startへ渡し、このskillを終える。`status: done` のspecは作業を終えた使い捨ての文書で、残っていても参照しない (ユーザーが手で削除する)。mjun-startが、新規機能ならmjun-specifyでの取り込みへ、バグ修正などならbriefを書いてこのskillへ戻す
+1. `.mjun/briefs/` から、`status: active` で `Source: #<number>` を持つbriefを探す。見つかればそれを対象にする (複数あれば一覧を示して選んでもらう)
+2. 無ければ、Issue番号を添えてmjun-startへ渡し、このskillを終える。`status: done` のbriefは作業を終えたもので、対象にしない。mjun-startがIssueから作業の種類を決め、briefを書いてこのskillへ戻す
 
-Local specの参照と更新は、メインrepositoryの絶対パスで行う。`.mjun/` はgit管理外なので、新規のworktreeには存在しない。Phase 2でworktree内に `.mjun` へのsymlinkを張り、相対パスでも同じファイルを指すようにする。
+briefの参照と更新は、メインrepositoryの絶対パスで行う。`.mjun/` はgit管理外なので、新規のworktreeには存在しない。Phase 2でworktree内に `.mjun` へのsymlinkを張り、相対パスでも同じファイルを指すようにする。
 
 ## Task
 
@@ -56,19 +54,13 @@ Local specの参照と更新は、メインrepositoryの絶対パスで行う。
    - リポジトリ情報: `gh repo view --json defaultBranchRef,nameWithOwner`。ghが使えなければ `git symbolic-ref --short refs/remotes/origin/HEAD`、それも失敗したら現在のbranchをbaseとする。呼び出し元の依頼が、未mergeのbranchへ積んだworktreeであることを伝えていれば、そのbranchをbaseにする。default branchを基準にすると、積んだ先の変更まで自分の差分に数えるためである
    - source本文、現在のbranch、`git worktree list --porcelain`
    - メインrepositoryのroot (`<repo-root>`): `git rev-parse --path-format=absolute --git-common-dir` の親ディレクトリ。起動場所がworktreeでもメインのcheckoutを指す
-2. 出力言語は、repositoryの既存のPR・commit message・READMEに合わせる (判別できなければ英語)。specや依頼の言語には合わせない。コメント、commit、PRに使う
-3. 内容の確認。次のどれかに当たれば止める。実装依頼そのものを承認の代わりにしない。spec modeでは先に `zsh <skill-dir>/scripts/check_spec_format.sh <spec-dir>` で形式を確かめ、指摘を次のように振り分ける。tentativeとAC件数の指摘は、下の該当項目と手順4で扱う。taskの形式の指摘(見出し、フィールド、Statusの語彙、Blocked byの実在と循環、specのACとの写しの食い違い)は、[task-planning.md](references/task-planning.md) に従って `tasks.md` を直してから確かめ直す。直すのは1回までとし、それでも残れば指摘を示して中止する。`spec.md`、`design.md`、`skeleton.patch` の形式の指摘は、specの磨き直しが要ると案内して中止する
-   - spec modeで、`spec.md` が `approval: approved` でない、または `design.md` か `skeleton.patch` が無い。中止して、contractの承認と、実装設計や骨組みの作成のうち足りないものを案内する。`tasks.md` が無いだけなら止めず、手順4で作る
-   - doc modeで、Goal、受け入れ基準、実装方針など、方針の判断に要る情報が欠けている。コードを読めば分かる事実は自分で調べる。方針を推測で補わず、欠けている項目を具体的に挙げて中止する。briefでは、種類ごとの節、`完了条件`、`範囲` がそろっていれば足りる (実装方針はimplementerが決める)。spec modeのcontractの十分性は承認で確定済みなので、ここで判定し直さない
-   - `## Decisions` (doc modeでは本文の要確認の記載) に `Status: tentative` が残っている。承認前に解消されるはずのものなので、一覧を示して進めてよいかをユーザーに確認する。続行が選ばれたら、該当decisionの `Status:` 行を消して `Owner: human` にする。再実行のたびに同じ箇所で止まらないためである
-   - `Source: #N` を持つspecで、`gh issue view <N> --json state,body,comments` が取り込み後の変化を示す。closedなら実装済みの可能性を警告して続行を確認する。新しいコメントや本文の変更があれば内容を示し、specへ反映するかを確認する。mjun-specifyの投影 (本文の区切り行 `<!-- projected-spec -->` より下と、先頭行が区切り行のコメント) は、変化に数えない。反映するなら `approval: pending` へ戻してから反映し、更新後のcontractの承認を得て `approved` に戻す。承認されなければ中止する
-   - `Source: #N` を持つbriefで、Issueがclosedになっている。実装済みの可能性を警告して続行を確認する
-   - spec modeで、`spec.md` の `## Dependencies` にある `spec: <slug>` のspecが `status: active` のまま残っている。先にそのspecの実装を終える必要があると案内して中止する。`status: done` か、存在しない (作業を終えた後に手で削除された) specは、依存を満たしたものとして扱い、そう判断したことを実装方針と一緒に示す
+2. 出力言語は、repositoryの既存のPR・commit message・READMEに合わせる (判別できなければ英語)。sourceや依頼の言語には合わせない。コメント、commit、PRに使う
+3. 内容の確認。次のどれかに当たれば止める
+   - Goal、受け入れ基準、実装方針など、方針の判断に要る情報が欠けている。コードを読めば分かる事実は自分で調べる。方針を推測で補わず、欠けている項目を具体的に挙げて中止する。briefでは、種類ごとの節、`完了条件`、`範囲` がそろっていれば足りる (実装方針はimplementerが決める)
+   - 本文に要確認の記載 (決まっていない論点) が残っている。一覧を示して進めてよいかをユーザーに確認する
+   - `Source: #N` を持つbriefで、`gh issue view <N> --json state` がclosedを示す。実装済みの可能性を警告して続行を確認する
 4. taskキューを組む
-   - spec modeでは `tasks.md` をキューにする。無ければ [task-planning.md](references/task-planning.md) に従って作る。`Status: done` のtaskは完了扱いで飛ばす(resume)。`Status: blocked` のtaskは、`Resume when` が満たされたと確認できたものだけ `ready` に戻す
-   - Acceptance Criteriaが24件を超えるtask(手順3の形式の確認が件数で指摘する)は、分解規則の大きさを外れている。そのtaskを [task-planning.md](references/task-planning.md) に従って作り直し、読み直したキューを使う
-   - 全taskが `done` でも終了しない。記録済みbranchからresumeし、Phase 3.3とPhase 4をやり直す
-   - doc modeでは [分解規則](references/task-planning.md#分解規則) と [Task形式](references/task-planning.md#task形式) で会話内のキューを作る。`tasks.md` は作らない
+   - [分解規則](references/task-planning.md#分解規則) と [Task形式](references/task-planning.md#task形式) で、会話内のキューを作る
    - 依存順 (Blocked by) に並べる。実行できるのは、`Blocked by` の全taskが `done` のtaskだけである。blocked taskに依存するtaskは依存待ちに残す
 5. どこまで進めるかが未指定なら、AskUserQuestion (使えなければテキストの選択肢) で確認する。GitHub remoteが無ければ `--no-pr` と `--merge` の2択にする。
 6. 実装方針とtask一覧を簡潔に示し、確認を取らずにPhase 2へ進む
@@ -80,21 +72,17 @@ Local specの参照と更新は、メインrepositoryの絶対パスで行う。
 - linked worktreeである (`git rev-parse --git-dir` と `--git-common-dir` が異なる)
 - checkoutしているbranchがbase branchではない
 - `git status --porcelain` が空である
-- spec modeの `tasks.md` に `Implementation Branch:` が無いか、そのbranchと同じである
 
-この場合は手順4の `.mjun` のsymlinkと手順5〜7だけを行う。満たさなければ手順1から行う。
+この場合は手順3の `.mjun` のsymlinkと手順4〜5だけを行う。満たさなければ手順1から行う。
 
-1. branch名候補: `<type>/<slug>` (specかbriefが `Source: #N` を持てば `<type>/<N>-<slug>`)。`<type>` はConventional Commitsの種別(briefの `kind` が `bug` なら `fix`、`refactor` なら `refactor`、`perf` なら `perf`。判別できなければ `feat`)、`<slug>` はタイトルのkebab-case (英数字とハイフン、40文字以内)
-2. resumeの判定: spec modeの `tasks.md` に `Implementation Branch: <branch-name>` があり、そのlocal branchが存在すれば、それを使う。記録されたbranchが無ければ記録を破棄して新規として続ける。新規ではbranch名の衝突を末尾の `-2`, `-3` で避ける。doc modeは常に新規とする
-3. worktreeのパス: `<repo-root>/.tmp/<repo-name>-worktrees/<branch-name>` (衝突したら末尾に `-2`, `-3`)
-4. worktreeを用意する
-   - resumeでは、そのbranchをcheckout済みのworktreeがあれば再利用する (PR作成に失敗して残したもの)。未commit変更が残っていれば中止して報告する。無ければ `git worktree add <worktree-path> <branch-name>`
-   - 新規では `git worktree add -b <branch-name> <worktree-path> <base-branch>` (最新のdefault branchから)
+1. branch名: `<type>/<slug>` (briefが `Source: #N` を持てば `<type>/<N>-<slug>`)。`<type>` はConventional Commitsの種別(briefの `kind` が `bug` なら `fix`、`refactor` なら `refactor`、`perf` なら `perf`。判別できなければ `feat`)、`<slug>` はタイトルのkebab-case (英数字とハイフン、40文字以内)。常に新規のbranchで始め、既存のbranchとの衝突は末尾の `-2`, `-3` で避ける
+2. worktreeのパス: `<repo-root>/.tmp/<repo-name>-worktrees/<branch-name>` (衝突したら末尾に `-2`, `-3`)
+3. worktreeを用意する
+   - `git worktree add -b <branch-name> <worktree-path> <base-branch>` (最新のdefault branchから)
    - 作成に失敗したら中止する
-   - `<worktree-path>/.mjun` が無ければ `ln -s <repo-root>/.mjun <worktree-path>/.mjun` を張る。無いと、worktree内から相対パスで行った `tasks.md` の更新が失われる
-5. spec modeでは、`tasks.md` のtask内容を変えずに、先頭へ `Implementation Branch: <branch-name>` を設定し、`## Implementation Notes` と `## Run Log` が無ければ末尾に足す
-6. branch名、worktreeパス、base branchを覚えておく (Phase 6で使う)
-7. メインrepositoryに `.mjun/verify/README.md` が無ければ、verify-authorを新しく起動し、完了を待たずにPhase 3へ進む。検証手順はアプリの今の振る舞いを書くものなので、実装を待たなくてよい。実装中のworktreeとぶつからないよう、`git worktree add --detach <worktree-path>-verify <base-branch>` でbase branchを別のworktreeに出し、`.mjun` のsymlinkを張って、そこを作業ディレクトリにする。起動promptには、`<skill-dir>/../mjun-verify/SKILL.md` の絶対パスを読んで `--auto` で従うこと、作業ディレクトリ、証拠の置き場所 `<repo-root>/.mjun/evidence/<branch-name>/verify-author/`、一時データの置き場所 `<run-dir>/verify-author/` を書く
+   - `<worktree-path>/.mjun` が無ければ `ln -s <repo-root>/.mjun <worktree-path>/.mjun` を張る。無いと、worktree内から相対パスで行ったbriefの更新が失われる
+4. branch名、worktreeパス、base branchを覚えておく (Phase 6で使う)
+5. メインrepositoryに `.mjun/verify/README.md` が無ければ、verify-authorを新しく起動し、完了を待たずにPhase 3へ進む。検証手順はアプリの今の振る舞いを書くものなので、実装を待たなくてよい。実装中のworktreeとぶつからないよう、`git worktree add --detach <worktree-path>-verify <base-branch>` でbase branchを別のworktreeに出し、`.mjun` のsymlinkを張って、そこを作業ディレクトリにする。起動promptには、`<skill-dir>/../mjun-verify/SKILL.md` の絶対パスを読んで `--auto` で従うこと、作業ディレクトリ、証拠の置き場所 `<repo-root>/.mjun/evidence/<branch-name>/verify-author/`、一時データの置き場所 `<run-dir>/verify-author/` を書く
 
 ### Phase 3: 実装
 
@@ -121,24 +109,22 @@ SubAgentへの文脈は、親が書いたファイルのパスで渡す。LLMは
 - 受け渡しディレクトリ `<run-dir>` は `<repo-root>/.mjun/runs/<branch-name>/` (Git管理外) とする。最初のSubAgentを起動する前に作り、次を置く
   - 使うroleの手順。テンプレート `<skill-dir>/templates/<role>-prompt.md` の後ろに、そのroleの原則のファイルをつなげて、`<run-dir>/<role>-prompt.md` に置く (`cat <テンプレート> <原則のファイル…> > <run-dir>/<role>-prompt.md`)。roleごとの原則は [references/subagent.md](references/subagent.md) の表で決まり、`<skill-dir>/../mjun-principles/principles/` にある。原則を別のファイルの一覧で渡すと、SubAgentはほとんど読まない。手順と同じファイルにあれば、手順と一緒に読まれる
   - 全roleに共通の約束 `<skill-dir>/templates/common.md`
-  - contract (spec modeでは `spec.md`、doc modeではsourceのMarkdown) を `contract.md` として
-  - spec modeでは `design.md`。親が `design.md` を更新したら置き直す
+  - contract (sourceのMarkdown) を `contract.md` として
   - 全原則 `<skill-dir>/../mjun-principles/principles/*.md` を `<run-dir>/principles/` に。種類の観点とreviewerの `NOTES` は原則をファイル名で指すので、roleの手順につなげていない原則も読めるようにしておく
-  - briefなら、`kind` に対応する観点 `<skill-dir>/templates/kind-<kind>.md`。spec modeでも、バグ修正のtaskでは `kind-bug.md` を置く。種類ごとに重視する確かめ方 (バグ修正の再現と原因、refactoringの振る舞い不変、性能改善の計測、新規機能のテスト先行) を、implementerとreviewerにそろえて渡すためである
-- taskごとに `<run-dir>/<task-id>/brief.md` を書く。中身は、task (ID、説明、Boundary、Done when、Blocked by、Acceptance Criteriaと各criterionのテスト)、Phase 1の実装方針、`TASK_BRIEF`、採用済みの `CHECK_FILES` / `CHECK_COMMANDS`、review-onlyのtask、関係するdecision、`design.md` のChange Outline、taskに関係する検証コマンド、Implementation Notes (既知のflakyテストを含む)。検査の一覧などが変わったら、次のSubAgentを起動する前に書き直す
+  - briefなら、`kind` に対応する観点 `<skill-dir>/templates/kind-<kind>.md`。種類ごとに重視する確かめ方 (バグ修正の再現と原因、refactoringの振る舞い不変、性能改善の計測、新規機能のテスト先行) を、implementerとreviewerにそろえて渡すためである
+- taskごとに `<run-dir>/<task-id>/brief.md` を書く。中身は、task (ID、説明、Boundary、Done when、Blocked by、Acceptance Criteria)、Phase 1の実装方針、`TASK_BRIEF`、採用済みの `CHECK_FILES` / `CHECK_COMMANDS`、review-onlyのtask、関係するdecision (briefの `## 決めたこと` や設計docに書かれた判断のうち、taskに関係するもの)、taskに関係する検証コマンド、Implementation Notes (既知のflakyテストを含む)。検査の一覧などが変わったら、次のSubAgentを起動する前に書き直す
 - 起動promptは次の形にする。ファイルの内容は書き写さず、本文にはそのroleだけに渡すものを書く
 
   ```text
   mjun-implementの<role>として作業する。役割と手順は <run-dir>/<role>-prompt.md、全roleに共通の約束は <run-dir>/common.md に従う。
   - worktree: <worktreeの絶対パス> (base: <base branch>、branch: <作業branch>)
   - contract: <run-dir>/contract.md
-  - 実装設計: <run-dir>/design.md (spec modeのみ)
   - 種類の観点: <run-dir>/kind-<kind>.md (置いた場合だけ。implementerとreviewer)
   - task: <run-dir>/<task-id>/brief.md
   <このroleへの差分: 対象task、周回、前回のFINDINGSとREMEDIATION、親の検査結果のパスなど>
   ```
 
-- SubAgentには `<run-dir>` のファイルとworktreeだけを読ませ、`.mjun/specs/` は読ませない。specの中で渡す範囲を親が決めるためである
+- SubAgentには `<run-dir>` のファイルとworktreeだけを読ませ、`.mjun/` の原本は読ませない。渡す範囲を親が決めるためである
 - SubAgentには、一時ファイル、証拠、検証用のデータを消させない。一時のものは `<run-dir>/<role>/` に作らせ、消すのは親である(Phase 6で `<run-dir>` ごと消す)。SubAgentが消そうとすると、環境によっては削除のコマンドごとに承認を求めて止まり、自律実行の途中で人間を待つことになるからである。実装の一部としてコードやテストを消すことは、これに当たらない
 
 #### 検証コマンドと検査
@@ -152,29 +138,19 @@ SubAgentへの文脈は、親が書いたファイルのパスで渡す。LLMは
 - `FAIL (worktreeを書き換えた)` は、formatterの自動修正やlockfileの更新などで内容が変わったことを示す。失敗と同じに扱う
 - toolのtimeoutに収まらない見込みのコマンドは、commands-fileを分けて実行する
 
-判断の要らない確認は、親が `zsh <skill-dir>/scripts/check_mechanical.sh <worktree> <base> [--design <run-dir>/design.md] [--exclude <検査ファイルの一覧>] [--protected <ハッシュのファイル>] [--final] --out <結果のファイル>` でまとめて行う。見るのは、保護した検査ファイルのハッシュ、Change Outlineの外のパス、足した行のTODO類、spec内部の識別子、secrets、骨組みの未実装の残りである。`--protected` には、spec modeでは毎回 `<run-dir>/acceptance.sha256` を渡し、ACのテストのファイルが変わっていないことを確かめる。Phase 3.2の整理では、全検査ファイルのハッシュを渡す。reviewerが同じ確認を自分で回すと、手順と結果が毎回揺れ、判断が要る項目に使う時間も減る。だからreviewerには結果のファイルを渡し、写させるだけにする。`<base>` は、taskの未commitの変更を見るときは `HEAD`、branch全体を見るときはbase branchにする。`--exclude` には、`CHECK_FILES` を1行1パスで書いたファイルを渡す。
+判断の要らない確認は、親が `zsh <skill-dir>/scripts/check_mechanical.sh <worktree> <base> [--protected <ハッシュのファイル>] --out <結果のファイル>` でまとめて行う。見るのは、保護した検査ファイルのハッシュ、足した行のTODO類、内部の識別子、secretsである。`--protected` は、Phase 3.2の整理で全検査ファイルのハッシュを渡すときだけ使う。reviewerが同じ確認を自分で回すと、手順と結果が毎回揺れ、判断が要る項目に使う時間も減る。だからreviewerには結果のファイルを渡し、写させるだけにする。`<base>` は、taskの未commitの変更を見るときは `HEAD`、branch全体を見るときはbase branchにする。
 
 検査ファイルは次のように扱う。
 
-- `CHECK_FILES` はimplementerが作成・変更した検査ファイル全体、`CHECK_COMMANDS` はAcceptance Criterionごとの検証コマンドを指す。spec modeでは、`CHECK_FILES` にtaskのACのテストのファイルを含め、各criterionの `CHECK_COMMANDS` はそのACのテストだけを実行するコマンドにする
-- 検査はimplementerが作成・修正し、妥当性はreviewerがAcceptance Criteriaから判定する。spec modeのACのテストは例外で、承認済みのcontractの一部なので、実装の間は変えない。implementer、debugger、refactorerは書き換えない。ACのテスト自体が誤っていれば、implementerは `BLOCKED` で返し、contractの変更 (`RETURN_TO_SPEC`) として扱う。テストを書き換えて通すと、人間が承認した完了の定義が変わるからである
+- `CHECK_FILES` はimplementerが作成・変更した検査ファイル全体、`CHECK_COMMANDS` はAcceptance Criterionごとの検証コマンドを指す
+- 検査はimplementerが作成・修正し、妥当性はreviewerがAcceptance Criteriaから判定する
 - 後続のtaskで採用済みの検査を直すときは、期待値を実装に合わせて弱めず、変えたファイル・コマンドと理由をRun Logに残す
-
-#### 骨組み
-
-spec modeでは、最初のtaskの前に一度だけ `<spec-dir>/skeleton.patch` をworktreeへ当てる。mjun-specifyが、Acceptance Criteriaを失敗するテストとして新しいテストファイルに書き、テストが呼ぶ型と署名を中身の無い骨組み (`skeleton: not implemented`) として書いたものである。実装は骨組みの中身を埋めて、ACのテストを通す形で進む。
-
-worktreeに骨組みが既に入っていれば、resumeでも当て直さない。入っているかは、ACのテストのファイルがすべてworktreeにあるかで判定する。ACのテストはpatchが新しく作るファイルにだけあるからである。patch全体の逆適用では判定しない。先行のtaskが骨組みの中身を埋めた後は、逆適用が通らないからである。このとき `<run-dir>/acceptance.sha256` が無ければ、手順2と同じ方法で書く。commit済みのACのテストは、保護の確認を通ったものだからである。
-
-1. `<run-dir>` を作り、worktreeで `git apply --3way --index <spec-dir>/skeleton.patch` を実行し、`git reset -q` でstageから外す。stageに残すと、taskのcommitで骨組みだけがcommitされることがある
-2. 当たったら、`LINT_COMMANDS` / `BUILD_COMMANDS` / `TEST_COMMANDS` を、`<name>` を `skeleton` にした `run_checks.sh` で実行する。`LINT_COMMANDS` と `BUILD_COMMANDS` は通り、`TEST_COMMANDS` の失敗はACのテストだけでなければならない。後者は、`TEST_COMMANDS` のログを読んで確かめる。どのACのテストが失敗すべきかは、承認前にmjun-specifyが確かめている (回帰を防ぐACのテストは、骨組みの段階で通ってよい)。条件を満たさなければ、patchかbase branchがspecと合っていない。満たせば、ACのテストのファイルの `shasum -a 256` を、worktreeのrootからのパスで `<run-dir>/acceptance.sha256` に書く。commitはせずに骨組みをworktreeへ残し、最初のtaskのcommitに含める。中身が未実装のままのcommitを履歴に残すと、そのcommitでは足した引数やflagが何もしないまま通り、bisectやrevertで誤りの元になるからである。Run Logに `- skeleton: APPLIED` を残す
-3. 当たらない、または手順2の条件を満たさなければ、骨組みを戻して中止する。worktreeには骨組み以外の変更が無いので、`git reset --hard HEAD` と `git clean -fd` で当てる前に戻せる。ACのテストはcontractの一部なので、骨組み無しでは実装に入れない。理由を示し、mjun-specifyで骨組みを作り直すよう案内する
 
 #### Phase 3の間の約束
 
 - SubAgent共通の約束 (再委譲しない、途中経過を送らない、検証コマンドを前面で実行する、commitしないなど) は [templates/common.md](templates/common.md) にある。追加の委譲は親だけが判断する
 - commitはtaskの承認ごとに親が行う (Phase 3.1)。pushとPR作成はPhase 4まで行わない
-- `git reset --hard` などの破壊的リセットをしない。未commitの成果や他のtaskの変更を失うからである。例外は、Phase 3.2で整理の変更だけを戻す場合と、当たらなかった、または条件を満たさなかった骨組みを戻す場合である
+- `git reset --hard` などの破壊的リセットをしない。未commitの成果や他のtaskの変更を失うからである。例外は、Phase 3.2で整理の変更だけを戻す場合である
 - 複数のtaskを同じworktreeで並列に実装しない。どのtaskの未commit変更かを区別できなくなる
 - 構造化値が無い、または曖昧なときは、作業したSubAgentを継続して1回だけ再要求する。継続できない環境では、そのroleを最初からやり直す (作業していないagentにブロックだけを書かせると捏造になる)
 - SubAgentの報告で `NOT_RUN` の項目は、親が該当コマンドを実行して埋める。推測で埋めない

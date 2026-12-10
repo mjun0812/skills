@@ -13,14 +13,14 @@ Because workers are started without permission prompts, the skill runs only when
 
 ```text
 /mjun-orchestrate
-/mjun-orchestrate .mjun/specs/<slug>/tasks.md
+/mjun-orchestrate todo.md
 ```
 
 ## Arguments
 
-| Argument | Effect                                                                                                                                                                                                                                                  |
-| -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tasks`  | The list of tasks to dispatch first (optional): a bulleted list in the conversation, the `ready` tasks of `.mjun/specs/<slug>/tasks.md`, or the path of a single Markdown file. Without it, the skill enters the mode and waits for the user's request. |
+| Argument | Effect                                                                                                                                                                                              |
+| -------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tasks`  | The list of tasks to dispatch first (optional): a bulleted list in the conversation, or the path of a single Markdown file. Without it, the skill enters the mode and waits for the user's request. |
 
 ## Behavior
 
@@ -56,7 +56,7 @@ The following four rules hold in every situation.
 
 - Skill: `herdr` (read to follow the Herdr CLI's syntax, IDs, and the meaning of states; not in this repository, distributed from [Herdr](https://github.com/herdrdev/herdr))
 - Skill: `rex` (read to follow the Rex CLI's syntax when running on Rex; not in this repository, installed by `rex skill setup`)
-- Skill written into the worker's request text: [`mjun-implement`](../mjun-implement/README.md). When the target spec's `tasks.md` has `Implementation Branch:`, that branch is used for the worktree
+- Skill written into the worker's request text: [`mjun-implement`](../mjun-implement/README.md)
 - `herdr` or `rex`, `git`, `jq`, and `zsh`, plus the worker's CLI (`claude`, `codex`, `opencode`, `agy`) for the chosen agent kind
 - The Stop hook (`hooks/orch-worker-report.sh`) used for completion notices from claude and codex workers, and the notification plugin (`opencode/plugins/yobirin-notify`) used for opencode workers. Neither is included in this repository
 - For `status.sh --json` to return a worker's latest activity, a hook (`hooks/orch-worker-activity.sh`) has to write one line to `<run-dir>/<slug>.activity` whenever the worker runs a tool. The other fields are returned without it. It is not included in this repository

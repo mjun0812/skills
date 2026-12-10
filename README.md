@@ -139,15 +139,13 @@ Skills marked × in the `auto-invoke` column run only when the user names them.
 
 ### [mjun](skills/mjun)
 
-A development flow that connects routing a request, writing a spec, implementing it, and verifying it. Working documents live under `.mjun/` in the target repository. The skills read each other's files by relative path, so install all nine together.
+A development flow that connects routing a request, writing a brief, implementing it, and verifying it. Working documents live under `.mjun/` in the target repository. The skills read each other's files by relative path, so install all seven together.
 
 | skill                                            | auto-invoke | Description                                                                                                                                     |
 | ------------------------------------------------ | :---------: | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | [mjun-start](skills/mjun/mjun-start)             |      ○      | Route a development request to a small change, bug fix, refactoring, performance improvement, or new feature, and run a flow of matching weight |
-| [mjun-specify](skills/mjun/mjun-specify)         |      ○      | Polish an idea or issue into a spec that an implementer can start without further research                                                      |
-| [mjun-grilling](skills/mjun/mjun-grilling)       |      ○      | Resolve the open decisions in a plan, design, or spec by asking the user                                                                        |
-| [mjun-spec-review](skills/mjun/mjun-spec-review) |      ○      | Check the existing-code facts a spec relies on in a fresh context and return only mismatches backed by a line of code                           |
-| [mjun-implement](skills/mjun/mjun-implement)     |      ○      | Carry an approved spec or brief from task-by-task implementation through commit and PR creation                                                 |
+| [mjun-grilling](skills/mjun/mjun-grilling)       |      ○      | Resolve the open decisions in a plan or design by asking the user                                                                               |
+| [mjun-implement](skills/mjun/mjun-implement)     |      ○      | Carry a brief or design doc from task-by-task implementation through commit and PR creation                                                     |
 | [mjun-orchestrate](skills/mjun/mjun-orchestrate) |      ×      | Drive several worker agents in Herdr or Rex panes, sending requests and answering on the user's behalf                                          |
 | [mjun-principles](skills/mjun/mjun-principles)   |      ×      | Hold the principles for writing code and running work that the mjun-* skills share, with their index; read by the other mjun-* skills           |
 | [mjun-rule-lint](skills/mjun/mjun-rule-lint)     |      ○      | Turn written code conventions into local lints that stay out of the repository                                                                  |
@@ -211,9 +209,7 @@ flowchart LR
     github-pr-create --> git-commit
     github-pr-fix --> git-fix-conflict & github-fix-ci & github-resolve-pr-comment
     github-pr-review & self-review --> snapshot-review
-    mjun-start --> mjun-specify & mjun-implement & git-commit & github-pr-create
-    mjun-specify --> mjun-start & mjun-grilling & mjun-spec-review & mjun-implement & github-issue-create
-    mjun-specify -.-> exhtml
+    mjun-start --> mjun-implement & git-commit & github-pr-create
     mjun-implement --> mjun-start & mjun-verify & mjun-rule-lint & git-commit & github-pr-create
     mjun-implement -.-> agent-browser
     mjun-orchestrate -.-> herdr & rex
@@ -244,8 +240,6 @@ External tools each skill depends on are listed below. Without an optional tool,
 | `self-review`               | `git`, `gh`, `jq`                     | `hunk`, `herdr`                  |
 | `snapshot-review`           | `git`                                 | -                                |
 | `mjun-start`                | `git`, `gh`, `zsh`                    | -                                |
-| `mjun-specify`              | `git`, `gh`, `zsh`                    | `open`                           |
-| `mjun-spec-review`          | `git`, `zsh`                          | `gh`                             |
 | `mjun-implement`            | `git`, `gh`, `zsh`, `shasum`, `tsort` | `gitleaks`                       |
 | `mjun-orchestrate`          | `herdr` or `rex`, `git`, `jq`, `zsh`  | -                                |
 | `mjun-principles`           | -                                     | -                                |

@@ -2,13 +2,12 @@
 
 [日本語](README_ja.md)
 
-Hold the principles for writing code and running work that the mjun-* skills share, together with their index. Each principle lives in its own file under `principles/`, and `SKILL.md` is the index that gives one line per principle saying when it applies. In a skill that reads the index, the agent doing the work picks the principles that apply at that moment.
+Hold the principles for writing code and running work that the mjun-* skills share, together with their index. Each principle lives in its own file under `principles/`, and `SKILL.md` is the index that gives one line per principle saying when it applies. When the skill is called by name and the index is read, the agent doing the work picks the principles that apply at that moment.
 
 ## Usage
 
-This is not a skill you call yourself. Other mjun-* skills read it during their procedures, and it is loaded only when named explicitly.
+This is not a skill you call yourself. Other mjun-* skills read it during their procedures, and the index is loaded only when named explicitly.
 
-- [`mjun-specify`](../mjun-specify/README.md): before writing the skeleton and the Acceptance Criteria tests, it reads the index, then the full text of the design principles its procedure names and of any other principle that applies. The types and signatures in the skeleton become a contract that is hard for the implementer to change later.
 - [`mjun-implement`](../mjun-implement/README.md): the principles chosen for each role are appended to the end of that subagent's procedure file. When the principles were handed over as a list of separate files, subagents rarely read them. The index is not handed over.
 
 ## Behavior

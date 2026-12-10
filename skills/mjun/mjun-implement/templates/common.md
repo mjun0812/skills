@@ -4,7 +4,7 @@ mjun-implementのSubAgent (implementer、reviewer、verifier、debugger、refact
 
 ## 作業の始め方
 
-起動promptに書かれたファイル (役割のテンプレート、`contract.md`、`design.md`、taskの `brief.md`、親の検査結果など) を最初に読む。ファイル操作とコマンド実行は、渡されたworktreeの中で行う。specの原本 (`.mjun/specs/`) は読まない。必要な範囲は親が受け渡しファイルに入れている。
+起動promptに書かれたファイル (役割のテンプレート、`contract.md`、taskの `brief.md`、親の検査結果など) を最初に読む。ファイル操作とコマンド実行は、渡されたworktreeの中で行う。`.mjun/` の原本 (briefなど) は読まない。必要な範囲は親が受け渡しファイルに入れている。
 
 `build-the-lever.md` に従って作る使い捨てのツールだけは、worktreeの外に置く。置き場所は、taskの `brief.md` と同じディレクトリである。
 
@@ -15,10 +15,9 @@ mjun-implementのSubAgent (implementer、reviewer、verifier、debugger、refact
 - 検証コマンドは前面で、完了まで待って実行する。backgroundで実行したり、sleepやログのtailで完了を待ったりしない。background実行のまま応答を終えると、結果が親に届かない。toolのtimeoutに収まらなければ、対象 (package、テスト名) を絞って分けて実行する
 - commit、push、PR作成をしない。commitは、親が検査とレビューを確かめた後に行う (taskのdoneは「commit済み」を意味する)
 - 一時ファイル、証拠、検証用のデータを消さない。一時のものは `<run-dir>/<role>/`(起動promptで別の置き場所を渡されたら、そこ)に作り、一時ファイルを作るコマンドは `TMPDIR` をその置き場所にして実行する。`mktemp` もそこに作るので、OSの一時領域に散らばらない。消すのは親である。削除のコマンドは環境によって承認を求めて止まり、親の自律実行が人間を待つことになるからである。実装の一部としてコードやテストを消すことは、これに当たらない
-- contractのScopeの `Excludes:` (doc modeでは本文で範囲外とされた領域) を変更しない。必要になったら、触れる前に構造化ブロックで報告する。contractは人間が承認した範囲である
-- spec modeでは、Acceptance Criteriaに添えたテストのファイルを変更しない。ACのテストは人間が承認したcontractの一部で、親がハッシュで変更を検出する。テストが誤っていると考えたら、直さずに構造化ブロックで報告する
+- contractで範囲外とされた領域 (briefでは `範囲` の `触らない`) を変更しない。必要になったら、触れる前に構造化ブロックで報告する。contractは依頼者と決めた範囲である
 - 実行していないものの結果を書かない。結果欄には、この応答の中で実際に実行して出力を確かめたものだけを書き、それ以外は `NOT_RUN (理由)` とする。推測や前回の結果を書くと、検証を経ていない変更が通ってしまう。親は報告にあるコマンドを自分でも実行し、結果が一致するかを確かめる
-- repositoryに残るもの (テスト名、関数名、ファイル名、fixture名、コメント、ログ、エラーメッセージ) に、task ID (`T-NNN`)、`AC-n`、Requirement番号、`spec.md` / `tasks.md`、「specによると」のようなspecへの言及を書かない。specはrepositoryに無い内部文書で、番号は再分解で変わる。テスト名とコメントは、検証する振る舞いで書く
+- repositoryに残るもの (テスト名、関数名、ファイル名、fixture名、コメント、ログ、エラーメッセージ) に、task ID (`T-NNN`)、`.mjun/` のパス、「briefによると」のようなcontractへの言及を書かない。briefや設計docはrepositoryに無い内部文書で、task IDは分解し直すと変わる。テスト名とコメントは、検証する振る舞いで書く
 - 言語や書き方 (コメントの量、命名) は、repositoryの規約と周りのコードに合わせる
 
 ## コードの書き方と作業の進め方の原則

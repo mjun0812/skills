@@ -29,8 +29,6 @@
     "./skills/mjun/mjun-orchestrate",
     "./skills/mjun/mjun-principles",
     "./skills/mjun/mjun-rule-lint",
-    "./skills/mjun/mjun-spec-review",
-    "./skills/mjun/mjun-specify",
     "./skills/mjun/mjun-start",
     "./skills/mjun/mjun-verify",
     "./skills/planning/experiment-plan",
