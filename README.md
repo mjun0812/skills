@@ -195,12 +195,13 @@ The `japanese-writing` skill merges the rules of `japanese-tech-writing` and `st
 
 ### [tools](skills/tools)
 
-| skill                                           | auto-invoke | Description                                                                                           |
-| ----------------------------------------------- | :---------: | ----------------------------------------------------------------------------------------------------- |
-| [duckdb](skills/tools/duckdb)                   |      ○      | Check the schema of record-based data files with the DuckDB CLI before aggregating or converting them |
-| [ghostty-control](skills/tools/ghostty-control) |      ○      | Control Ghostty windows, tabs, and terminals on macOS via AppleScript                                 |
-| [wezterm-control](skills/tools/wezterm-control) |      ○      | Control wezterm panes, tabs, and windows via `wezterm cli`                                            |
-| [x-read](skills/tools/x-read)                   |      ○      | Read X posts from their URL for free, and use the X API only for search and bookmarks                 |
+| skill                                             | auto-invoke | Description                                                                                           |
+| ------------------------------------------------- | :---------: | ----------------------------------------------------------------------------------------------------- |
+| [duckdb](skills/tools/duckdb)                     |      ○      | Check the schema of record-based data files with the DuckDB CLI before aggregating or converting them |
+| [ghostty-control](skills/tools/ghostty-control)   |      ○      | Control Ghostty windows, tabs, and terminals on macOS via AppleScript                                 |
+| [terminal-browser](skills/tools/terminal-browser) |      ○      | Show pages to the user in a terminal pane with terminal-browser and drive the open tab                |
+| [wezterm-control](skills/tools/wezterm-control)   |      ○      | Control wezterm panes, tabs, and windows via `wezterm cli`                                            |
+| [x-read](skills/tools/x-read)                     |      ○      | Read X posts from their URL for free, and use the X API only for search and bookmarks                 |
 
 ### Skill's Dependencies
 
@@ -225,36 +226,37 @@ Solid lines are required calls; dotted lines are optional calls, loaded when ins
 
 External tools each skill depends on are listed below. Without an optional tool, only the part that uses it is skipped. See each skill's README for details.
 
-| Skill                       | Required                              | Optional                         |
-| --------------------------- | ------------------------------------- | -------------------------------- |
-| `git-commit`                | `git`                                 | -                                |
-| `git-fix-conflict`          | `git`, `gh`                           | -                                |
-| `github-fix-ci`             | `git`, `gh`                           | -                                |
-| `github-issue-create`       | `gh`                                  | -                                |
-| `github-issue-resolve`      | `git`, `gh`                           | -                                |
-| `github-issue-update`       | `gh`                                  | -                                |
-| `github-pr-create`          | `git`, `gh`                           | -                                |
-| `github-pr-fix`             | `git`, `gh`, `jq`                     | -                                |
-| `github-pr-review`          | `git`, `gh`, `jq`, `python3`          | -                                |
-| `github-resolve-pr-comment` | `git`, `gh`, `jq`                     | -                                |
-| `work-report`               | `git`, `gh`, `jq`, `python3` (3.11+)  | -                                |
-| `resume-other-agent`        | `git`, `rg`, `jq`                     | -                                |
-| `experiment-plan`           | -                                     | `oxfmt`                          |
-| `self-review`               | `git`, `gh`, `jq`                     | `hunk`, `herdr`                  |
-| `snapshot-review`           | `git`                                 | -                                |
-| `mjun-start`                | `git`, `gh`, `zsh`                    | -                                |
-| `mjun-specify`              | `git`, `gh`, `zsh`                    | `open`                           |
-| `mjun-spec-review`          | `git`, `zsh`                          | `gh`                             |
-| `mjun-implement`            | `git`, `gh`, `zsh`, `shasum`, `tsort` | `gitleaks`                       |
-| `mjun-orchestrate`          | `herdr` or `rex`, `git`, `jq`, `zsh`  | -                                |
-| `mjun-rule-lint`            | `ast-grep`, `git`, `zsh`              | -                                |
-| `mjun-verify`               | `git`, `zsh`, `curl`                  | `tmux`                           |
-| `writing-skills`            | -                                     | `claude` CLI, `codex` CLI, `git` |
-| `exhtml`                    | `python3`                             | -                                |
-| `duckdb`                    | `duckdb` CLI (1.5+)                   | -                                |
-| `ghostty-control`           | macOS, Ghostty (1.4+)                 | -                                |
-| `wezterm-control`           | `wezterm` CLI                         | -                                |
-| `x-read`                    | `curl`, `jq`                          | `xurl` (search and bookmarks)    |
+| Skill                       | Required                                               | Optional                         |
+| --------------------------- | ------------------------------------------------------ | -------------------------------- |
+| `git-commit`                | `git`                                                  | -                                |
+| `git-fix-conflict`          | `git`, `gh`                                            | -                                |
+| `github-fix-ci`             | `git`, `gh`                                            | -                                |
+| `github-issue-create`       | `gh`                                                   | -                                |
+| `github-issue-resolve`      | `git`, `gh`                                            | -                                |
+| `github-issue-update`       | `gh`                                                   | -                                |
+| `github-pr-create`          | `git`, `gh`                                            | -                                |
+| `github-pr-fix`             | `git`, `gh`, `jq`                                      | -                                |
+| `github-pr-review`          | `git`, `gh`, `jq`, `python3`                           | -                                |
+| `github-resolve-pr-comment` | `git`, `gh`, `jq`                                      | -                                |
+| `work-report`               | `git`, `gh`, `jq`, `python3` (3.11+)                   | -                                |
+| `resume-other-agent`        | `git`, `rg`, `jq`                                      | -                                |
+| `experiment-plan`           | -                                                      | `oxfmt`                          |
+| `self-review`               | `git`, `gh`, `jq`                                      | `hunk`, `herdr`                  |
+| `snapshot-review`           | `git`                                                  | -                                |
+| `mjun-start`                | `git`, `gh`, `zsh`                                     | -                                |
+| `mjun-specify`              | `git`, `gh`, `zsh`                                     | `open`                           |
+| `mjun-spec-review`          | `git`, `zsh`                                           | `gh`                             |
+| `mjun-implement`            | `git`, `gh`, `zsh`, `shasum`, `tsort`                  | `gitleaks`                       |
+| `mjun-orchestrate`          | `herdr` or `rex`, `git`, `jq`, `zsh`                   | -                                |
+| `mjun-rule-lint`            | `ast-grep`, `git`, `zsh`                               | -                                |
+| `mjun-verify`               | `git`, `zsh`, `curl`                                   | `tmux`                           |
+| `writing-skills`            | -                                                      | `claude` CLI, `codex` CLI, `git` |
+| `exhtml`                    | `python3`                                              | -                                |
+| `duckdb`                    | `duckdb` CLI (1.5+)                                    | -                                |
+| `ghostty-control`           | macOS, Ghostty (1.4+)                                  | -                                |
+| `terminal-browser`          | `terminal-browser` CLI, a terminal with kitty graphics | -                                |
+| `wezterm-control`           | `wezterm` CLI                                          | -                                |
+| `x-read`                    | `curl`, `jq`                                           | `xurl` (search and bookmarks)    |
 
 ## Local testing
 
