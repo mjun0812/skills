@@ -40,6 +40,7 @@
     "./skills/review/snapshot-review",
     "./skills/tools/duckdb",
     "./skills/tools/ghostty-control",
+    "./skills/tools/terminal-browser",
     "./skills/tools/wezterm-control",
     "./skills/tools/x-read",
     "./skills/writing/cognitive-rhythm-writing",

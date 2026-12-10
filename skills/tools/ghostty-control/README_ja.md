@@ -4,7 +4,7 @@
 
 macOSのGhosttyのwindow・tab・terminal(split pane)をAppleScript(`osascript`)で操作する。splitの作成・フォーカス移動・リサイズ・zoom・close、tab/windowの作成・切替・リネーム、terminalの表示内容の読み取り、terminalへのコマンド送信と実行結果の確認ができる。
 
-ghosttyと明示して依頼したときだけ使う。ghosttyと明示されていないpane/tab操作の依頼、weztermやtmux、Herdrの操作、Ghostty自体の設定(configやkeybind)の変更、Linux版Ghosttyの操作には使わない。
+ghosttyと明示して依頼したときに使う。`CLAUDE.md`や`AGENTS.md`などの指示が、terminalを明示しないpane/tab操作の操作先をGhosttyと定めているときにも使う。どちらにも当たらないpane/tab操作の依頼、weztermやtmux、Herdrの操作、Ghostty自体の設定(configやkeybind)の変更、Linux版Ghosttyの操作には使わない。
 
 ## 使い方
 

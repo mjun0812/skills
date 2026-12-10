@@ -4,7 +4,7 @@
 
 weztermのpane・tab・windowを`wezterm cli`で操作する。paneの分割・フォーカス移動・リサイズ・zoom・close、tab/windowの作成・切替・リネーム、paneの表示内容の読み取り、paneへのコマンド送信と実行結果の確認を行う。
 
-weztermと明示して依頼したときだけ使う。tmuxやHerdrの操作、weztermと明示されていないpane/tab操作の依頼、wezterm自体の設定(`wezterm.lua`やkeybinding)の変更には使わない。
+weztermと明示して依頼したときに使う。`CLAUDE.md`や`AGENTS.md`などの指示が、terminalを明示しないpane/tab操作の操作先をweztermと定めているときにも使う。どちらにも当たらないpane/tab操作の依頼、tmuxやHerdrの操作、wezterm自体の設定(`wezterm.lua`やkeybinding)の変更には使わない。
 
 ## 使い方
 

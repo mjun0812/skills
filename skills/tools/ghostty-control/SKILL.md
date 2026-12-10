@@ -3,8 +3,9 @@ name: ghostty-control
 description: >-
   macOSのGhosttyのwindow・tab・terminal (split pane) をAppleScript (`osascript`) で操作するskill。splitの作成・フォーカス移動・リサイズ・zoom・close、
   tab/windowの作成・切替・リネーム、terminalの表示内容の読み取り、terminalへのコマンド送信と実行結果の確認を行う。
-  ユーザーが「ghosttyのpaneを分割して」「ghosttyの別paneでコマンドを実行して」のように、ghosttyと明示して依頼したときだけ使うこと。
-  ghosttyと明示されていないpane/tab操作の依頼 (wezterm、tmux、Herdrなど他のterminalやmultiplexerの可能性がある)、Ghostty自体の設定 (configやkeybind) の変更、Linux版Ghosttyの操作には使わない。
+  ユーザーが「ghosttyのpaneを分割して」「ghosttyの別paneでコマンドを実行して」のように、ghosttyと明示して依頼したときに使うこと。
+  CLAUDE.mdやAGENTS.mdなどの指示が、terminalを明示しないpane/tab操作の操作先をGhosttyと定めているときも、ghosttyと明示されたものとして扱う。
+  どちらにも当たらないpane/tab操作の依頼 (wezterm、tmux、Herdrなど他のterminalやmultiplexerの可能性がある)、Ghostty自体の設定 (configやkeybind) の変更、Linux版Ghosttyの操作には使わない。
 allowed-tools: Bash(osascript:*), Bash(sleep:*)
 ---
 

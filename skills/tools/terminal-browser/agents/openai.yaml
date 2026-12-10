@@ -1,0 +1,4 @@
+interface:
+  display_name: "terminal-browser"
+  short_description: "terminal-browserでページをターミナルのpaneに表示して操作する"
+  default_prompt: "$terminal-browser を使って、指定したページをターミナルのpaneに表示し、必要な操作を行ってください。"
