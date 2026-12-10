@@ -3,8 +3,9 @@ name: wezterm-control
 description: >-
   weztermのpane・tab・windowを `wezterm cli` で操作するskill。paneの分割・フォーカス移動・リサイズ・zoom・close、
   tab/windowの作成・切替・リネーム、paneの表示内容の読み取り、paneへのコマンド送信と実行結果の確認を行う。
-  ユーザーが「weztermのpaneを分割して」「weztermの別paneでコマンドを実行して」のように、weztermと明示して依頼したときだけ使うこと。
-  weztermと明示されていないpane/tab操作の依頼 (ユーザーはtmuxとHerdrも併用している)、tmuxの操作、wezterm自体の設定 (wezterm.luaやkeybinding) の変更には使わない。
+  ユーザーが「weztermのpaneを分割して」「weztermの別paneでコマンドを実行して」のように、weztermと明示して依頼したときに使うこと。
+  CLAUDE.mdやAGENTS.mdなどの指示が、terminalを明示しないpane/tab操作の操作先をweztermと定めているときも、weztermと明示されたものとして扱う。
+  どちらにも当たらないpane/tab操作の依頼 (tmuxやHerdrなど他のterminalやmultiplexerの可能性がある)、tmuxの操作、wezterm自体の設定 (wezterm.luaやkeybinding) の変更には使わない。
 allowed-tools: Bash(wezterm:*), Bash(sleep:*)
 ---
 
