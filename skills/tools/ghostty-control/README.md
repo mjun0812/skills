@@ -4,7 +4,7 @@
 
 Controls Ghostty windows, tabs, and terminals (split panes) on macOS via AppleScript (`osascript`). It creates and closes splits, moves the focus between them, and resizes or zooms them. It creates, switches, and renames tabs and windows. It also reads what a terminal shows, sends a command to a terminal, and checks the result.
 
-Use it only when the request names ghostty. Do not use it for pane or tab requests that do not name ghostty. Do not use it to operate wezterm, tmux, or Herdr. Do not use it to change Ghostty's own settings (config or keybinds) or to operate Ghostty on Linux.
+Use it when the request names ghostty. Also use it when instructions such as `CLAUDE.md` or `AGENTS.md` make Ghostty the target of pane and tab requests that name no terminal. Do not use it for pane or tab requests that fit neither case. Do not use it to operate wezterm, tmux, or Herdr. Do not use it to change Ghostty's own settings (config or keybinds) or to operate Ghostty on Linux.
 
 ## Usage
 

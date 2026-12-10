@@ -4,7 +4,7 @@
 
 Operates wezterm panes, tabs, and windows through `wezterm cli`: split, focus, resize, zoom, close, create and rename tabs and windows, read what a pane shows, and send commands to a pane and verify their output.
 
-It is used only when you name wezterm explicitly. tmux and Herdr operations, requests that do not mention wezterm, and edits to wezterm's own configuration (`wezterm.lua`, keybindings) are out of scope.
+It is used when you name wezterm explicitly. It is also used when instructions such as `CLAUDE.md` or `AGENTS.md` make wezterm the target of pane and tab requests that name no terminal. Pane and tab requests that fit neither case, tmux and Herdr operations, and edits to wezterm's own configuration (`wezterm.lua`, keybindings) are out of scope.
 
 ## Usage
 
