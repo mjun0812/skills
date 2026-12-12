@@ -4,7 +4,7 @@
 
 Collect the review comments on a PR, decide how to handle each, fix the code, and reply. It covers all three kinds of comments: inline review threads, review summary bodies, and PR-level issue comments. Each comment is classified as Must Fix, Should Fix, question, or information. Fixes are committed and pushed, and every unresolved inline thread gets a reply. Those replies are the only thing posted to GitHub; the outcome for every comment is shown in the chat as a response summary.
 
-A request such as "レビューコメントが来たので対応して" goes to [`github-pr-fix`](../github-pr-fix/README.md), which calls this skill. Use this skill when you name it explicitly, or when you want only the review comments handled in the current working tree.
+Plain requests such as "レビューコメント来てるよ" or "レビューコメントに対応して" go to [`github-pr-fix`](../github-pr-fix/README.md), which calls this skill. Use this skill when you name it explicitly, or when you want only the review comments handled in the current working tree.
 
 ## Usage
 

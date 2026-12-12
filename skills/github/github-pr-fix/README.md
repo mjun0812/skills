@@ -8,9 +8,10 @@ To fix only conflicts or only CI, use [`git-fix-conflict`](../../git/git-fix-con
 
 ## Usage
 
+- "レビューコメント来てるよ"
+- "レビューコメントに対応して"
 - "PRの問題を全部直して"
 - "PRをまとめて修正して"
-- "レビューコメントが来たので対応して"
 
 ```text
 /github-pr-fix
