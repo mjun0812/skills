@@ -4,7 +4,7 @@
 
 PRのレビューコメントを確認し、対応方針を決めてコードを修正し、返信するSkill。inline review thread、review summary body、PR-level issue commentの3種類をすべて対象にする。各コメントをMust Fix、Should Fix、質問、情報共有に分類し、修正をcommit・pushして、未解決の全inline threadへ返信する。GitHubへ投稿するのはこの返信だけで、全コメントの対応結果は対応サマリーとしてチャットに表示する。
 
-「レビューコメントが来たので対応して」のような依頼は、本skillを呼ぶ[`github-pr-fix`](../github-pr-fix/README_ja.md)が受ける。本skillは、名前で指定したときと、現在の作業ツリーでレビューコメントだけに対応させるときに使う。
+「レビューコメント来てるよ」「レビューコメントに対応して」のような通常の依頼は、本skillを呼ぶ[`github-pr-fix`](../github-pr-fix/README_ja.md)が受ける。本skillは、名前で指定したときと、現在の作業ツリーでレビューコメントだけに対応させるときに使う。
 
 ## 使い方
 
