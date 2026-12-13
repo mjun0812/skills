@@ -32,7 +32,9 @@ GitHubのPull Requestを敵対的にコードレビューし、検証を通過�
 - `snapshot-review`がレビューできなかった場合は、投稿、dismiss、resolveをせずに中止し、原因を報告する。
 - 失敗したCIの結果は`snapshot-review`へ追加証拠として渡し、レポートの概要にも記載する。
 - 同じPRに以前投稿した指摘と返信を、resolve済みも含めて`scripts/fetch_prior_findings.sh`で取得し、`snapshot-review`へ渡す。決着済みの指摘を蒸し返さないためである。
-- レポートの言語(`ja`または`en`)は、PRのタイトルと本文から`scripts/render_review.py`が決める。同scriptがfindings JSON(形式は`references/findings.md`)から、チャット用の全文レポート、inline comment、GitHubへ投稿するreview本文を生成する。review本文は指摘の一覧表で、各行が詳細を載せたinline commentへリンクする。表の列は、場所、指摘、影響、確信度で、影響の高い順、同じ影響なら再現できたものを先に並べる。Verdictは要修正事項が1件以上なら`REQUEST_CHANGES`、0件なら`APPROVE`になる。参考の指摘は、レポートとinline commentに載るが、Verdictを変えない。再現できた指摘には、再現のコマンド列と出力を載せる。
+- レポートの言語(`ja`または`en`)は、PRのタイトルと本文から`scripts/render_review.py`が決める。同じスクリプトがfindings JSON(形式は`references/findings.md`)から、チャット用の全文レポート(`report.md`)、inline comment(`comments.json`)、GitHubへ投稿するreview本文(`body.md`)を生成する。
+- GitHubへの投稿では、`assets/github-pr-review/`のSVGを参照するライト・ダーク対応の`<picture>`バッジで評価を表示する。`body.md`では変更全体の影響と判定をバッジにする。各指摘の影響と確信度には、`comments.json`のinline commentと`body.md`に展開するdiff外の指摘詳細でバッジを使う。`report.md`の評価と`body.md`の指摘一覧表のセルはテキストで表示する。
+- review本文の指摘一覧表は、場所、指摘、影響、確信度を載せる。inline commentがある行は詳細へリンクする。影響の高い順に並べ、同じ影響なら再現できたものを先に載せる。Verdictは要修正事項が1件以上なら`REQUEST_CHANGES`、0件なら`APPROVE`になる。参考の指摘は、レポートとinline commentに載るが、Verdictを変えない。再現できた指摘には、再現のコマンド列と出力を載せる。
 - `jafix`が使える環境では、投稿前に日本語のレビュー本文と各inline commentを確認する。
 - 投稿前に、Verdict、全文レポート、dismiss・resolveの件数を提示し、投稿・修正して再提示・キャンセルを確認する。`--auto`ではこの確認を省く。
 - 投稿は`scripts/post_review.sh`で行う。inline commentを下書きのreviewとして先に作り、そのURLへリンクする一覧表を本文にして公開する。公開前に失敗した場合は下書きを削除する。diffに含まれない`(path, line, side)`の指摘はinline commentにできないため、詳細をreview本文に載せる。

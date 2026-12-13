@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="93" height="26" viewBox="0 0 93 26" role="img" aria-label="APPROVE">
+  <rect x="0.5" y="0.5" width="92" height="25" rx="13" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="1"/>
+  <circle cx="13" cy="13" r="3" fill="#10b981"/>
+  <text x="52" y="17.25" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans JP', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#047857">APPROVE</text>
+</svg>

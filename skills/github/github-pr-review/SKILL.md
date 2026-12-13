@@ -112,7 +112,13 @@ Skill toolで `snapshot-review` を呼び、次の入力を渡す。Claimは起�
      --out-dir "<review-temp-dir>"
    ```
 
-   `<review-temp-dir>/report.md`と`<review-temp-dir>/comments.json`が生成され、標準出力にVerdictとして`APPROVE`または`REQUEST_CHANGES`が出力される。`report.md`は全指摘の詳細を載せたチャット用のレポートで、GitHubへは投稿しない。GitHubへ投稿するreview本文は指摘の一覧表だけで、Phase 3.2で`post_review.sh`が生成する。指摘の詳細はinline commentに載る。要修正事項が1件以上なら `REQUEST_CHANGES`、0件なら `APPROVE` になる。参考の指摘は、レポートとinline commentに載るが、Verdictを変えない。`change_impact` があれば、`report.md` と `body.md` の概要と判定の間に `## 変更の影響` の節が載り、本文は `<段階>: <段落>` になる。この節もVerdictを変えない。self reviewを含め、レポート内では `COMMENT` を使用しない。GitHub APIへ渡すeventはPhase 3.1で決める
+   スクリプトはチャット用の全文レポート(`report.md`)とinline comment(`comments.json`)を生成し、標準出力にVerdictを出す。`report.md`の判定と各指摘の評価はテキストで表示する。
+
+   GitHubへの投稿では、`assets/github-pr-review/`のSVGを参照するライト・ダーク対応の1行の`<picture>`バッジで評価を表示する。`comments.json`の各inline commentでは影響と確信度のバッジを並べる。Phase 3.2で`post_review.sh`が生成するreview本文(`body.md`)では判定をバッジにし、diff外の指摘詳細にも影響と確信度のバッジを並べる。指摘一覧表のセルはテキストで表示する。
+
+   `change_impact`があれば、`report.md`と`body.md`の概要と判定の間に`## 変更の影響`の節を載せる。`report.md`には`<段階>: <段落>`を載せる。`body.md`では影響バッジと説明を1行に並べる。
+
+   Verdictは要修正事項が1件以上なら`REQUEST_CHANGES`、0件なら`APPROVE`になる。参考の指摘と変更全体の影響はVerdictを変えない。参考の指摘はレポートとinline commentに載せる。self reviewを含め、レポート内では`COMMENT`を使用しない。GitHub APIへ渡すeventはPhase 3.1で決める。
 
 6. 日本語で出力し、`jafix` を使える場合は、`--auto` でも投稿文面を確認する。
    - 空配列 `[]` を書いた一時JSONファイルを手順5のコマンドに `--posted` で渡し、リンク追加前の `body.md` を生成する。
