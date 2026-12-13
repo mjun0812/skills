@@ -83,6 +83,7 @@ class Finding(TypedDict):
     summary: str
     problem: str
     execution_path: NotRequired[list[str]]
+    execution_diagram: NotRequired[str]
     basis: NotRequired[list[str]]
     other_locations: NotRequired[list[str]]
     notes: NotRequired[list[str]]
@@ -290,6 +291,16 @@ def validate(data: object, language: str) -> list[str]:
             errors.append(
                 f"{where}.execution_path: required for origin finder, one hop per entry"
             )
+        if "execution_diagram" in f:
+            diagram = f["execution_diagram"]
+            if (
+                origin != "finder"
+                or not isinstance(diagram, str)
+                or not diagram.strip()
+            ):
+                errors.append(
+                    f"{where}.execution_diagram: expected a non-empty Mermaid string for origin finder"
+                )
         if origin == "claim" and not (_is_str_list(f.get("basis")) and f["basis"]):
             errors.append(
                 f"{where}.basis: required for origin claim, one item per entry"
@@ -337,18 +348,15 @@ def _conditions(finding: Finding) -> str:
 
 
 def _reproduction(reproduction: Reproduction) -> str:
-    """Render the command and its output as one fenced block.
-
-    The fence is longer than any backtick run inside, so quoted output cannot
-    close it early.
-
-    Args:
-        reproduction: The command and the output it printed.
-    """
     text = f"$ {reproduction['command'].strip()}\n{reproduction['output'].strip()}"
+    return _fenced_block("text", text)
+
+
+def _fenced_block(language: str, text: str) -> str:
+    """Use a longer fence than any backtick run inside the block."""
     longest = max((len(run) for run in re.findall(r"`+", text)), default=0)
     fence = "`" * max(3, longest + 1)
-    return f"{fence}text\n{text}\n{fence}"
+    return f"{fence}{language}\n{text}\n{fence}"
 
 
 def _location(finding: Finding) -> str:
@@ -433,7 +441,10 @@ def _details(finding: Finding, lb: dict[str, str], fold: bool) -> list[str]:
             )
         return [*parts, *notes]
 
-    folded = [evidence]
+    folded = []
+    if diagram := finding.get("execution_diagram"):
+        folded.append(_fenced_block("mermaid", diagram.strip()))
+    folded.append(evidence)
     if reproduced:
         label += lb["and"] + lb["reproduction"].lower()
         folded.append(_reproduction(finding["reproduction"]))

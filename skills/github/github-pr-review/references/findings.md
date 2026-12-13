@@ -27,6 +27,7 @@
 | `summary`               | string                      | 実害だけを1文で書く。原因は `problem` に書く                                                                                                                                                                                                                                  |
 | `problem`               | string                      | 由来ごとの書き方は次節                                                                                                                                                                                                                                                        |
 | `execution_path`        | string[]                    | `finder` で必須。Finderの `証拠` から作る。起点を `path:line`、終点を実害が現れる場所とする最大3ホップで、1要素1ホップを `file:line (説明)` の形で書く                                                                                                                        |
+| `execution_diagram`     | string                      | `finder` のみ任意。発生経路を示すMermaidのソース。Markdownのコードフェンスは含めない                                                                                                                                                                                          |
 | `basis`                 | string[]                    | `claim` で必須。PR本文の該当記述の引用                                                                                                                                                                                                                                        |
 | `other_locations`       | string[]                    | 任意。同じ問題を持つ他の `file:line`                                                                                                                                                                                                                                          |
 | `notes`                 | string[]                    | 任意。変更前や踏襲元との比較など、核心ではないが判断に役立つ事実                                                                                                                                                                                                              |
@@ -36,6 +37,8 @@
 
 - 人間が一読で問題を理解できる平易で自然な表現にし、必要な技術概念だけを一般的な言葉で説明する。推測、修正案、実装方法を追加せず、検証過程は出力しない
 - `finder` の `problem` は、発生条件、原因、具体的な実害をこの順で3文以内の1段落に書く。必要な前提とコード上の名称を残し、検証過程、証拠の列挙、重複を除く
+- 非同期処理の実行順や条件分岐が実害を左右し、番号付きの経路だけでは関係を読み取りにくいときは、`execution_diagram` を付ける。単純な一本道では省く
+- 図には検証済みの出来事と因果関係だけを描く。`execution_path` の記載順を実行順とみなさない。分岐には `flowchart TD`、処理間のやり取りには `sequenceDiagram` を使い、ラベルは出力言語で短く書く。図を付けても `execution_path` は残す
 - `claim` の `problem` は、PR本文が述べていることと、実行して観察した結果との食い違いをこの順で書く
 - `change_impact` の `level` は、2つのFinderが出した段階のうち高いほうを、`高` は `high`、`中` は `medium`、`低` は `low` として書く。片方のFinderだけが段階を出した場合は、その段階を書く
 - `change_impact` の `description` は、両方のFinderの段落をもとに、変更がrepositoryのどこまで及ぶかを3文以内の1段落に書く。片方だけが段落を出した場合は、その段落を使う。Finderの出力に無い段階や段落は作らない
@@ -76,6 +79,7 @@
         "src/auth/session.ts:88 (logout は session を削除するが refresh を待たない)",
         "src/api/me.ts:20 (残った session で認証が通る)"
       ],
+      "execution_diagram": "sequenceDiagram\n    participant R as refresh\n    participant L as logout\n    participant S as session\n    R->>R: 更新を開始して応答を待つ\n    L->>S: 削除する\n    R->>S: 応答を受けて古い値を書き戻す\n    Note over S: logout 後も認証が通る",
       "completion_conditions": [
         "logout 後に完了した refresh が session を書き戻さない",
         {

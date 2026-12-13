@@ -102,6 +102,7 @@ Skill toolで `snapshot-review` を呼び、次の入力を渡す。Claimは起�
    ```
 
 3. [確定指摘の書き方と findings.json](references/findings.md) に従い、確定指摘を出力言語で校正して `<review-temp-dir>/findings.json` に書き出す。件数、順序、採否、技術的な意味、対象範囲、`path` / `line` / `side` は変えない。`impact` には、verifierの `影響` を `高` は `high`、`中` は `medium`、`低` は `low` として書く。`snapshot-review` が変更全体の影響を返した場合は、`change_impact` の `level` に同じ対応で段階を、`description` に段落を出力言語で書く。返さなかった場合は `change_impact` を書かない
+   - 実行順や分岐が原因で発生経路を追いにくい指摘には、`references/findings.md` に従って `execution_diagram` を付ける。GitHubの指摘詳細では「発生経路」の折りたたみ内にMermaid図と番号付きの経路が並ぶ
 4. public repositoryへ投稿するとき、private (internalを含む) repositoryの情報を書かない。参照先の公開状態は書く前に確認し、確認できなければprivateとして扱う。伏せるときはrepository名、Issue/PR番号、URL、branch名、参照先固有のファイルパスや固有名詞を書かず、参照先で確認した事実だけを残す
 5. 全文のレポートとinline commentsを生成する。並び順、連番、項目名、Verdict、フッターはscriptが決める。検証エラーが出た場合は`findings.json`を直して再実行する
 

@@ -34,6 +34,7 @@ GitHubのPull Requestを敵対的にコードレビューし、検証を通過�
 - 同じPRに以前投稿した指摘と返信を、resolve済みも含めて`scripts/fetch_prior_findings.sh`で取得し、`snapshot-review`へ渡す。決着済みの指摘を蒸し返さないためである。
 - レポートの言語(`ja`または`en`)は、PRのタイトルと本文から`scripts/render_review.py`が決める。同じスクリプトがfindings JSON(形式は`references/findings.md`)から、チャット用の全文レポート(`report.md`)、inline comment(`comments.json`)、GitHubへ投稿するreview本文(`body.md`)を生成する。
 - GitHubへの投稿では、`assets/github-pr-review/`のSVGを参照するライト・ダーク対応の`<picture>`バッジで評価を表示する。`body.md`では変更全体の影響と判定をバッジにする。各指摘の影響と確信度には、`comments.json`のinline commentと`body.md`に展開するdiff外の指摘詳細でバッジを使う。`report.md`の評価と`body.md`の指摘一覧表のセルはテキストで表示する。
+- 実行順や分岐が複雑な指摘では、GitHubの「発生経路」を開くと、番号付きの経路の上にMermaid図が表示される。チャット用レポートには番号付きの経路だけを載せる。
 - review本文の指摘一覧表は、場所、指摘、影響、確信度を載せる。inline commentがある行は詳細へリンクする。影響の高い順に並べ、同じ影響なら再現できたものを先に載せる。Verdictは要修正事項が1件以上なら`REQUEST_CHANGES`、0件なら`APPROVE`になる。参考の指摘は、レポートとinline commentに載るが、Verdictを変えない。再現できた指摘には、再現のコマンド列と出力を載せる。
 - `jafix`が使える環境では、投稿前に日本語のレビュー本文と各inline commentを確認する。
 - 投稿前に、Verdict、全文レポート、dismiss・resolveの件数を提示し、投稿・修正して再提示・キャンセルを確認する。`--auto`ではこの確認を省く。
