@@ -88,21 +88,13 @@ location=$(block "location_note: $field[Kind]")
 base=${field[Base]:-}
 [[ $field[Kind] == worktree && -n $base && $base != $default_branch && $base != ${default_branch#origin/} ]] &&
     location+=" $(block 'location_note: stacked')"
-# hooks/orch-worker-report.sh が知らせるのは、Herdrで、claudeとcodexではStop hookから、opencodeでは通知のpluginから呼ばれるときだけ
-if ((rex)); then
-    completion=$(block 'completion_note: watch')
-elif [[ $agent == (claude|codex|opencode) ]]; then
-    completion=$(block 'completion_note: hook')
-else
-    completion=$(block 'completion_note: prompt')
-fi
 
 # 文面の中のplaceholderも埋めるので、文面を先に入れる。依頼文は中身を書き換えないよう最後に入れる
 body=$(block body)
 fills=(
-    location_note "$location" completion_note "$completion"
+    location_note "$location"
     memory_path $run_dir/memory.md slug $slug report_path $run_dir/$slug.md
-    worker_name $worker orch_pane $orch_pane checkout_path "$checkout"
+    checkout_path "$checkout"
     branch "${field[Branch]:-}" base "$base" request "$request"
 )
 for ((i = 1; i < $#fills; i += 2)); do

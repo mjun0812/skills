@@ -5,7 +5,7 @@
 #   board.sh add <run-dir> <slug> [<名前>=<値> ...] <依頼文   taskを末尾に足す。依頼文はstdinから読む
 #   board.sh set <run-dir> <slug> <名前>=<値> ...            taskのフィールドを書き換える。無ければ足す
 #   board.sh set <run-dir> - <名前>=<値> ...                 boardの先頭 (Workers、Finishなど) を書き換える
-#   board.sh told <run-dir>                                  Told: noをすべてyesにし、Last tableを今にする
+#   board.sh told <run-dir>                                  Told: noをすべてyesにする
 # 値が `now` なら今の時刻を書く。
 # exit: 0 = 書き換えた、2 = 使い方の誤り、3 = setのtaskが無い・addのtaskが既にある
 set -euo pipefail
@@ -103,7 +103,6 @@ set)
 told)
     (($# == 0)) || usage
     lines=("${(@)lines/#%- Told: no/- Told: yes}")
-    lines=("${(@)lines/#- Last table: */- Last table: $now}")
     ;;
 *) usage ;;
 esac

@@ -3,10 +3,12 @@
 # Rexには、agentの起動を待つ、依頼を送って受領を確かめる、状態の変化を待つコマンドが無い。
 # agentの状態は、agentが端末へ報告したもの (OSC 7501) を `rex block call program_status` で読む。
 # usage: rex.sh state <block>
+#        rex.sh msg <block>
 #        rex.sh start <block> <agentのコマンドライン>
 #        rex.sh prompt <block> <text>
 #        rex.sh wait <block> [--until <state>]... [--timeout <ms>]
 # state: idle | working | blocked | done | error | none (agentが動いていない)
+#   msg:    agentが状態と一緒に報告した文を出力する。報告していなければ空行を出力する
 #   start:  shellのblockでagentを起動する。stdoutは `ready` (idleになった) か `not-ready` (60秒待ってもidleにならない)
 #   prompt: textを貼り付けてEnterを押す。stdoutは `received` (送った後に状態が変わった)、
 #           `sent` (15秒待っても状態が変わらない)、`blocked` (質問かdialogの画面なので送らなかった) のどれか
@@ -18,7 +20,7 @@ zmodload zsh/datetime
 
 me=${0:t}
 usage() {
-    print -u2 "usage: $me state <block> | $me start <block> <command-line> | $me prompt <block> <text> | $me wait <block> [--until <state>]... [--timeout <ms>]"
+    print -u2 "usage: $me state <block> | $me msg <block> | $me start <block> <command-line> | $me prompt <block> <text> | $me wait <block> [--until <state>]... [--timeout <ms>]"
     exit 2
 }
 (($# >= 2)) || usage
@@ -31,24 +33,24 @@ target=(-s $block -b $block)
 # agentの状態だけを出力する
 state_of() {
     local current=$(status_of)
-    print -r -- ${current%% *}
+    print -r -- ${current%%$'\t'*}
 }
 
-# `<state> <報告した時刻>` を出力する。agentが動いていなければ `none`
+# `<state>\t<報告した時刻>\t<報告した文>` を出力する。agentが動いていなければ、stateは `none` で残りは空
 status_of() {
-    local records pid state at found=none
+    local records pid state at msg tab=$'\t' found=$'none\t\t'
     records=$(rex block call $target program_status 2>/dev/null) || {
-        print none
+        print -r -- $found
         return
     }
     # 終了したagentのdoneとerrorの記録は端末に残るので、報告したprocessが生きている記録だけを見る。
     # 配下の処理の記録が並ぶことがあるので、入力待ち、作業中、それ以外の順に選ぶ
-    jq -r '.records[] | [.owner.pid, .state, .updated_at] | @tsv' <<<$records | while IFS=$'\t' read -r pid state at; do
+    jq -r '.records[] | [.owner.pid, .state, .updated_at, .msg // ""] | @tsv' <<<$records | while IFS=$'\t' read -r pid state at msg; do
         kill -0 $pid 2>/dev/null || continue
         case $state in
-        blocked) found="$state $at" && break ;;
-        working) found="$state $at" ;;
-        *) [[ $found == none ]] && found="$state $at" ;;
+        blocked) found=$state$tab$at$tab$msg && break ;;
+        working) found=$state$tab$at$tab$msg ;;
+        *) [[ $found == none* ]] && found=$state$tab$at$tab$msg ;;
         esac
     done
     print -r -- $found
@@ -68,6 +70,11 @@ case $command in
 state)
     (($# == 0)) || usage
     state_of
+    ;;
+msg)
+    (($# == 0)) || usage
+    current=$(status_of)
+    print -r -- ${current##*$'\t'}
     ;;
 start)
     (($# == 1)) || usage
