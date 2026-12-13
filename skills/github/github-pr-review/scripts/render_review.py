@@ -112,7 +112,6 @@ class Document(TypedDict):
 
 LABELS = {
     "ja": {
-        "title": "PR Review",
         "summary": "概要",
         "change_impact": "変更の影響",
         "verdict": "判定",
@@ -135,7 +134,6 @@ LABELS = {
         "completion_conditions": "完了条件",
     },
     "en": {
-        "title": "PR Review",
         "summary": "Summary",
         "change_impact": "Change impact",
         "verdict": "Verdict",
@@ -582,7 +580,7 @@ def render_body(
         else verdict
     )
     parts = [
-        f"# {data['reviewer']} {lb['title']}",
+        "# PR Review",
         f"## {lb['summary']}",
         "\n".join([data["summary"].strip(), *data.get("notes", [])]),
         *change_impact_section,
