@@ -2,7 +2,7 @@
 
 [日本語](README_ja.md)
 
-Push the current branch and open a Pull Request. The title and body are generated from the commits and diff against the base branch. The body always has an overview and validation; changes, scope, design decisions, and blast radius appear only when there is something to say. Labels are chosen from the repository's existing ones, and the PR is always assigned to `@me`.
+Push the current branch and open a Pull Request. The title and body are generated from the commits and diff against the base branch. For small PRs, one to three sentences cover the purpose and context. Labels are chosen from the repository's existing ones, and the PR is always assigned to `@me`.
 
 To file an issue instead, use [`github-issue-create`](../github-issue-create/README.md). To implement an issue and open the PR in one run, use [`github-issue-resolve`](../github-issue-resolve/README.md), which calls this skill at the end.
 
@@ -32,14 +32,25 @@ To file an issue instead, use [`github-issue-create`](../github-issue-create/REA
 - On the default branch, it creates a branch named after the changes. With uncommitted changes, it hands the commit to `git-commit` along with the PR language, and `git-commit` decides how to split the commits. Neither step waits for the user's approval.
 - The base branch is the one the user named in conversation, otherwise the default branch. If unrelated commits would be included, it picks the open PR head branch that HEAD is stacked on, or asks. The chosen base, the reason, and the commit list are reported so a wrong guess is visible.
 - Stops and shows the URL and state when a PR already exists for the current branch.
-- Uses the repository's PR template when present (headings and order kept as is), marking sections with nothing to say as `N/A`. Otherwise uses `references/pr_template.md` or `pr_template_ja.md`, omitting optional sections with nothing to say.
-- Each fact is written under one heading only. Changes state what behaves differently, and design decisions give the reason wherever the PR passes over a simpler approach or an existing convention, or accepts a limitation.
-- When the PR changes the behavior of something that already exists, it searches for the code outside the diff that uses it. Those locations go in the blast radius table. Related work deliberately left out of the PR goes under scope.
-- The body is written from the commit list and diff, not from memory. It does not invent facts and does not mention private repositories when posting to a public one.
-- Validation and multiple design decisions go in tables, and logs in `<details>`. The validation table holds the results of exercising the behavior the PR changes, with at most one row for each line of the changes and each row of the blast radius, and leaves out the commands CI runs. A breaking change goes on a line of the changes starting with "Breaking change:".
-- Where text alone is unclear, it follows `references/visuals.md` and adds a `diff` or tree block, Mermaid, or an image.
+- Keeps the repository's PR template headings and order even for small PRs and marks empty sections as `N/A`.
+- With the bundled template, includes Related Issues after the opening paragraph whenever there are issue links, even for small PRs. Omits the Overview heading when the purpose and context fit in one to three sentences and no other sections apply.
+- Background explains why the change is needed. Design Decisions covers reasons for passing over a simpler approach or an existing convention, or limitations and trade-offs the change accepts. It appears only when one of these applies.
+- When existing behavior changes, the skill checks callers outside the diff and adds headings such as Migration Steps or Limitations when users need to act or face a restriction.
+- Includes evidence beyond CI that helps reviewers assess the change, such as reproduction results, measurements, or visual changes. Uses `diff` blocks for small code changes and file tree changes. Diagrams and validation images follow `references/visuals.md`.
+- Avoids speculation and keeps private repository information out of public PRs.
 - Pushes with a normal push; `--force-with-lease` is used only after confirming with the user.
 - The body is passed to `gh pr create` with `--body-file`. The result shows the PR URL, title, base and head, related issues, labels, and change size.
+
+## Details by PR purpose
+
+Small PRs skip playbooks. When readers need more context, the skill selects one playbook based on the primary goal. Changes outside these categories, such as documentation or CI updates, use the shared rules alone. Every PR identifies any breaking changes and required actions.
+
+| Primary goal                            | Details to include                                               |
+| --------------------------------------- | ---------------------------------------------------------------- |
+| [Feature](playbooks/feature.md)         | Usage and expected results                                       |
+| [Bug fix](playbooks/bugfix.md)          | Trigger, cause, and reproduction results                         |
+| [Refactoring](playbooks/refactor.md)    | Behavior to preserve and changes to structure or execution flow  |
+| [Performance](playbooks/performance.md) | Bottleneck, measurement conditions, and before-and-after results |
 
 ## Dependencies
 

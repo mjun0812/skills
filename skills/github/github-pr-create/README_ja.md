@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-現在のbranchをpushしてPull Requestを作成する。タイトルと本文は、base branchとの差分とcommitから生成する。本文には概要と検証を必ず書き、変更内容、範囲、設計判断、影響範囲は書くことがあるときだけ置く。labelはrepositoryの既存labelから選び、assigneeは常に`@me`にする。
+現在のbranchをpushしてPull Requestを作成する。タイトルと本文は、base branchとの差分とcommitから生成する。小さなPRでは目的と背景を1〜3文にまとめる。labelはrepositoryの既存labelから選び、assigneeは常に`@me`にする。
 
 Issueの起票には[`github-issue-create`](../github-issue-create/README_ja.md)を使う。Issueの実装からPR作成までを一気通貫で行うには、最後に本skillを呼ぶ[`github-issue-resolve`](../github-issue-resolve/README_ja.md)を使う。
 
@@ -32,14 +32,25 @@ Issueの起票には[`github-issue-create`](../github-issue-create/README_ja.md)
 - default branchにいる場合は、変更内容を表す名前のbranchを作成する。未commitの変更がある場合は、PRの言語を渡してcommitを`git-commit`へ委譲し、commitの分け方は`git-commit`が決める。どちらもユーザーの承認を待たずに進める。
 - base branchは、会話でユーザーが明示したものを使い、無ければdefault branchを使う。無関係なcommitが含まれる場合は、HEADが積み上がっているopen PRのhead branchを選ぶか、ユーザーに確認する。選んだbase、その理由、commit一覧を報告するため、誤った選定に気付ける。
 - 現在のbranchのPRが既にある場合は、URLと状態を表示して中止する。
-- repositoryのPR templateがあれば見出しと順序をそのまま使い、書くことが無い項目には`該当なし`と明記する。無ければ`references/pr_template.md`または`pr_template_ja.md`を使い、任意の見出しは書くことが無ければ省く。
-- 1つの事実は1つの見出しにだけ書く。変更内容には変わる挙動を、設計判断には、より単純な方法や既存の慣例を採らなかった箇所と、制約を受け入れた箇所の理由を書く。
-- 既存の関数、型、データ形式、設定、コマンドの挙動を変えた場合は、それをdiffの外から使う箇所を検索し、影響範囲の表に書く。このPRで扱わないと決めた関連作業は、範囲に書く。
-- 本文はcommit一覧とdiffを根拠に書く。推測で事実を補わず、public repositoryへ投稿するときはprivate repositoryの情報を書かない。
-- 検証と複数の設計判断は表に、ログは`<details>`に書く。検証の表には、このPRで変えた挙動を確かめた結果を、変更内容と影響範囲の各行につき1行までで書き、CIが実行するコマンドは書かない。破壊的変更は変更内容の「破壊的変更:」で始まる行に書く。
-- 文章だけで伝わりにくい箇所には、`references/visuals.md`に従い、`diff`やtreeのコードブロック、Mermaid、画像を加える。
+- repositoryのPR templateがあれば、小さなPRでも見出しと順序を保ち、該当する内容がない欄には`該当なし`と書く。
+- 同梱templateでは、関連Issueがあれば小さなPRでも冒頭の段落に続けて「関連Issue」を置く。目的と背景が1〜3文に収まり、ほかの節が不要なら「概要」の見出しを省く。
+- 背景には変更の必要性を書く。より単純な方法や既存の慣例を採らなかった理由、受け入れた制約やトレードオフがあるときだけ「設計判断」を置く。
+- 既存の挙動を変える場合はdiffの外の呼び出し元も調べ、利用者に対応が必要なときや制約があるときは「移行手順」「制約」などの見出しを追加する。
+- 検証にはCIでは分からない再現結果、実測値、画面の変化のうちレビューの判断材料になるものを載せる。小さなコード変更やファイル構成の差分は `diff` コードブロックで示す。図や検証画像は`references/visuals.md`に従う。
+- 推測で事実を補わず、public repositoryへ投稿するときはprivate repositoryの情報を書かない。
 - pushは通常のpushを使い、`--force-with-lease`はユーザーに確認した場合だけ使う。
 - 本文は`--body-file`で`gh pr create`へ渡す。結果として、PRのURL、タイトル、base/head、関連Issue、label、変更規模を表示する。
+
+## PRの目的に応じた補足
+
+小さなPRはplaybookを読み込まずに書く。補足が必要な場合は、主目的に合うplaybookを1つ選ぶ。文書やCIの更新など該当するものがない場合は共通ルールだけを使う。破壊的変更と必要な対応はどのPRでも明示する。
+
+| 主目的                                    | 補足する内容                             |
+| ----------------------------------------- | ---------------------------------------- |
+| [機能追加](playbooks/feature.md)          | 使い方と得られる結果                     |
+| [不具合修正](playbooks/bugfix.md)         | 発生条件、原因、再現結果                 |
+| [リファクタリング](playbooks/refactor.md) | 維持する挙動、構成や処理フローの変化     |
+| [性能改善](playbooks/performance.md)      | ボトルネック、測定条件、変更前後の実測値 |
 
 ## 依存
 
