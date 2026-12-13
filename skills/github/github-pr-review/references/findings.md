@@ -9,7 +9,7 @@
 | `language`      | `ja`/`en` | 出力言語。`render_review.py --pr-text` がPRのタイトルと本文から決めた値をそのまま書く |
 | `reviewer`      | string    | 実行中のレビュワー名。Claude Codeでは `Claude`                                        |
 | `model`         | string    | 実行中のmodelの名前。system promptにある表記をそのまま書く。フッターに入る            |
-| `commit`        | string    | レビュー対象の `<latest-commit-sha>`。フッターには先頭7文字が入る                     |
+| `commit`        | string    | レビュー対象の `<latest-commit-sha>`。GitHubでは短縮SHAがリンクになる                 |
 | `summary`       | string    | PRの変更内容だけを1〜2文で書く。レビュー結果や指摘件数は書かない                      |
 | `notes`         | string[]  | 任意。CIが失敗している場合に1行追加する                                               |
 | `change_impact` | object    | 任意。変更全体の影響。どちらのFinderも段階を出さなかった場合は書かない                |

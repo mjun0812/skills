@@ -603,10 +603,9 @@ def render_body(
                 *_details(f, lb, fold),
             ]
         )
-    parts.append(
-        f"---\n\nReviewed by {data['reviewer']} ({data['model']})"
-        f" at `{data['commit'][:7]}`"
-    )
+    # GitHub links a bare full SHA and displays its short form.
+    commit = data["commit"] if fold else f"`{data['commit'][:7]}`"
+    parts.append(f"---\n\nReviewed by {data['reviewer']} ({data['model']}) at {commit}")
     return "\n\n".join(parts) + "\n"
 
 
