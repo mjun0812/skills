@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="110" height="22" viewBox="0 0 110 22" role="img" aria-label="Impact: Low">
+  <rect x="0.5" y="0.5" width="109" height="21" rx="11" fill="#f4f4f5" stroke="#e4e4e7" stroke-width="1"/>
+  <circle cx="12" cy="11" r="3" fill="#71717a"/>
+  <text x="41" y="15.25" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans JP', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#3f3f46" fill-opacity="0.78">Impact</text>
+  <line x1="67.5" y1="5.5" x2="67.5" y2="16.5" stroke="#3f3f46" stroke-opacity="0.22" stroke-width="1"/>
+  <text x="87" y="15.25" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans JP', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#3f3f46">Low</text>
+</svg>

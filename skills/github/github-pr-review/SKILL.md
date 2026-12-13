@@ -102,6 +102,7 @@ Skill toolで `snapshot-review` を呼び、次の入力を渡す。Claimは起�
    ```
 
 3. [確定指摘の書き方と findings.json](references/findings.md) に従い、確定指摘を出力言語で校正して `<review-temp-dir>/findings.json` に書き出す。件数、順序、採否、技術的な意味、対象範囲、`path` / `line` / `side` は変えない。`impact` には、verifierの `影響` を `高` は `high`、`中` は `medium`、`低` は `low` として書く。`snapshot-review` が変更全体の影響を返した場合は、`change_impact` の `level` に同じ対応で段階を、`description` に段落を出力言語で書く。返さなかった場合は `change_impact` を書かない
+   - 実行順や分岐が原因で発生経路を追いにくい指摘には、`references/findings.md` に従って `execution_diagram` を付ける。GitHubの指摘詳細では「発生経路」の折りたたみ内にMermaid図と番号付きの経路が並ぶ
 4. public repositoryへ投稿するとき、private (internalを含む) repositoryの情報を書かない。参照先の公開状態は書く前に確認し、確認できなければprivateとして扱う。伏せるときはrepository名、Issue/PR番号、URL、branch名、参照先固有のファイルパスや固有名詞を書かず、参照先で確認した事実だけを残す
 5. 全文のレポートとinline commentsを生成する。並び順、連番、項目名、Verdict、フッターはscriptが決める。検証エラーが出た場合は`findings.json`を直して再実行する
 
@@ -112,7 +113,13 @@ Skill toolで `snapshot-review` を呼び、次の入力を渡す。Claimは起�
      --out-dir "<review-temp-dir>"
    ```
 
-   `<review-temp-dir>/report.md`と`<review-temp-dir>/comments.json`が生成され、標準出力にVerdictとして`APPROVE`または`REQUEST_CHANGES`が出力される。`report.md`は全指摘の詳細を載せたチャット用のレポートで、GitHubへは投稿しない。GitHubへ投稿するreview本文は指摘の一覧表だけで、Phase 3.2で`post_review.sh`が生成する。指摘の詳細はinline commentに載る。要修正事項が1件以上なら `REQUEST_CHANGES`、0件なら `APPROVE` になる。参考の指摘は、レポートとinline commentに載るが、Verdictを変えない。`change_impact` があれば、`report.md` と `body.md` の概要と判定の間に `## 変更の影響` の節が載り、本文は `<段階>: <段落>` になる。この節もVerdictを変えない。self reviewを含め、レポート内では `COMMENT` を使用しない。GitHub APIへ渡すeventはPhase 3.1で決める
+   スクリプトはチャット用の全文レポート(`report.md`)とinline comment(`comments.json`)を生成し、標準出力にVerdictを出す。`report.md`の判定と各指摘の評価はテキストで表示する。
+
+   GitHubへの投稿では、`assets/github-pr-review/`のSVGを参照するライト・ダーク対応の1行の`<picture>`バッジで評価を表示する。`comments.json`の各inline commentでは影響と確信度のバッジを並べる。Phase 3.2で`post_review.sh`が生成するreview本文(`body.md`)では判定をバッジにし、diff外の指摘詳細にも影響と確信度のバッジを並べる。指摘一覧表のセルはテキストで表示する。
+
+   `report.md`と`body.md`では、`# PR Review`の直下に概要文を置き、次に`## 判定`を載せる。`change_impact`があれば、判定の後に`## 変更の影響`の節を載せる。`report.md`には`<段階>: <段落>`を載せる。`body.md`では影響バッジの後に空行を入れ、次の段落に説明を載せる。
+
+   Verdictは要修正事項が1件以上なら`REQUEST_CHANGES`、0件なら`APPROVE`になる。参考の指摘と変更全体の影響はVerdictを変えない。参考の指摘はレポートとinline commentに載せる。self reviewを含め、レポート内では`COMMENT`を使用しない。GitHub APIへ渡すeventはPhase 3.1で決める。
 
 6. 日本語で出力し、`jafix` を使える場合は、`--auto` でも投稿文面を確認する。
    - 空配列 `[]` を書いた一時JSONファイルを手順5のコマンドに `--posted` で渡し、リンク追加前の `body.md` を生成する。

@@ -9,20 +9,20 @@ Usage:
 
 <pr.md> holds the PR title and body. Without --findings, prints the output
 language (ja or en) decided from it. With --findings, writes <dir>/report.md
-and <dir>/comments.json. report.md shows every finding in full for the chat;
-comments.json holds the inline comments, which carry the same details on
-GitHub with the evidence folded. Adding --posted writes <dir>/body.md instead:
-the review body, which lists the findings in a table that links to the inline
-comments in <posted.json>. A finding without a posted inline comment keeps its
-details in the body, below the table.
+and <dir>/comments.json. report.md shows every finding in full as plain text
+for the chat. The inline comments in comments.json show impact and confidence
+as SVG <picture> badges and fold the evidence. Adding --posted writes
+<dir>/body.md with badges for the change impact and verdict and a plain-text
+table that links to the inline comments in <posted.json>. Findings without
+posted comments keep their details in the body, including their badges and
+folded evidence.
 
 Each run prints the verdict (APPROVE or REQUEST_CHANGES) to stdout. A finding
 decides the verdict when its impact is high, or when its impact is medium and
 the code reproduced it; every other finding is listed without changing the
-verdict. The optional change_impact is shown in its own section between the
-summary and the verdict and never changes the verdict. Validation errors,
-including a language that does not match the PR text, are printed to stderr,
-one per line, with exit code 2.
+verdict. The optional change_impact section follows the verdict and never
+affects it. Validation errors, including a language that does not match the
+PR text, are printed to stderr, one per line, with exit code 2.
 
 The findings JSON is documented in references/findings.md. Every layout
 decision (ordering, numbering, field labels, footers) lives here so the
@@ -43,6 +43,9 @@ IMPACTS = ("high", "medium", "low")
 # through the code.
 CONFIDENCE = {"reproduced": "high", "traced": "medium"}
 SIDES = ("RIGHT", "LEFT")
+BADGE_BASE_URL = (
+    "https://raw.githubusercontent.com/mjun0812/skills/main/assets/github-pr-review"
+)
 
 # Code and URLs are English in both languages, so they do not count as prose.
 _NON_PROSE = re.compile(r"```.*?```|`[^`\n]*`|https?://\S+", re.DOTALL)
@@ -79,6 +82,7 @@ class Finding(TypedDict):
     summary: str
     problem: str
     execution_path: NotRequired[list[str]]
+    execution_diagram: NotRequired[str]
     basis: NotRequired[list[str]]
     other_locations: NotRequired[list[str]]
     notes: NotRequired[list[str]]
@@ -107,8 +111,6 @@ class Document(TypedDict):
 
 LABELS = {
     "ja": {
-        "title": "PR Review",
-        "summary": "概要",
         "change_impact": "変更の影響",
         "verdict": "判定",
         "findings": "指摘事項",
@@ -130,8 +132,6 @@ LABELS = {
         "completion_conditions": "完了条件",
     },
     "en": {
-        "title": "PR Review",
-        "summary": "Summary",
         "change_impact": "Change impact",
         "verdict": "Verdict",
         "findings": "Findings",
@@ -286,6 +286,16 @@ def validate(data: object, language: str) -> list[str]:
             errors.append(
                 f"{where}.execution_path: required for origin finder, one hop per entry"
             )
+        if "execution_diagram" in f:
+            diagram = f["execution_diagram"]
+            if (
+                origin != "finder"
+                or not isinstance(diagram, str)
+                or not diagram.strip()
+            ):
+                errors.append(
+                    f"{where}.execution_diagram: expected a non-empty Mermaid string for origin finder"
+                )
         if origin == "claim" and not (_is_str_list(f.get("basis")) and f["basis"]):
             errors.append(
                 f"{where}.basis: required for origin claim, one item per entry"
@@ -333,18 +343,15 @@ def _conditions(finding: Finding) -> str:
 
 
 def _reproduction(reproduction: Reproduction) -> str:
-    """Render the command and its output as one fenced block.
-
-    The fence is longer than any backtick run inside, so quoted output cannot
-    close it early.
-
-    Args:
-        reproduction: The command and the output it printed.
-    """
     text = f"$ {reproduction['command'].strip()}\n{reproduction['output'].strip()}"
+    return _fenced_block("text", text)
+
+
+def _fenced_block(language: str, text: str) -> str:
+    """Use a longer fence than any backtick run inside the block."""
     longest = max((len(run) for run in re.findall(r"`+", text)), default=0)
     fence = "`" * max(3, longest + 1)
-    return f"{fence}text\n{text}\n{fence}"
+    return f"{fence}{language}\n{text}\n{fence}"
 
 
 def _location(finding: Finding) -> str:
@@ -357,16 +364,37 @@ def _location(finding: Finding) -> str:
     return f"{loc} (LEFT)" if finding.get("side") == "LEFT" else loc
 
 
-def _assessment(finding: Finding, lb: dict[str, str]) -> str:
+def _assessment(finding: Finding, language: str, *, badges: bool) -> str:
     """Render the impact and confidence line that follows a finding's heading.
 
     Args:
         finding: A validated finding.
-        lb: The labels of the output language.
+        language: The output language (``ja`` or ``en``).
+        badges: Whether to render SVG ``<picture>`` badges for GitHub.
     """
+    impact = finding["impact"]
+    confidence = CONFIDENCE[finding["proof"]]
+    if badges:
+        return (
+            f"{_localized_badge('impact', impact, language)} "
+            f"{_localized_badge('confidence', confidence, language)}"
+        )
+    lb = LABELS[language]
+    return f"{lb['impact']}: {lb[impact]} / {lb['confidence']}: {lb[confidence]}"
+
+
+def _localized_badge(kind: str, level: str, language: str) -> str:
+    lb = LABELS[language]
+    return _badge(f"{kind}-{level}-{language}", f"{lb[kind]}: {lb[level]}")
+
+
+def _badge(slug: str, alt: str) -> str:
+    """Keep the tag on one line so CommonMark parses it as inline HTML."""
     return (
-        f"{lb['impact']}: {lb[finding['impact']]}"
-        f" / {lb['confidence']}: {lb[CONFIDENCE[finding['proof']]]}"
+        f'<picture><source media="(prefers-color-scheme: dark)"'
+        f' srcset="{BADGE_BASE_URL}/{slug}-dark.svg?sanitize=true">'
+        f'<img alt="{alt}"'
+        f' src="{BADGE_BASE_URL}/{slug}-light.svg?sanitize=true"></picture>'
     )
 
 
@@ -408,7 +436,10 @@ def _details(finding: Finding, lb: dict[str, str], fold: bool) -> list[str]:
             )
         return [*parts, *notes]
 
-    folded = [evidence]
+    folded = []
+    if diagram := finding.get("execution_diagram"):
+        folded.append(_fenced_block("mermaid", diagram.strip()))
+    folded.append(evidence)
     if reproduced:
         label += lb["and"] + lb["reproduction"].lower()
         folded.append(_reproduction(finding["reproduction"]))
@@ -433,13 +464,14 @@ def render_comments(
     Returns:
         One entry per finding with path, line, side, and body.
     """
-    lb = LABELS[data["language"]]
+    language = data["language"]
+    lb = LABELS[language]
     comments: list[dict[str, str | int]] = []
     for n, f in enumerate(findings, start=1):
         body = "\n\n".join(
             [
                 f"{n}: **{f['summary']}**",
-                _assessment(f, lb),
+                _assessment(f, language, badges=True),
                 *_details(f, lb, fold=True),
                 "---",
                 f"Commented by {data['reviewer']} ({data['model']})",
@@ -507,8 +539,9 @@ def render_body(
 ) -> str:
     """Render the findings table followed by the findings that need their details here.
 
-    This is the review body posted to GitHub, and with no URLs and nothing
-    folded, the full report shown in the chat.
+    This is the review body posted to GitHub (with SVG ``<picture>`` badges and
+    folded evidence), and with no URLs and ``fold=False``, the plain-text full
+    report shown in the chat.
 
     Args:
         data: The validated findings document.
@@ -517,29 +550,38 @@ def render_body(
         verdict: APPROVE or REQUEST_CHANGES.
         urls: Inline comment URLs by finding number. A finding missing here
             has no inline comment, so its details follow the table.
-        fold: Whether to fold the evidence of those details, for GitHub.
+        fold: Whether to format for GitHub (SVG ``<picture>`` badges and folded
+            evidence) rather than plain text for the chat.
 
     Returns:
         The Markdown body.
     """
-    lb = LABELS[data["language"]]
+    language = data["language"]
+    lb = LABELS[language]
     numbered = list(enumerate(findings, start=1))
     change_impact = data.get("change_impact")
-    change_impact_section = (
-        [
-            f"## {lb['change_impact']}",
-            f"{lb[change_impact['level']]}: {change_impact['description'].strip()}",
-        ]
-        if change_impact
-        else []
+    change_impact_section: list[str] = []
+    if change_impact:
+        level = change_impact["level"]
+        description = change_impact["description"].strip()
+        change_impact_section.append(f"## {lb['change_impact']}")
+        if fold:
+            change_impact_section.extend(
+                [_localized_badge("impact", level, language), description]
+            )
+        else:
+            change_impact_section.append(f"{lb[level]}: {description}")
+    verdict_body = (
+        _badge(f"verdict-{verdict.lower().replace('_', '-')}", verdict)
+        if fold
+        else verdict
     )
     parts = [
-        f"# {data['reviewer']} {lb['title']}",
-        f"## {lb['summary']}",
+        "# PR Review",
         "\n".join([data["summary"].strip(), *data.get("notes", [])]),
-        *change_impact_section,
         f"## {lb['verdict']}",
-        verdict,
+        verdict_body,
+        *change_impact_section,
         f"## {lb['findings']}",
         _table(numbered, urls, lb) if numbered else lb["none"],
     ]
@@ -551,14 +593,13 @@ def render_body(
             [
                 f"### {heading} {f['summary']}",
                 _location(f),
-                _assessment(f, lb),
+                _assessment(f, language, badges=fold),
                 *_details(f, lb, fold),
             ]
         )
-    parts.append(
-        f"---\n\nReviewed by {data['reviewer']} ({data['model']})"
-        f" at `{data['commit'][:7]}`"
-    )
+    # GitHub links a bare full SHA and displays its short form.
+    commit = data["commit"] if fold else f"`{data['commit'][:7]}`"
+    parts.append(f"---\n\nReviewed by {data['reviewer']} ({data['model']}) at {commit}")
     return "\n\n".join(parts) + "\n"
 
 

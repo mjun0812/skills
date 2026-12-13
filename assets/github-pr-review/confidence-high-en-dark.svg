@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="127" height="22" viewBox="0 0 127 22" role="img" aria-label="Confidence: High">
+  <rect x="0.5" y="0.5" width="126" height="21" rx="11" fill="#18181b" fill-opacity="0.5" stroke="#3f3f46" stroke-width="1"/>
+  <text x="43" y="15.25" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans JP', Helvetica, Arial, sans-serif" font-size="12" font-weight="400" fill="#f4f4f5" fill-opacity="0.78">Confidence</text>
+  <line x1="82.5" y1="5.5" x2="82.5" y2="16.5" stroke="#f4f4f5" stroke-opacity="0.22" stroke-width="1"/>
+  <text x="103" y="15.25" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans JP', Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#f4f4f5">High</text>
+</svg>
