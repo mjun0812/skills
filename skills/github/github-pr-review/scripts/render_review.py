@@ -558,12 +558,13 @@ def render_body(
     if change_impact:
         level = change_impact["level"]
         description = change_impact["description"].strip()
+        change_impact_section.append(f"## {lb['change_impact']}")
         if fold:
-            impact_badge = _localized_badge("impact", level, language)
-            impact_body = f"{impact_badge} {' '.join(description.splitlines())}"
+            change_impact_section.extend(
+                [_localized_badge("impact", level, language), description]
+            )
         else:
-            impact_body = f"{lb[level]}: {description}"
-        change_impact_section = [f"## {lb['change_impact']}", impact_body]
+            change_impact_section.append(f"{lb[level]}: {description}")
     verdict_body = (
         _badge(f"verdict-{verdict.lower().replace('_', '-')}", verdict)
         if fold
