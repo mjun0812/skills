@@ -20,10 +20,9 @@ folded evidence.
 Each run prints the verdict (APPROVE or REQUEST_CHANGES) to stdout. A finding
 decides the verdict when its impact is high, or when its impact is medium and
 the code reproduced it; every other finding is listed without changing the
-verdict. The optional change_impact is shown in its own section between the
-summary and the verdict and never changes the verdict. Validation errors,
-including a language that does not match the PR text, are printed to stderr,
-one per line, with exit code 2.
+verdict. The optional change_impact section follows the verdict and never
+affects it. Validation errors, including a language that does not match the
+PR text, are printed to stderr, one per line, with exit code 2.
 
 The findings JSON is documented in references/findings.md. Every layout
 decision (ordering, numbering, field labels, footers) lives here so the
@@ -112,7 +111,6 @@ class Document(TypedDict):
 
 LABELS = {
     "ja": {
-        "summary": "概要",
         "change_impact": "変更の影響",
         "verdict": "判定",
         "findings": "指摘事項",
@@ -134,7 +132,6 @@ LABELS = {
         "completion_conditions": "完了条件",
     },
     "en": {
-        "summary": "Summary",
         "change_impact": "Change impact",
         "verdict": "Verdict",
         "findings": "Findings",
@@ -581,11 +578,10 @@ def render_body(
     )
     parts = [
         "# PR Review",
-        f"## {lb['summary']}",
         "\n".join([data["summary"].strip(), *data.get("notes", [])]),
-        *change_impact_section,
         f"## {lb['verdict']}",
         verdict_body,
+        *change_impact_section,
         f"## {lb['findings']}",
         _table(numbered, urls, lb) if numbered else lb["none"],
     ]

@@ -28,7 +28,7 @@ GitHubのPull Requestを敵対的にコードレビューし、検証を通過�
 - 1回の実行で扱うPRは1件だけ。PR headを専用worktreeにdetachedでcheckoutし、レビューはこのsnapshotだけを読む。
 - レビュー範囲は`scripts/resolve_review_range.sh`が決める。base branchとのmerge-baseからPR headまでを対象にし、未mergeの別のopen PRに積み上げたPRでは、そのPRのheadから先だけを対象にする。diffなどの大きな入力は一時directoryのファイルで渡す。
 - レビューは[`snapshot-review`](../../review/snapshot-review/README_ja.md) skillが行う。PRのタイトルと本文、変更履歴、diff、snapshot、失敗したCIの結果、以前の指摘を渡し、確定指摘と変更全体の影響を受け取る。Claimは常に起動させる。確信度は、Verifierが再現できたものを「高」、コードを読んで到達を確かめただけのものを「中」とする。
-- 変更全体の影響は、`report.md`と`body.md`の概要と判定の間に`## 変更の影響`の節(英語のレポートでは`## Change impact`)として載せる。`snapshot-review`が返さなかった場合は節を出力しない。変更全体の影響はVerdictを変えない。
+- `report.md`と`body.md`では、`# PR Review`の直下に概要文を置き、次に判定を載せる。変更全体の影響は判定の後に`## 変更の影響`の節(英語のレポートでは`## Change impact`)として載せる。`snapshot-review`が返さなかった場合は節を出力しない。変更全体の影響はVerdictを変えない。
 - `snapshot-review`がレビューできなかった場合は、投稿、dismiss、resolveをせずに中止し、原因を報告する。
 - 失敗したCIの結果は`snapshot-review`へ追加証拠として渡し、レポートの概要にも記載する。
 - 同じPRに以前投稿した指摘と返信を、resolve済みも含めて`scripts/fetch_prior_findings.sh`で取得し、`snapshot-review`へ渡す。決着済みの指摘を蒸し返さないためである。
