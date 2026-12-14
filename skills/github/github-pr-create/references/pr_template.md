@@ -1,23 +1,21 @@
-<!-- Omit the Overview heading if the purpose and context fit in one to three sentences and no sections other than Related Issues apply. Otherwise use Overview and the applicable sections below. -->
+<!-- Omit the Overview heading if no sections other than Related Issues apply. -->
 
 ## Overview
 
-<!-- Briefly describe what changes for users or developers. Include the motivation here if it fits. -->
+<!-- In one to three sentences, explain what changes and why. Include any rationale or constraints reviewers need. Place any file tree diff or execution flow immediately after this paragraph. -->
 
 ## Related Issues
 
 <!-- Include this heading whenever there are related issues, even for small PRs. Write one issue per line. Use "Closes #xxx" for resolved issues and "Related to #xxx" for references. -->
 
-## Background
+## Usage
 
-<!-- If the overview leaves the need for the change unclear, explain who encountered the problem and under what conditions. -->
+<!-- Only when the overview and screenshots leave a new command, action, or setting unclear, give one minimal example and its result. If it duplicates migration instructions, cover it under Breaking Changes alone. -->
 
-## Design Decisions
+## Breaking Changes
 
-<!-- Include only when the change passes over a simpler approach or an existing convention for a documented reason, or accepts a limitation or trade-off. Briefly explain the choice and its rationale using commits, related issues, or the conversation. -->
-
-<!-- If users or operators need more information, add a specific heading here such as "Breaking Changes", "Migration Steps", or "Limitations". -->
+<!-- Only for breaking changes, identify who is affected and what they need to do. -->
 
 ## Validation
 
-<!-- Include only results beyond CI that help reviewers assess the change. Briefly give the conditions and observed results from the final code. Compare before and after for bug reproductions and performance measurements. Show visual changes with side-by-side screenshots. Fold long supporting logs into <details>. -->
+<!-- Include only results beyond CI that help reviewers assess the change. Give the conditions and observed results from the final code. For bugs, compare the same input before and after the fix. For performance, describe the setup and aggregation method, then tabulate before-and-after measurements under matching conditions with units. Include regressions. Show visual changes with side-by-side screenshots. Fold long supporting logs into <details>. -->

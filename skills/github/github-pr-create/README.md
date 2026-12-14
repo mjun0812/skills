@@ -2,7 +2,7 @@
 
 [日本語](README_ja.md)
 
-Push the current branch and open a Pull Request. The title and body are generated from the commits and diff against the base branch. For small PRs, one to three sentences cover the purpose and context. Labels are chosen from the repository's existing ones, and the PR is always assigned to `@me`.
+Push the current branch and open a Pull Request. The title and body are generated from the commits and diff against the base branch. The [bundled template](references/pr_template.md) explains what changes and why in one to three sentences, including any rationale reviewers need. Labels are chosen from the repository's existing ones, and the PR is always assigned to `@me`.
 
 To file an issue instead, use [`github-issue-create`](../github-issue-create/README.md). To implement an issue and open the PR in one run, use [`github-issue-resolve`](../github-issue-resolve/README.md), which calls this skill at the end.
 
@@ -33,24 +33,13 @@ To file an issue instead, use [`github-issue-create`](../github-issue-create/REA
 - The base branch is the one the user named in conversation, otherwise the default branch. If unrelated commits would be included, it picks the open PR head branch that HEAD is stacked on, or asks. The chosen base, the reason, and the commit list are reported so a wrong guess is visible.
 - Stops and shows the URL and state when a PR already exists for the current branch.
 - Keeps the repository's PR template headings and order even for small PRs and marks empty sections as `N/A`.
-- With the bundled template, includes Related Issues after the opening paragraph whenever there are issue links, even for small PRs. Omits the Overview heading when the purpose and context fit in one to three sentences and no other sections apply.
-- Background explains why the change is needed. Design Decisions covers reasons for passing over a simpler approach or an existing convention, or limitations and trade-offs the change accepts. It appears only when one of these applies.
-- When existing behavior changes, the skill checks callers outside the diff and adds headings such as Migration Steps or Limitations when users need to act or face a restriction.
-- Includes evidence beyond CI that helps reviewers assess the change, such as reproduction results, measurements, or visual changes. Uses `diff` blocks for small code changes and file tree changes. Diagrams and validation images follow `references/visuals.md`.
+- With the bundled template, always includes Related Issues when there are issue links. Omits the Overview heading when no other sections apply.
+- Shows added, deleted, moved, or renamed files in a tree-shaped `diff` immediately after the overview. Skips the tree when the only addition to the layout is a supporting decision record. Avoids listing changes evident from the code.
+- Checks callers outside the diff when existing behavior changes. Gives one Usage example when a new action or setting needs explanation. Groups the impact and migration instructions under Breaking Changes.
+- Reserves Validation for evidence beyond CI that helps reviewers, such as reproduction results, performance tables, or side-by-side screenshots. Diagrams and images follow the [visual guidelines](references/visuals.md).
 - Avoids speculation and keeps private repository information out of public PRs.
 - Pushes with a normal push; `--force-with-lease` is used only after confirming with the user.
 - The body is passed to `gh pr create` with `--body-file`. The result shows the PR URL, title, base and head, related issues, labels, and change size.
-
-## Details by PR purpose
-
-Small PRs skip playbooks. When readers need more context, the skill selects one playbook based on the primary goal. Changes outside these categories, such as documentation or CI updates, use the shared rules alone. Every PR identifies any breaking changes and required actions.
-
-| Primary goal                            | Details to include                                               |
-| --------------------------------------- | ---------------------------------------------------------------- |
-| [Feature](playbooks/feature.md)         | Usage and expected results                                       |
-| [Bug fix](playbooks/bugfix.md)          | Trigger, cause, and reproduction results                         |
-| [Refactoring](playbooks/refactor.md)    | Behavior to preserve and changes to structure or execution flow  |
-| [Performance](playbooks/performance.md) | Bottleneck, measurement conditions, and before-and-after results |
 
 ## Dependencies
 
