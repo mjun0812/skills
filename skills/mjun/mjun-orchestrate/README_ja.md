@@ -44,6 +44,7 @@ modeは終了を指示するまで続く。modeの間は次のように動く。
 - 計画と進捗は`<run-dir>/board.md`にorchestratorだけが書き(`scripts/board.sh`)、会話のcontextを失っても、boardとHerdrのstateから復元できる。
 - labelの印にはNerd Fontのglyphを使う。orchestratorのtabには`nf-fa-sitemap`(U+F0E8)を、作業中のworkerと、worker用のworkspace(Rexではsession)には`nf-fa-gear`(U+F013)を、ユーザーの判断待ちか止まっているworkerには`nf-fa-triangle_exclamation`(U+F071)を、labelの先頭に付ける。workerのlabelは、Herdrではworkerのtabのlabel、Rexではpaneのlabelである。glyphは文字なので、labelと同じ文字色で表示される。
 - ユーザーへ自分から伝えるのは、ユーザーの判断が要るとき(`needs-user`)と、ユーザーのmessageに答えるときだけにする。workerの完了はその場では出力せず、次にユーザーのmessageへ答えるときにまとめて伝える。workerの状態はstatus lineなどにいつも出ているためである。伝えるときは、`scripts/status.sh`が作るtaskごとの状態と経過時間の表を添える。workerへの対応の途中でユーザーのmessageが届いたら、先にそれに答える。
+- Codexでは、最初のtaskを追加するときに`scripts/board.sh`が`CODEX_THREAD_ID`をboardの`Codex thread`に記録する。これにより、orchestratorのスレッドだけが`scripts/status.sh --json <run-dir>`でworkerの状態を取得できる。
 - `scripts/status.sh --json --pane <pane-id>`は、そのpaneのorchestratorのtaskの状態をJSONで出す。orchestratorの画面にworkerの状態を並べるprogram(status lineやplugin)が読む。modeを終えるとboardに`Ended`を書くので、終えたmodeのtaskは出ない。
 
 次の4点はどんな状況でも守る。

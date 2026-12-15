@@ -57,6 +57,9 @@ add)
         print -u2 "$me: task $slug は既にある"
         exit 3
     }
+    if [[ -n ${CODEX_THREAD_ID:-} ]] && ((${lines[(I)## *]} == 0)); then
+        lines+=("- Codex thread: $CODEX_THREAD_ID")
+    fi
     lines+=('' "## $slug" '')
     for name in $order ${names:|order}; do
         ((${names[(I)$name]})) && lines+="- $name: $value[$name]"

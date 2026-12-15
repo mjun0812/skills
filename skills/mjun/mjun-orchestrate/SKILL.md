@@ -126,6 +126,7 @@ contextを失ったら、まずboardを読む。run dirのパスも失ってい�
 - Workers: <agent種別> / <モデル。省略したら既定>
 - Finish: <仕上げ方。指示が無ければ「任せる」>
 - Worker workspace: <worker用のworkspaceのID。作るまではこの行が無い>
+- Codex thread: <Codexで最初のtaskを追加するときにboard.shが自動で記録するため、手入力は不要>
 - Ended: <modeを終えた時刻。mode中はこの行が無い>
 
 ## <slug>
