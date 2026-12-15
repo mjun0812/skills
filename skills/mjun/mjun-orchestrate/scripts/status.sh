@@ -38,19 +38,7 @@ else
     run_dir=$1
 fi
 
-# 依頼文は字下げしてあるので、行頭の `## ` と `- ` はboardの見出しとフィールドだけに一致する。
-# フィールド名の空白は `_` に置き換えて連想配列のキーにする
-typeset -a slugs
-typeset -A field
-slug=
-while IFS= read -r line; do
-    if [[ $line == '## '* ]]; then
-        slug=${line#\#\# }
-        slugs+=$slug
-    elif [[ -n $slug && $line =~ '^- ([A-Za-z ]+): (.*)$' ]]; then
-        field[$slug,${match[1]// /_}]=$match[2]
-    fi
-done <$run_dir/board.md
+source ${0:A:h}/tasks.sh
 
 typeset -A pane_state pane_model
 if [[ $(grep -m1 '^- Orchestrator: ' $run_dir/board.md) == *'pane block:'* ]]; then
@@ -81,15 +69,11 @@ for slug in $slugs; do
     note=${field[$slug,Result]:-}
     pane=
     report_status=
-    [[ -f $run_dir/$slug.md ]] && report_status=$(sed -n 's/^Status: *//p' $run_dir/$slug.md | head -1)
+    [[ -f $run_dir/reports/$slug.md ]] && report_status=$(sed -n 's/^Status: *//p' $run_dir/reports/$slug.md | head -1)
 
     case $board_status in
     pending)
-        waiting=()
-        for dep in ${(s:, :)field[$slug,Blocked_by]:-none}; do
-            [[ $dep != none && ${field[$dep,Status]:-} != done ]] && waiting+=$dep
-        done
-        note=${waiting:+${(j:, :)waiting}待ち}
+        note=${waiting_for[$slug]:+${waiting_for[$slug]}待ち}
         ;;
     running)
         [[ ${field[$slug,Worker]:-} =~ 'pane ([^ ]+)' ]] && pane=$match[1]
@@ -129,9 +113,9 @@ for slug in $slugs; do
     model=${pane_model[$pane]:-}
     [[ $agent == *:* ]] && model=${agent#*:}
     activity= activity_at=
-    if [[ -f $run_dir/$slug.activity ]]; then
-        activity=$(head -1 $run_dir/$slug.activity)
-        activity_at=$(zstat +mtime $run_dir/$slug.activity)
+    if [[ -f $run_dir/reports/$slug.activity ]]; then
+        activity=$(head -1 $run_dir/reports/$slug.activity)
+        activity_at=$(zstat +mtime $run_dir/reports/$slug.activity)
     fi
     values=("$slug" "${agent%%:*}" "$model" "$state" "$started" "$activity" "$activity_at" "$note")
     tasks+=${(pj:\t:)values//$'\t'/ }

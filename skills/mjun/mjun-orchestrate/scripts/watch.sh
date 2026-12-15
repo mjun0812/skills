@@ -1,12 +1,12 @@
 #!/usr/bin/env zsh
-# workerのどれかが作業を止めるまで待ち、止まったtaskを出力する。orchestratorがbackgroundで1本だけ動かす。
+# workerのどれかが作業を止めるまで待ち、止まったtaskを出力する。orchestratorがrun dirごとに1本だけ動かす。
 # backgroundの処理が終わるたびにorchestratorのturnが始まり、ユーザーとの会話に割り込む。
 # workerごとにwaitを張ると、workerが作業へ戻ったときにもtimeoutでも終わるので、返るのは作業から止まったときだけにする。
 # 数秒以内に止まったworkerは、まとめて1回で返す。
 #
 # 見るのは、boardの Status が running か needs-user で、Worker に pane があるtaskである。
 # boardを毎回読み直すので、動いている間に起動したworkerも見る。
-# 返すときに各taskの状態を <run-dir>/watch.seen に書き、次に起動したwatch.shはそれと比べる。
+# 返すときに各taskの状態と受領回数を <run-dir>/watch.seen に書き、次に起動したwatch.shはそれと比べる。
 # そのため、返したworkerを同じ変化でもう一度返すことはなく、返してから次を起動するまでに止まったworkerはすぐ返る。
 #
 # usage: watch.sh <run-dir>
@@ -47,16 +47,12 @@ while true; do
     fi
 
     typeset -A pane_of=() state_of=()
-    slug= board_status=
-    while IFS= read -r line; do
-        if [[ $line == '## '* ]]; then
-            slug=${line#\#\# } board_status=
-        elif [[ $line =~ '^- Status: (.*)$' ]]; then
-            board_status=$match[1]
-        elif [[ -n $slug && $board_status == (running|needs-user) && $line =~ '^- Worker: .* pane ([^ ]+)' ]]; then
+    source ${0:A:h}/tasks.sh
+    for slug in $slugs; do
+        if [[ ${field[$slug,Status]:-} == (running|needs-user) && ${field[$slug,Worker]:-} =~ 'pane ([^ ]+)' ]]; then
             pane_of[$slug]=$match[1]
         fi
-    done <$board
+    done
 
     if ((rex)); then
         for slug in ${(k)pane_of}; do
@@ -78,7 +74,8 @@ while true; do
     changed=()
     for slug in ${(k)state_of}; do
         class[$slug]=${state_of[$slug]/(done|error)/idle}
-        if [[ $class[$slug] == working ]]; then
+        class[$slug]+=":${field[$slug,Run]:-0}"
+        if [[ $state_of[$slug] == working ]]; then
             seen[$slug]=working
         elif [[ $class[$slug] != ${seen[$slug]:-working} ]]; then
             changed+=$slug

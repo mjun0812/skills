@@ -93,7 +93,7 @@ base=${field[Base]:-}
 body=$(block body)
 fills=(
     location_note "$location"
-    memory_path $run_dir/memory.md slug $slug report_path $run_dir/$slug.md
+    memory_path $run_dir/memory.md slug $slug report_path $run_dir/reports/$slug.md
     checkout_path "$checkout"
     branch "${field[Branch]:-}" base "$base" request "$request"
 )

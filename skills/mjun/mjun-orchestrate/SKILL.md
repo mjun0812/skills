@@ -82,7 +82,7 @@ paneを閉じる前に、workerのagentを自分の終了コマンドで終わ�
 
 ## 報告ファイル
 
-workerは結果を `<run-dir>/<slug>.md` に書く。`<run-dir>` はPhase 1で作る `<repo-root>/.mjun/orchestrate/<orch名>-<開始時刻>/`。paneを閉じた後もorchestratorがcontextを失った後も結果が残るよう、transcriptではなくファイルを正にしている。書式(`Status:` / `PR:` / `Branch:` / `## Result` / `## Verification` / `## Next`)は [templates/worker-prompt.md](templates/worker-prompt.md) で指定する。
+workerは結果を `<run-dir>/reports/<slug>.md` に書く。`<run-dir>` はPhase 1で作る `<repo-root>/.mjun/orchestrate/<orch名>-<開始時刻>/`。paneを閉じた後もorchestratorがcontextを失った後も結果が残るよう、transcriptではなくファイルを正にしている。書式(`Status:` / `PR:` / `Branch:` / `## Result` / `## Verification` / `## Next`)は [templates/worker-prompt.md](templates/worker-prompt.md) で指定する。
 
 orchestratorは、workerが止まったことを、Phase 4で張る `watch.sh` が返す状態の変化で知り、報告ファイルの `Status:` で止まった理由を判断する。依頼文で、orchestratorのpaneへ知らせを送るようworkerに頼まない。paneへ送った文字はユーザーの発言として届き、ユーザーが入力欄に書きかけていた文とつながって送信される。
 
@@ -108,15 +108,18 @@ zsh <skill-dir>/scripts/board.sh add <run-dir> <slug> 'Agent=<agent種別>:<モ�
 <依頼文>
 EOF
 
-# フィールドを書き換える。無ければ足す。値が now なら今の時刻になる。slugを - にするとboardの先頭を書き換える
-zsh <skill-dir>/scripts/board.sh set <run-dir> <slug> Status=done Told=no Finished=now 'Result=<1行の結果>'
+# 依存先がすべてdoneになったpending taskのslugを、boardの順に1行ずつ出す
+zsh <skill-dir>/scripts/board.sh ready <run-dir>
+
+# フィールドを書き換える。値が now なら今の時刻になる。slugが - ならboardの先頭を更新する
+zsh <skill-dir>/scripts/board.sh set <run-dir> <slug> 'Result=<1行の結果>'
 zsh <skill-dir>/scripts/board.sh set <run-dir> - 'Finish=<仕上げ方>'
 
 # Told: noをすべてyesにする
 zsh <skill-dir>/scripts/board.sh told <run-dir>
 ```
 
-contextを失ったら、まずboardを読む。run dirのパスも失っていれば、`<repo-root>/.mjun/orchestrate/` のboardのうち、`Orchestrator` に自分のpane ID (`$HERDR_PANE_ID`) があり、`Ended` の無い最新のものがそれである。続けて `herdr agent list`、`herdr workspace list`、`herdr pane list` と報告ファイルで、boardの値を確かめる。`running` か `needs-user` のtaskがあれば、Phase 4の手順4に従って `watch.sh` をbackgroundで実行する。
+contextを失ったら、まずboardを読む。run dirのパスも失っていれば、`<repo-root>/.mjun/orchestrate/` のboardのうち、`Orchestrator` に自分のpane ID (`$HERDR_PANE_ID`) があり、`Ended` の無い最新のものがそれである。続けて `herdr agent list`、`herdr workspace list`、`herdr pane list` と報告ファイルで、boardの値を確かめる。未処理の停止や後始末があればPhase 5・6から再開し、Phase 4の手順4に従って監視する。
 
 ```markdown
 # Orchestration board
@@ -139,6 +142,7 @@ contextを失ったら、まずboardを読む。run dirのパスも失ってい�
 - Base: <worktreeのbaseにしたbranch>
 - Blocked by: <slug>, ... | none
 - Worker: <worker名> / pane <pane-id> / workspace <workspace-id>
+- Run: <board.shがStatus=runningを設定するたびに増やす受領回数>
 - Started: <workerが依頼を受領した時刻>
 - Finished: <doneにした時刻>
 - Stops: <workerが途中で止まった回数>
@@ -174,21 +178,22 @@ workerへの対応の途中でユーザーのmessageを受け取ったら、先�
 
 ### ユーザーへの報告
 
-ユーザーが知りたいのは、workerのpaneを1つずつ見なくても分かる全体の進み具合である。一方で、orchestratorが自分から話し始めると、ユーザーが入力している最中でも出力が割り込み、ユーザーは自分の話を進められなくなる。workerの状態は、orchestratorの画面のstatus lineなどにいつも出ている。そのため、自分から伝えるのは、ユーザーの判断が要るときと、ユーザーのmessageに答えるときだけにし、伝えるときは状態の表を添える。
+boardを更新したら、まず全taskの状態を確かめる。全taskが `done` または `needs-user` になったら、ユーザーのmessageがなくても、そのturnで個別の完了報告と表を省き、Phase 7のまとめを1回出す。modeは続けたまま次の依頼を待つ。
+
+`pending` または `running` のtaskが残っている間は、次のように報告する。
 
 - ユーザーのmessageを受けたturnで、Phase 4の依頼を送り終えたとき: 表を出す。依存が解消してPhase 6から起動したときは出力しない
 - taskが `needs-user` へ変わったとき: 変わったtaskごとにslugと決めてほしいことを1〜2行で書き、その下へ表を出す
-- taskが `done` へ変わったとき: ユーザーのmessageを受けていないturnでは出力しない。boardの `Told: no` が、まだ伝えていないことの記録になる。同じturnでユーザーのmessageを受けていれば、次の項に従う
-- ユーザーのmessageに答えるとき: boardに `Told: no` のtaskがあるかを確かめる。あれば、答えの後に、taskごとのslugと結果の要点を1〜2行で書き、その下へ表を出す。調査やレビューのように結果そのものが回答になるtaskも要点までにし、詳細は報告ファイルのパスで示す。状況を聞かれたときは、`Told: no` のtaskが無くても表を出す
-- 全taskが片付いた後に、上の2つで伝えるとき: 表の代わりにPhase 7のまとめを出す
+- taskが `done` へ変わったとき: そのturnでtaskごとにslugと結果の要点を1〜2行で伝える。完了報告だけのときは、今回完了したtaskの要点だけを書き、表は付けない。調査やレビューの詳細は報告ファイルのパスで示す
+- ユーザーのmessageに答えるとき: 状況を聞かれたら表を出す。未報告の結果や判断事項があれば、答えの後に上の形式で添える
 
-自動で答えたdialog、workerへの回答、workerの起動し直しのような、それ以外の変化はboardに書くだけにして、ユーザーには出力しない。ユーザーのmessageを受けていないturnで出力しないときは、最後の応答を `fix-loginを片付けた。結果は次に伝える` のような1行にし、結果の要点や表は書かない。要点は、次にユーザーのmessageへ答えるときに伝える。複数の変化が同じturnで重なったら、出力を1回にまとめ、表は1つにする。
+同じturnの報告は1回にまとめ、表が必要な場合も1つだけ出す。自動で答えたdialog、workerへの回答、workerの起動し直しなどはboardに書くだけにする。
 
 表は、boardを更新してから `zsh <skill-dir>/scripts/status.sh <run-dir>` を実行し、出力をそのまま貼る。`<skill-dir>` は、このSKILL.mdのあるディレクトリである。scriptは、boardと `herdr agent list` と報告ファイルを合わせて、taskごとの状態と経過時間を出す。orchestratorが自分で表を組むと、workerが増えるほど転記でcontextを使い、boardとHerdrの食い違いにも気付けない。
 
-orchestratorの画面にworkerの状態を並べるprogram (status lineやplugin) は、`zsh <skill-dir>/scripts/status.sh --json --pane <orchestratorのpane-id>` の出力を読む。`--json` は表と同じtaskをJSONで出し、`--pane` は、今のrepositoryのrun dirのうち、そのpaneのorchestratorが最後に書き換えたものを探す。boardを読むコードをprogramの側に持たせないためである。workerのtool実行時のhook (`hooks/orch-worker-activity.sh`) が `<run-dir>/<slug>.activity` に直近の動作を1行で書いていれば、`--json` はそれも返す。orchestratorはこの出力を使わない。
+orchestratorの画面にworkerの状態を並べるprogram (status lineやplugin) は、`zsh <skill-dir>/scripts/status.sh --json --pane <orchestratorのpane-id>` の出力を読む。`--json` は表と同じtaskをJSONで出し、`--pane` は、今のrepositoryのrun dirのうち、そのpaneのorchestratorが最後に書き換えたものを探す。boardを読むコードをprogramの側に持たせないためである。workerのtool実行時のhook (`hooks/orch-worker-activity.sh`) が `<run-dir>/reports/<slug>.activity` に直近の動作を1行で書いていれば、`--json` はそれも返す。orchestratorはこの出力を使わない。
 
-表を出したら `board.sh told <run-dir>` を実行し、`Told: no` のtaskをすべて `yes` にする。実行するのは表を作った後にする。`status.sh` は伝え終えた完了taskを表から外し、件数だけを出す。先に書き換えると、完了したばかりのtaskが表から消える。表を出すときは、`Told: no` のtaskの要点をすべて伝える。伝えていないtaskまで `yes` になるのを防ぐためである。
+表の有無にかかわらず、`Told: no` のtaskをすべて報告し、`board.sh told <run-dir>` で `Told` を `yes` にする。表を添えるときは、表を作ってから書き換える。`status.sh` は伝え終えた完了taskを表から外し、件数だけを出すためである。
 
 ## Task
 
@@ -201,7 +206,7 @@ orchestratorの画面にworkerの状態を並べるprogram (status lineやplugin
    - リポジトリのroot: `git rev-parse --show-toplevel`
    - default branch: `git symbolic-ref --short refs/remotes/origin/HEAD` (`origin/main` の形)。失敗したら現在のbranch
 3. 自分の名前を決め、tab labelの先頭に印を付ける: `herdr tab rename "$HERDR_TAB_ID" "$(printf '\xef\x83\xa8') <現在のtab label>"`。labelの先頭がすでに `<orchの印>` なら、renameしない。Phase 8を通らずに終わったmodeが残した印である
-4. run dirを作る: `mkdir -p <repo-root>/.mjun/orchestrate/<orch名>-$(date +%Y%m%d-%H%M%S)`。続けて `<run-dir>/board.md` を作り、2で取得した値と自分の名前を「board」の書式で書く
+4. run dirとその下の `reports/` を作る: `mkdir -p <repo-root>/.mjun/orchestrate/<orch名>-$(date +%Y%m%d-%H%M%S)/reports`。続けて `<run-dir>/board.md` を作り、2で取得した値と自分の名前を「board」の書式で書く
 5. workerのagent種別をAskUserQuestionで確認する。選択肢は `claude` (既定、先頭)、`codex`、`opencode`、`agy`
 6. workerのモデル名をチャットで自由入力してもらい、入力を待つ。決まったagent種別とモデルをboardの `Workers` に書いてから次へ進む
 7. modeに入ったことと設定を簡潔に示す。`tasks` があればPhase 2へ進み、無ければ依頼を待つ
@@ -226,7 +231,7 @@ orchestratorの画面にworkerの状態を並べるprogram (status lineやplugin
 
 ### Phase 3: worker paneの作成
 
-起動できるtask (依存なし、または依存先が終わっている) すべてにpaneを用意する。
+`zsh <skill-dir>/scripts/board.sh ready <run-dir>` が返したslugにだけpaneを用意する。依存のないpending taskも含まれる。
 
 - kind `worktree`: HerdrとRexで次の手順を共通にする。
   1. 最初に1回 `git fetch origin <default branchのbranch部分>` を実行する。baseは、ファイルを変更した依存先があればそのbranchで、無ければdefault branchである。依存先のbranchがdefault branchへmerge済みなら、default branchをbaseにする。merge済みかは依存先の報告で分かる。依存先が複数あれば、Phase 2で並べた列の最後のbranchを使う。依存先のbranchは、boardの `Branch` か、依存先の報告ファイルの `Branch:` で分かる。依存先の成果は、PRがmergeされるまでdefault branchに入らない。default branchから作ると、後続は依存先の成果を使えず、同じファイルの変更も衝突する。決めたbaseはboardの `Base` に書く。
@@ -245,15 +250,15 @@ orchestratorの画面にworkerの状態を並べるprogram (status lineやplugin
 1. **起動する**: `herdr agent start <worker> --kind <agent種別> --pane <pane-id> --timeout 60000 -- <argv>`。`agent_not_ready` が返ったら `herdr agent read <worker> --source visible --lines 40` で画面を読む。自動応答してよいdialogなら答えて `herdr agent wait <worker> --until idle --timeout 60000` で待ち、それ以外はユーザーに確認する。usage limit、認証、model不在の文言が見えたら `herdr agent send-keys <worker> ctrl+c ctrl+c` で終了し、`herdr pane read` でshellに戻ったことを確かめてから、「workerのagent種別とモデル」に従って起動し直す
 2. **dispatchする**: `zsh <skill-dir>/scripts/dispatch.sh <run-dir> <slug>` を実行する。scriptは、boardの依頼文と [templates/worker-prompt.md](templates/worker-prompt.md) から本文を組み立ててworkerへ送り、`state_change_seq` が進んだかで受領を確かめる。受領したら、scriptがboardを `Status: running` にして `Worker` と `Started` を書き、`received` を出力する。orchestratorが書き足すものは無い。本文をorchestratorが書き出すと、出力が増え、写し間違いも起きる
 3. **受領しなかったときに対処する**: scriptが `not-received` を出力したら、画面を読む。dialogなら答え、usage limitや認証ならagent種別を切り替えてから、scriptをもう一度実行する。画面に変化が無ければ、そのまま1回だけ実行し直す。それでも受領しなければworkerのlabelを `<判断待ちの印> <slug> 応答なし` にし、boardを `needs-user` にする
-4. **watchを張る**: `zsh <skill-dir>/scripts/watch.sh <run-dir>` をbackgroundで実行する。scriptは、boardの `Status` が `running` か `needs-user` のtaskのworkerの状態を数秒おきに読み、どれかが作業 (`working`) から止まったときだけ、止まったtaskを `<slug> <state>` の行で出力して終わる。数秒のうちに止まったworkerは、まとめて1回で返す。boardを毎回読み直すので、動いている間に起動したworkerも見る。同じrun dirで `watch.sh` がすでに動いていれば、`already-watching` を出力してすぐ終わるので、動いているか分からなければ実行してよい。workerごとに `herdr agent wait` を張らないのは、workerが作業へ戻ったときやtimeoutでもwaitが終わり、そのたびにorchestratorのturnが始まって、ユーザーとの会話に割り込むためである。backgroundで実行できない環境では、foregroundで実行して返るのを待つ
-
-watchを張ったら、「ユーザーへの報告」に従う。
+4. **監視する**: `zsh <skill-dir>/scripts/watch.sh <run-dir>` は `running` と `needs-user` のworkerを数秒おきに調べ、停止したtaskを `<slug> <state>` の行でまとめて返す。実行中に追加したtaskも監視する。workerごとのwaitは張らない
+   - backgroundで実行できる場合は、監視を開始してから「ユーザーへの報告」に従う
+   - foregroundでしか実行できない場合は、今回の停止への対応、後続taskの起動、ユーザーへの報告をすべて済ませてから、`running` が残る場合だけ監視する。判断待ちだけならユーザーの回答を待つ
 
 ### Phase 5: workerへの対応
 
-`watch.sh` がtaskの行を出力して終わったら、まず同じコマンドをbackgroundで張り直す。返したときの各workerの状態は `<run-dir>/watch.seen` に残り、次の `watch.sh` はそれと比べるので、対応中のworkerを同じ変化でもう一度返すことはない。先に張り直すのは、対応している間に止まったworkerや、答えを受けてすぐまた止まったworkerを取りこぼさないためである。`already-watching` か `ended` を出力して終わったときは、張り直さず、何もしない。対応の途中でユーザーのmessageが届いたら、「orchestration mode」に従い、先にそのmessageに答える。
+`watch.sh` が `already-watching` (監視中) か `ended` (mode終了) を返したら何もしない。taskの行が返ったら、backgroundで実行できる場合だけ先に監視を張り直す。foregroundでは、返ったtaskをすべて処理して報告するまで再実行しない。先に待つと、最後のworkerの完了を報告できなくなる。対応中にユーザーのmessageが届いたら先に答える。
 
-続けて、出力されたtaskごとに `herdr agent get <worker>` でstateを確かめ、読むものをstateで決める。workerが増えると、毎回画面を読むだけでorchestratorのcontextが尽きるためである。stateが `working` に戻っていれば、何もしない。
+続けて、出力されたtaskのうち、すでにboardで `done` のものを除き、taskごとに `herdr agent get <worker>` でstateを確かめ、読むものをstateで決める。workerが増えると、毎回画面を読むだけでorchestratorのcontextが尽きるためである。stateが `working` に戻っていれば、何もしない。
 
 - `idle` か `done`: 画面は読まない。報告ファイルの `Status:` で止まった理由を判断する。報告ファイルか `Status:` が無ければ、次の項の `last.sh` の出力 (何も出なければ画面) から、下のどれに当たるかを判断する
   - `DONE` か `DONE_WITH_CONCERNS`: 完了としてPhase 6へ進む
@@ -264,24 +269,29 @@ watchを張ったら、「ユーザーへの報告」に従う。
 - workerの質問やdialogで、ユーザーの依頼から答えが決まるものはorchestratorが答える。ユーザーにしか決められないものは、workerのlabelを `<判断待ちの印> <slug> <要旨>` に、boardを `needs-user` にしてAskUserQuestionで確認し、回答をそのまま渡す
 - 回答の渡し方はworkerのstateで決める。`blocked` のworkerは質問かdialogの画面で止まっていて、`herdr agent prompt` は `agent_blocked` で拒否される。キーを送る前に、`herdr agent read <worker> --source visible --lines 40` で今の画面を読む。`last.sh` で質問が分かっていても読む。カーソルの位置は画面にしか出ない。選択肢は `herdr agent send-keys <worker> <キー>` で選ぶ (カーソルが1番目にあって2番目を選ぶなら `down enter`)。選択肢に無い回答は、自由入力の選択肢へ移ってから `herdr pane send-text <pane-id> "<回答>"` で文を入れ、`herdr agent send-keys <worker> enter` で確定する。`idle` か `done` で止まって答えを待つworkerには、`herdr agent prompt` で送る
 
+回答や再依頼をworkerが受領したら、`zsh <skill-dir>/scripts/board.sh set <run-dir> <slug> Status=running` を1回実行する。`dispatch.sh` 経由ならscriptが行う。監視の合間に再び同じ状態で止まっても、`watch.sh` は `watch.seen` に保存した前回の状態と `Run` の組で区別できる。
+
 workerが死んだときの判定では、次の点を誤りやすい。
 
 - `unknown` が続く、またはpaneがshellに戻っているなら、workerが死んでいる。workerのlabelを `<判断待ちの印> <slug> worker停止` にする。画面にusage limitや認証切れが見えれば、「workerのagent種別とモデル」に従って種別を切り替えて起動し直し、下の1回目と同じ文面を添えて送る。これはtaskと無関係な一時的な原因なので `Stops` に数えない。それ以外はboardの `Stops` を1増やす
   - 1回目: 同じpaneでworkerを起動し直し、元の依頼文に「前回のworkerが途中で止まった。作りかけのworktreeやbranchがあれば続きから進めて」と添えて送る
   - 2回目: 起動し直さず、`needs-user` として止まったときの画面の要点を伝える。同じtaskで2回止まるなら、原因はworkerの外 (taskの大きさ、環境、依頼文) にある見込みが高く、起動し直しても同じところで止まる
 
+返った全taskへの対応と報告を終えたら、foregroundではPhase 4の手順4に従って監視を再開する。
+
 ### Phase 6: 完了と次のtask
 
-1. 報告ファイルを読み、PR URL、branch、`## Next`、未解決の事項をboardの `Result` に書く。あわせて `Status: done`、`Told: no` にして、`Finished` へ今の時刻を書く。`Status: DONE_WITH_CONCERNS` の懸念と、`## Verification` にある確かめていない事項も `Result` に残す。ユーザーが判断に使うためで、orchestratorが確かめ直すためではない。ファイルが無ければworkerに書くよう1回だけ依頼し、それでも無ければ `last.sh` の出力 (何も出なければ画面) から記録する。結果は、下の手順3までを終えてから「ユーザーへの報告」に従って伝える
+1. 報告ファイルを読み、PR URL、branch、`## Next`、未解決の事項をboardの `Result` に書く。この時点ではほかのフィールドを変えない。`Status: DONE_WITH_CONCERNS` の懸念と、`## Verification` にある確かめていない事項も `Result` に残す。ユーザーが判断に使うためで、orchestratorが確かめ直すためではない。ファイルが無ければworkerに書くよう1回だけ依頼し、それでも無ければ `last.sh` の出力 (何も出なければ画面) から記録する。
 2. 「workerの終了」に従ってworkerを終わらせてから、workerの場所を閉じる。終わったworkerを残すと、ユーザーが判断待ちの印を見つけにくくなる
    - kind `tab`: `herdr tab close <tab-id>` でworkerのtabを閉じる
    - kind `worktree`: workerを終わらせる前に `git -C <checkout_path> status --porcelain` で未commitの変更を確かめる。変更があれば、workerは終了させずに、workerのlabelを `<判断待ちの印> <slug> 未commitの変更` にして残し、boardを `needs-user` にする。ユーザーがそのworkerに続きを頼めるようにするためである。変更が無ければworkerを終わらせ、branchを残してworktreeだけを削除する。成功したらHerdrでは `herdr tab close <tab-id>` でworkerのtabを閉じ、Rexではworkerのblockを閉じる。削除に失敗したら強制せず、paneを残してboardを `needs-user` にし、理由とパスを報告する
-3. 依存の解消したtaskがあれば、Phase 3とPhase 4を行う
-4. 全taskが `done` か `needs-user` になったら、modeを続けたまま次の依頼を待つ。Phase 7のまとめは「ユーザーへの報告」に従って出す
+3. paneを閉じた後にだけ `zsh <skill-dir>/scripts/board.sh set <run-dir> <slug> Status=done Told=no Finished=now` を実行する。後始末ができなければ、理由を `Result` に添え、`Status=needs-user Told=no` として `Finished` は書かない
+4. 同時に止まったtaskをすべて処理してからPhase 3の `board.sh ready` で後続taskを調べ、返ったtaskがあればpaneを用意してPhase 4で起動する
+5. 「ユーザーへの報告」に従い、全taskが `done` または `needs-user` になったら、そのturnでPhase 7へ進む。
 
 ### Phase 7: 結果の表示
 
-全taskが片付いた後にユーザーへ伝えるときと、modeを終了するときに行う。終了時はmode中の全taskを対象にする。boardを読んで次を簡潔にまとめ、載せたtaskの `Told` を `yes` にする。
+全taskが `done` または `needs-user` になったときと、modeを終了するときに行う。終了時はmode中の全taskを対象にする。boardを読んで次を簡潔にまとめ、載せたtaskの `Told` を `yes` にする。
 
 - **Outcome**: `COMPLETE` / `PARTIAL`
 - **Tasks**: taskごとにslug、agent種別、kind、依頼文、結果 (workerが報告したPR URLやbranch)、懸念と確かめていない事項、状態、報告ファイルのパス
