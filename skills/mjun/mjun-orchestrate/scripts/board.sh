@@ -5,6 +5,7 @@
 #   board.sh add <run-dir> <slug> [<名前>=<値> ...] <依頼文   taskを末尾に足す。依頼文はstdinから読む
 #   board.sh set <run-dir> <slug> <名前>=<値> ...            taskのフィールドを書き換える。無ければ足す
 #   board.sh set <run-dir> - <名前>=<値> ...                 boardの先頭 (Workers、Finishなど) を書き換える
+#   board.sh ready <run-dir>                                 依存先がすべてdoneのpending taskのslugを1行ずつ出す
 #   board.sh told <run-dir>                                  Told: noをすべてyesにする
 # 値が `now` なら今の時刻を書く。
 # exit: 0 = 書き換えた、2 = 使い方の誤り、3 = setのtaskが無い・addのtaskが既にある
@@ -12,16 +13,28 @@ set -euo pipefail
 
 me=${0:t}
 usage() {
-    print -u2 "usage: $me add|set <run-dir> <slug> [<名前>=<値> ...] | $me told <run-dir>"
+    print -u2 "usage: $me add|set <run-dir> <slug> [<名前>=<値> ...] | $me ready|told <run-dir>"
     exit 2
 }
 
 (($# >= 2)) && [[ -f $2/board.md ]] || usage
+if [[ $1 == ready ]]; then
+    (($# == 2)) || usage
+    run_dir=$2
+    source ${0:A:h}/tasks.sh
+    for slug in $slugs; do
+        if [[ ${field[$slug,Status]:-} == pending && -z ${waiting_for[$slug]} ]]; then
+            print -r -- $slug
+        fi
+    done
+    exit 0
+fi
+
 cmd=$1 board=$2/board.md
 shift 2
 now=$(date '+%Y-%m-%d %H:%M')
 # boardに並べる順。ここに無い名前は末尾に足す
-order=(Status Told Agent Kind Branch Base 'Blocked by' Worker Started Finished Stops Result)
+order=(Status Told Agent Kind Branch Base 'Blocked by' Worker Run Started Finished Stops Result)
 
 # orchestratorは複数のworkerへのdispatchを並列に出すので、読んでから書くまでを1 processずつにする。
 # 並列に読んで書くと、先に書いたほうの書き換えが消える。lockはこのprocessが終わると外れる。
@@ -81,13 +94,21 @@ set)
         }
         ((first += 1))
     fi
+    # 回答後すぐ停止するとwatchがworkingを観測できないので、受領ごとに回数を進める。
+    if [[ ${value[Status]:-} == running ]]; then
+        names+=Run
+        value[Run]=1
+    fi
     for name in ${(u)names}; do
         last=$first at=0 after=0
         for ((i = first; i <= $#lines; i++)); do
             [[ $lines[i] == ('## '*|Request:) ]] && break
-            [[ $lines[i] =~ '^- ([A-Za-z ]+): ' ]] || continue
+            [[ $lines[i] =~ '^- ([A-Za-z ]+): (.*)$' ]] || continue
             last=$i found=$match[1]
             if [[ $found == $name ]]; then
+                if [[ $name == Run ]]; then
+                    value[Run]=$((match[2] + 1))
+                fi
                 at=$i
                 break
             fi

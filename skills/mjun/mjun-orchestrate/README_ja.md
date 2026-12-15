@@ -28,22 +28,22 @@ workerを権限確認なしで起動するため、ユーザーが明示的に�
 
 1. 開始: tab labelは置き換えず、先頭にorchestratorの印を付ける。`<repo-root>/.mjun/orchestrate/<orch名>-<開始時刻>/`にrun dirとboardを作る。workerのagent種別(`claude`、`codex`、`opencode`、`agy`)は選択肢で、モデルはチャットの自由入力で決める。モデルの入力が空か「既定」なら、CLIの既定モデルで起動する。
 2. taskの分解: 依頼を、worker 1体に1回の依頼で任せられるtaskに分け、確認は取らずに進める。各taskにslug、agent種別、kind、branch、依頼文、依存を決める。kindは、`/mjun-implement`とskillを使わずにファイルを変更する作業が`worktree`(orchestratorがworktreeを用意する)、ファイルを変更しない調査・レビュー・質問と、自分でworktreeやcheckoutを用意するskillが`tab`である。ファイルを変更するtask同士は、変更しそうなファイルが重なれば依存を付けて直列にし、ファイルを変更しないtaskは並列に流す。
-3. paneの用意: kind `worktree`は、taskごとにbranchとworktreeを作り、Herdrのworkspaceをその場所で開く。依存先のbranchがあればそれをbaseにする。kind `tab`は、worker用のworkspaceを1つ作り、taskごとのtabを足して使う。ユーザーはworkerの画面を見なくて済むので、orchestratorのworkspaceにはtabを増やさない。同時に動かすworker数に上限は設けない。
+3. paneの用意: `scripts/board.sh ready`で、依存先がすべて完了した未起動のtaskを選ぶ。kind `worktree`は、taskごとにbranchとworktreeを作り、Herdrのworkspaceをその場所で開く。依存先のbranchがあればそれをbaseにする。kind `tab`は、worker用のworkspaceを1つ作り、taskごとのtabを足して使う。ユーザーはworkerの画面を見なくて済むので、orchestratorのworkspaceにはtabを増やさない。同時に動かすworker数に上限は設けない。
 4. 起動と依頼: workerを権限確認なしで起動し、`scripts/dispatch.sh`で依頼文を送る。依頼文の後ろには、作業場所の注意、memory、報告ファイルだけを添える([templates/worker-prompt.md](templates/worker-prompt.md))。受領はHerdrのstateの変化で確かめる。起動に失敗したときは、claude、codex、opencodeの順にagent種別を切り替える。モデル名が存在しない場合だけは、ユーザーに入力し直してもらう。
-5. 対応: workerの状態変化を`scripts/watch.sh`で受け取る。scriptは全workerの状態を数秒おきに読み、どれかが作業から止まったときだけ、止まったworkerをまとめて返す。workerが作業へ戻ったときやtimeoutではorchestratorを起こさないので、ユーザーとの会話への割り込みが減る。止まったworkerが何を待っているかは、`scripts/last.sh`がworkerの会話履歴(claudeの`~/.claude/projects/`とcodexの`~/.codex/sessions/`のJSONL)から最後の発言と質問を取り出して読み、読めないときだけpaneの画面を読む。画面は端末の大きさで折り返され、長い質問は上へ流れて消えるためである。workerの質問やdialogは、ユーザーの依頼から答えが決まるものだけをorchestratorが答え、ユーザーにしか決められないものはユーザーに確認する。dialogへの自動応答は、repository rootかorchestratorが作ったworktreeのフォルダ信頼確認に限る。workerが死んだときは同じpaneで1回だけ起動し直し、同じtaskで2回止まったらユーザーへ伝える。
-6. 完了: 報告ファイルを読んで結果をboardに記録し、workerを自分の終了コマンドで終わらせてから、workerのtabを閉じる。worktreeは、未commitの変更が無ければ`--force`なしで削除し、branchは削除しない。未commitの変更があれば、workerとpaneを残してユーザーの判断を待つ。依存が解消したtaskがあれば続けて起動する。
-7. 結果の表示と終了: 全taskが片付いたとき、またはユーザーが終了を指示したときに、Outcome、Tasks、Blocked、Workers、Next、ユーザーにしかできないことをまとめる。終了時は、worker用のworkspaceに残ったtabを閉じるかを1回だけ確認し、tab labelの印を外してmodeを抜ける。
+5. 対応: workerの状態変化を`scripts/watch.sh`で受け取る。受領回数(`Run`)と状態を前回の値と比べるため、監視の合間にworkerが再開して同じ状態で止まっても検出できる。foregroundで監視するときは、停止したworkerへの対応と報告を済ませ、実行中のtaskが残っていれば再び待つ。止まったworkerが何を待っているかは、`scripts/last.sh`がworkerの会話履歴(claudeの`~/.claude/projects/`とcodexの`~/.codex/sessions/`のJSONL)から最後の発言と質問を取り出して読み、読めないときだけpaneの画面を読む。画面は端末の大きさで折り返され、長い質問は上へ流れて消えるためである。workerの質問やdialogは、ユーザーの依頼から答えが決まるものだけをorchestratorが答え、ユーザーにしか決められないものはユーザーに確認する。dialogへの自動応答は、repository rootかorchestratorが作ったworktreeのフォルダ信頼確認に限る。workerが死んだときは同じpaneで1回だけ起動し直し、同じtaskで2回止まったらユーザーへ伝える。
+6. 完了: 報告ファイルを読んで結果をboardに記録し、workerを自分の終了コマンドで終わらせてから、workerのtabを閉じる。worktreeは、未commitの変更が無ければ`--force`なしで削除し、branchは削除しない。未commitの変更があれば、workerとpaneを残してユーザーの判断を待つ。paneを閉じてから`done`と終了時刻を記録し、依存が解消したtaskを続けて起動する。
+7. 結果の表示と終了: 全taskが`done`または`needs-user`になったら、次の入力を待たずにOutcome、Tasks、Blocked、Workers、Next、ユーザーにしかできないことをまとめる。ユーザーが終了を指示したときは、mode中の全taskをまとめ、worker用のworkspaceに残ったtabを閉じるかを1回だけ確認し、tab labelの印を外してmodeを抜ける。
 
 modeは終了を指示するまで続く。modeの間は次のように動く。
 
 - ユーザーのmessageは内容で扱いを分ける。作業依頼は、編集を伴わない調査やレビューも含めてtaskとしてworkerへ流す。質問や状況確認にはworkerへ何も送らずに答え、実行中のworkerへの追加指示はそのまま転送する。agent種別、モデル、仕上げ方の変更は、以後に起動するworkerから適用する。
 - 仕上げ方(boardの`Finish`)は、最初は`任せる`で、workerとskillの既定に任せる。ユーザーがcommit、PRの作成、mergeのどこまで進めるかを指示したら、そのtaskに限ると言われない限り以後のtaskにも使い、ファイルを変更するtaskの依頼文へ含める。orchestratorは範囲を広げない。
-- workerは結果を`<run-dir>/<slug>.md`に書く(`Status:`、`PR:`、`Branch:`、`## Result`、`## Verification`、`## Next`)。`Status:`は`DONE`、`DONE_WITH_CONCERNS`、`NEEDS_CONTEXT`、`BLOCKED`のいずれかで、後のworkerへ引き継ぐことは`<run-dir>/memory.md`に書き足す。
+- workerは結果を`<run-dir>/reports/<slug>.md`に書く(`Status:`、`PR:`、`Branch:`、`## Result`、`## Verification`、`## Next`)。`Status:`は`DONE`、`DONE_WITH_CONCERNS`、`NEEDS_CONTEXT`、`BLOCKED`のいずれかで、後のworkerへ引き継ぐことは`<run-dir>/memory.md`に書き足す。
 - workerが止まったことは、HerdrかRexが返すworkerの状態の変化で知り、報告ファイルの`Status:`で止まった理由を判断する。workerにもhookにも、orchestratorのpaneへ文字を送らせない。送った文字は、ユーザーが入力欄に書きかけていた文とつながって送信されるためである。
 - Rexでは、workerの起動、依頼の送信、状態の待機を`scripts/rex.sh`で行う。Rexにはこれらを1回で行うコマンドが無く、agentが端末へ報告した状態(OSC 7501)を読んで補う。workerは、worker用のsessionを1つ作り、その1つのtabにpaneで並べる。Rexのsidebarに並ぶのはsessionとtabなので、workerが増えても行は増えない。アプリが表示していないsessionのpaneは、分割しても80桁24行のまま縮まないので、このsessionは表示させない。worktreeを使う場合は、そのcheckoutで同じsessionのpaneを開く。止まったworkerが何を待っているかを読むときは、agentが状態と一緒に報告した文も使う。workerにできるのは、状態を報告する`claude`、`codex`、`opencode`、`agy`である。
 - 計画と進捗は`<run-dir>/board.md`にorchestratorだけが書き(`scripts/board.sh`)、会話のcontextを失っても、boardとHerdrのstateから復元できる。
 - labelの印にはNerd Fontのglyphを使う。orchestratorのtabには`nf-fa-sitemap`(U+F0E8)を、作業中のworkerと、worker用のworkspace(Rexではsession)には`nf-fa-gear`(U+F013)を、ユーザーの判断待ちか止まっているworkerには`nf-fa-triangle_exclamation`(U+F071)を、labelの先頭に付ける。workerのlabelは、Herdrではworkerのtabのlabel、Rexではpaneのlabelである。glyphは文字なので、labelと同じ文字色で表示される。
-- ユーザーへ自分から伝えるのは、ユーザーの判断が要るとき(`needs-user`)と、ユーザーのmessageに答えるときだけにする。workerの完了はその場では出力せず、次にユーザーのmessageへ答えるときにまとめて伝える。workerの状態はstatus lineなどにいつも出ているためである。伝えるときは、`scripts/status.sh`が作るtaskごとの状態と経過時間の表を添える。workerへの対応の途中でユーザーのmessageが届いたら、先にそれに答える。
+- `pending`または`running`のtaskが残っている間は、taskが完了するたびにその名前と結果の要点を1〜2行で伝える。完了報告だけなら表は付けない。ユーザーの判断が必要になったら(`needs-user`)、判断事項と`scripts/status.sh`が作る状態表をすぐに示す。workerへの対応中にユーザーのmessageが届いたら、ユーザーへの返信を優先する。
 - Codexでは、最初のtaskを追加するときに`scripts/board.sh`が`CODEX_THREAD_ID`をboardの`Codex thread`に記録する。これにより、orchestratorのスレッドだけが`scripts/status.sh --json <run-dir>`でworkerの状態を取得できる。
 - `scripts/status.sh --json --pane <pane-id>`は、そのpaneのorchestratorのtaskの状態をJSONで出す。orchestratorの画面にworkerの状態を並べるprogram(status lineやplugin)が読む。modeを終えるとboardに`Ended`を書くので、終えたmodeのtaskは出ない。
 
@@ -62,6 +62,6 @@ modeは終了を指示するまで続く。modeの間は次のように動く。
 - `herdr`か`rex`、`git`、`jq`、`zsh`。選んだagent種別に応じて、workerのCLI(`claude`、`codex`、`opencode`、`agy`)
 - labelの印を表示するための[Nerd Fonts](https://www.nerdfonts.com/)のfont。terminalのfontに設定する
 - workerごとにユーザーへの通知が出ないようにするhook(`hooks/orch-worker-report.sh`と、それを呼ぶ各agentの通知hook・plugin)。依頼の本文でworkerのsessionを見分ける。無くても動くが、workerが止まるたびに通知が出る。このリポジトリには含まれない
-- `status.sh --json`でworkerの直近の動作を返すには、workerのtool実行時に`<run-dir>/<slug>.activity`へ1行を書くhook(`hooks/orch-worker-activity.sh`)が要る。無くても、ほかの項目は返る。このリポジトリには含まれない
+- `status.sh --json`でworkerの直近の動作を返すには、workerのtool実行時に`<run-dir>/reports/<slug>.activity`へ1行を書くhook(`hooks/orch-worker-activity.sh`)が要る。無くても、ほかの項目は返る。このリポジトリには含まれない
 
 手順の詳細は[SKILL.md](SKILL.md)を参照。

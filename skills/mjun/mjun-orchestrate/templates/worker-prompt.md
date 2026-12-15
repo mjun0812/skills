@@ -9,16 +9,16 @@ bodyの `Write your report to {{report_path}} when you finish` の文は、`scri
 
 ## Placeholder一覧
 
-| placeholder         | 値                                            |
-| ------------------- | --------------------------------------------- |
-| `{{request}}`       | boardの `Request`(人間がpaneに打つ文面)       |
-| `{{location_note}}` | taskのkindに対応する下の文面                  |
-| `{{memory_path}}`   | memoryの絶対パス(`<run-dir>/memory.md`)       |
-| `{{slug}}`          | taskのslug                                    |
-| `{{report_path}}`   | 報告ファイルの絶対パス(`<run-dir>/<slug>.md`) |
-| `{{checkout_path}}` | workerのcwd                                   |
-| `{{branch}}`        | boardの `Branch`                              |
-| `{{base}}`          | boardの `Base`                                |
+| placeholder         | 値                                                    |
+| ------------------- | ----------------------------------------------------- |
+| `{{request}}`       | boardの `Request`(人間がpaneに打つ文面)               |
+| `{{location_note}}` | taskのkindに対応する下の文面                          |
+| `{{memory_path}}`   | memoryの絶対パス(`<run-dir>/memory.md`)               |
+| `{{slug}}`          | taskのslug                                            |
+| `{{report_path}}`   | 報告ファイルの絶対パス(`<run-dir>/reports/<slug>.md`) |
+| `{{checkout_path}}` | workerのcwd                                           |
+| `{{branch}}`        | boardの `Branch`                                      |
+| `{{base}}`          | boardの `Base`                                        |
 
 ## body
 
@@ -28,7 +28,7 @@ bodyの `Write your report to {{report_path}} when you finish` の文は、`scri
 ---
 {{location_note}}
 
-Earlier workers in this run may have left notes for you in {{memory_path}}. Read it before you start if it exists. Each earlier task also has a report in the same directory, named <task>.md; if your request continues one of them, read that report too.
+Earlier workers in this run may have left notes for you in {{memory_path}}. Read it before you start if it exists. Each earlier task also has a report in the reports/ subdirectory next to memory.md, named <task>.md; if your request continues one of them, read that report too.
 
 Write your report to {{report_path}} when you finish, and whenever you stop to wait for an answer. Create the parent directory if it is missing, and rewrite the whole file each time so it describes the current state:
 

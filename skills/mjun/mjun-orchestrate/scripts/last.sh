@@ -33,7 +33,7 @@ fi
 codex_home=${CODEX_HOME:-$HOME/.codex}
 recent=(${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects/*/*.jsonl(N.m-2) $codex_home/sessions/*/*/*/*.jsonl(N.m-2))
 found=()
-(($#recent)) && found=(${(f)"$(grep -l -F -- "Write your report to $run_dir/$slug.md when you finish" $recent || true)"})
+(($#recent)) && found=(${(f)"$(grep -l -F -- "Write your report to $run_dir/reports/$slug.md when you finish" $recent || true)"})
 if (($#found)); then
     # workerを起動し直すと同じ依頼の履歴が増えるので、最後に書き換えられたものを読む
     found=(${(f)"$(ls -t $found)"})
