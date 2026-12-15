@@ -5,7 +5,7 @@ description: >-
   ユーザーが「mjun-orchestrateで」「orchestration modeに入って」のように明示的に依頼したときだけ使うこと。
   agent自身の判断で使わない。1 taskをその場で実装する依頼や、HerdrやRexの単一paneの操作だけの依頼には使わない。
   `HERDR_ENV=1` (Herdr) か `REX_BLOCK` (Rex) のある会話セッションでのみ動く。
-allowed-tools: Read, Glob, Grep, Bash(herdr:*), Bash(rex:*), Bash(git:*), Bash(wt:*), Bash(jq:*), Bash(cd:*), Bash(cat:*), Bash(ls:*), Bash(mkdir:*), Bash(date:*), Bash(printf:*), Bash(sleep:*), Bash(test:*), Bash(grep:*), Bash(zsh:*), Write(.mjun/orchestrate/**), Edit(.mjun/orchestrate/**), AskUserQuestion, Skill(herdr), Skill(rex)
+allowed-tools: Read, Glob, Grep, Bash(herdr:*), Bash(rex:*), Bash(git:*), Bash(jq:*), Bash(cd:*), Bash(cat:*), Bash(ls:*), Bash(mkdir:*), Bash(date:*), Bash(printf:*), Bash(sleep:*), Bash(test:*), Bash(grep:*), Bash(zsh:*), Write(.mjun/orchestrate/**), Edit(.mjun/orchestrate/**), AskUserQuestion, Skill(herdr), Skill(rex)
 disable-model-invocation: true
 ---
 
@@ -229,7 +229,7 @@ orchestratorの画面にworkerの状態を並べるprogram (status lineやplugin
 
 - kind `worktree`: HerdrとRexで次の手順を共通にする。
   1. 最初に1回 `git fetch origin <default branchのbranch部分>` を実行する。baseは、ファイルを変更した依存先があればそのbranchで、無ければdefault branchである。依存先のbranchがdefault branchへmerge済みなら、default branchをbaseにする。merge済みかは依存先の報告で分かる。依存先が複数あれば、Phase 2で並べた列の最後のbranchを使う。依存先のbranchは、boardの `Branch` か、依存先の報告ファイルの `Branch:` で分かる。依存先の成果は、PRがmergeされるまでdefault branchに入らない。default branchから作ると、後続は依存先の成果を使えず、同じファイルの変更も衝突する。決めたbaseはboardの `Base` に書く。
-  2. taskごとに `wt -C <repo-root> switch --create <branch> --base <base> --no-cd` を実行する。失敗したらそのtaskを止め、既存のcheckoutには切り替えない。`git -C <repo-root> worktree list --porcelain` で `branch refs/heads/<branch>` に対応する絶対パスを `<checkout_path>` とする。
+  2. taskごとに、決めたbaseから作業branchと専用worktreeを作る。失敗したらそのtaskを止め、既存のcheckoutには切り替えない。作成したworktreeの絶対パスを `<checkout_path>` とする。
   3. Herdrでは `herdr workspace create --cwd <checkout_path> --label <branch> --no-focus --env MJUN_ORCH_WORKER=1` を実行する。応答の `.result.workspace.workspace_id`、`.result.tab.tab_id`、`.result.root_pane.pane_id` を記録し、root paneをworkerに使う。Rexでは [references/rex.md](references/rex.md) に従い、同じパスでblockを開く。
 - kind `tab`: worker用のworkspaceにtabを1つ足す。boardの `Worker workspace` のIDが `herdr workspace list` にあれば、`herdr tab create --workspace <そのID> --cwd <repo-root> --no-focus --env MJUN_ORCH_WORKER=1` を実行する。無ければ、`herdr workspace create --cwd <repo-root> --label "$(printf '\xef\x80\x93') workers" --no-focus --env MJUN_ORCH_WORKER=1` でworkspaceを作り、応答の `.result.workspace.workspace_id` を `zsh <skill-dir>/scripts/board.sh set <run-dir> - 'Worker workspace=<workspace-id>'` でboardに書く。最後のtabを閉じるとHerdrがworkspaceも閉じるので、boardにIDがあっても、無くなっていれば作り直す。どちらの応答でも、`.result.tab.tab_id` と `.result.root_pane.pane_id` を記録し、root paneをworkerに使う。kind `tab` のtaskが複数あってworkspaceが無いときは、1つ目の `herdr workspace create` の応答を受け取ってから、残りのtabを足す。並列に出すと、workspaceがtaskの数だけできる
 
@@ -274,7 +274,7 @@ workerが死んだときの判定では、次の点を誤りやすい。
 1. 報告ファイルを読み、PR URL、branch、`## Next`、未解決の事項をboardの `Result` に書く。あわせて `Status: done`、`Told: no` にして、`Finished` へ今の時刻を書く。`Status: DONE_WITH_CONCERNS` の懸念と、`## Verification` にある確かめていない事項も `Result` に残す。ユーザーが判断に使うためで、orchestratorが確かめ直すためではない。ファイルが無ければworkerに書くよう1回だけ依頼し、それでも無ければ `last.sh` の出力 (何も出なければ画面) から記録する。結果は、下の手順3までを終えてから「ユーザーへの報告」に従って伝える
 2. 「workerの終了」に従ってworkerを終わらせてから、workerの場所を閉じる。終わったworkerを残すと、ユーザーが判断待ちの印を見つけにくくなる
    - kind `tab`: `herdr tab close <tab-id>` でworkerのtabを閉じる
-   - kind `worktree`: workerを終わらせる前に `git -C <checkout_path> status --porcelain` で未commitの変更を確かめる。変更があれば、workerは終了させずに、workerのlabelを `<判断待ちの印> <slug> 未commitの変更` にして残し、boardを `needs-user` にする。ユーザーがそのworkerに続きを頼めるようにするためである。変更が無ければworkerを終わらせ、`wt -C <repo-root> remove --foreground --no-delete-branch <checkout_path>` でcheckoutだけを削除する。成功したらHerdrでは `herdr tab close <tab-id>` でworkerのtabを閉じ、Rexではworkerのblockを閉じる。削除に失敗したら強制せず、paneを残してboardを `needs-user` にし、理由とパスを報告する
+   - kind `worktree`: workerを終わらせる前に `git -C <checkout_path> status --porcelain` で未commitの変更を確かめる。変更があれば、workerは終了させずに、workerのlabelを `<判断待ちの印> <slug> 未commitの変更` にして残し、boardを `needs-user` にする。ユーザーがそのworkerに続きを頼めるようにするためである。変更が無ければworkerを終わらせ、branchを残してworktreeだけを削除する。成功したらHerdrでは `herdr tab close <tab-id>` でworkerのtabを閉じ、Rexではworkerのblockを閉じる。削除に失敗したら強制せず、paneを残してboardを `needs-user` にし、理由とパスを報告する
 3. 依存の解消したtaskがあれば、Phase 3とPhase 4を行う
 4. 全taskが `done` か `needs-user` になったら、modeを続けたまま次の依頼を待つ。Phase 7のまとめは「ユーザーへの報告」に従って出す
 

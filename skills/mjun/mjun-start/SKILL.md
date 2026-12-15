@@ -4,7 +4,7 @@ description: >-
   開発作業の依頼を、小さな変更・バグ修正・refactoring・性能改善・新規機能のどれかに振り分け、種類に合った重さの流れで進めるSkill。
   ユーザーが「これを直して」「この不具合を修正して」「ここを整理して」「遅いので速くして」「この機能を足して」のように作業を依頼したときや、
   mjun-implementから前提に合わない依頼を渡されたときに使うこと。
-allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, Bash(git:*), Bash(wt:*), Bash(gh:*), Bash(zsh:*), Bash(ls:*), Bash(cat:*), Bash(mkdir:*), Skill(mjun-implement), Skill(git-commit), Skill(github-pr-create)
+allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, Bash(git:*), Bash(gh:*), Bash(zsh:*), Bash(ls:*), Bash(cat:*), Bash(mkdir:*), Skill(mjun-implement), Skill(git-commit), Skill(github-pr-create)
 ---
 
 # mjun-start
@@ -13,7 +13,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, Bash(git:*), Bash
 
 このskillは作業の最初に呼び、依頼の種類を見極めて、合った流れへ渡す。
 
-実装は小さな変更も含めて専用のlinked worktreeで行う。小さな変更はこのskillで、それ以外はmjun-implementでWorktrunk (`wt`) を使って用意する。
+実装は小さな変更も含めて専用のlinked worktreeで行う。小さな変更ではこのskillが、それ以外ではmjun-implementが作業場所を用意する。
 
 ## 作業の種類
 

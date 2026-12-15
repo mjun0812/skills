@@ -118,7 +118,7 @@ Follow-upsは報告に並べるだけにし、Issueにするかは聞かない�
 
 成果を失わずに、この実行で作ったものだけを片付ける。Phase 2で起動場所のworktreeを採用した場合は、結果にかかわらずworktreeとlocal branchを削除しない (用意した呼び出し元が片付ける)。以下は、この実行でworktreeを作成した場合である。
 
-実装用worktreeを削除する場合は、メインrepositoryから `wt remove --foreground --no-delete-branch <worktree-path>` を実行する。成功した場合だけ、以下の条件でbranchを削除する。失敗したら強制せず、パスとbranch名を報告する。
+実装用worktreeを削除する場合は、メインrepositoryからworktreeだけを削除する。成功した場合だけ、以下の条件でbranchを削除する。失敗したら強制せず、パスとbranch名を報告する。
 
 - `--pr` で成功: PR headとlocal HEADが一致することを確認してからworktreeを削除し、`git branch -D <branch-name>` でlocal branchを削除する。不一致なら両方を残す
 - `--no-pr` で成功: worktreeだけを削除し、local branchは残す。merge / pushの判断はユーザーに委ねる

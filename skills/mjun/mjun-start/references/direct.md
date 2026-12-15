@@ -14,7 +14,7 @@
 
 ## 進め方
 
-1. 対象ファイルにユーザーの未commit変更があれば先に確認する。起動場所がこの依頼用のcleanなlinked worktreeで、base branch以外をcheckoutしていれば再利用する。それ以外は `wt switch --create <type>/<slug> --base HEAD --no-cd` で現在のcommitから専用worktreeを作る(`<type>` はConventional Commitsの種別、`<slug>` は英語kebab-case)。失敗したら中止する。`git worktree list --porcelain` で対象branchのworktreeを特定し、以降の編集、検査、commit、PR作成はすべてその中で行う。以下の `<repo-root>` はそのworktreeのrootを指す。メインrepositoryの `.mjun` があれば、worktree内に無い場合だけそこへのsymlinkを張る
+1. 対象ファイルにユーザーの未commit変更があれば先に確認する。起動場所がこの依頼用のcleanなlinked worktreeで、base branch以外をcheckoutしていれば再利用する。それ以外は現在のcommitから `<type>/<slug>` branchと専用worktreeを作る(`<type>` はConventional Commitsの種別、`<slug>` は英語kebab-case)。失敗したら中止する。worktreeの絶対パスを記録し、以降の編集、検査、commit、PR作成はすべてその中で行う。以下の `<repo-root>` はそのworktreeのrootを指す。メインrepositoryの `.mjun` があれば、worktree内に無い場合だけそこへのsymlinkを張る
 2. 依頼が決めていない点を、コードと文書を根拠に決め、決めたことを控えておく。新しい振る舞いを足すときは、production codeを変える前に、その振る舞いを公開interfaceから確かめるテストを書き、実行して失敗することを確かめる。依頼の例と、空・該当なし・繰り返し指定のような境界を覆う。先に失敗を見ておくと、変更前から通るテスト(差分を捉えていないテスト)を書いていないと確かめられる。文言や設定値だけの変更では書かない
 3. 依頼の範囲を直し、手順2のテストを通す。触るファイルに、repositoryの規約(`AGENTS.md`・`CLAUDE.md`)への既存の違反があれば、振る舞いを変えずに直せる範囲で直す。利用者向けの文書(READMEなど)に使い方が書かれていれば、足した振る舞いも書き足す
 4. 変更したファイルに関係するlint、型チェック、テストを、repositoryの自動化(CI設定、タスクランナー、manifest)から選ぶ。それを1行1コマンドのファイルに書き、`zsh <skill-dir>/../mjun-implement/scripts/run_checks.sh <repo-root> <repo-root>/.mjun/runs/direct direct <commands-file>` で実行する。`.mjun/lint/` があれば、`zsh <skill-dir>/../mjun-rule-lint/scripts/run_local_lint.sh <repo-root> HEAD` も同じファイルへ加える(repositoryに含めないlocalのlintで、未commitの変更だけを見る)。関係するテストが無ければ、lintと型チェックだけでよい。失敗したら直し、範囲内で直せなければ重い種類へ切り替える
