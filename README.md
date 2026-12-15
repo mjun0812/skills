@@ -155,10 +155,14 @@ The `principles/` of `mjun-implement` are based on the principles of pstack in [
 
 ### [prompts](skills/prompts)
 
-| skill                                               | auto-invoke | Description                                                                             |
-| --------------------------------------------------- | :---------: | --------------------------------------------------------------------------------------- |
-| [prune-agent-text](skills/prompts/prune-agent-text) |      ×      | Audit agent-facing text and prune it by replacing it with code, types, lints, and tests |
-| [prune-test](skills/prompts/prune-test)             |      ×      | Examine every test in the codebase and list the ones that can be deleted or merged      |
+| skill                                               | auto-invoke | Description                                                                                             |
+| --------------------------------------------------- | :---------: | ------------------------------------------------------------------------------------------------------- |
+| [harness-audit](skills/prompts/harness-audit)       |      ×      | Call `harness-audit` from `claude-api` to audit harness code written for older models                   |
+| [prompt-audit](skills/prompts/prompt-audit)         |      ×      | Call `prompt-audit` from `claude-api` to audit prompt text that no longer fits the model or the project |
+| [prune-agent-text](skills/prompts/prune-agent-text) |      ×      | Audit agent-facing text and prune it by replacing it with code, types, lints, and tests                 |
+| [prune-test](skills/prompts/prune-test)             |      ×      | Examine every test in the codebase and list the ones that can be deleted or merged                      |
+
+`harness-audit` and `prompt-audit` are aliases that call the `claude-api` skill from [anthropics/skills](https://github.com/anthropics/skills/tree/main/skills/claude-api).
 
 The `prune-agent-text` skill is based on [poteto's post](https://x.com/poteto/status/2128595523787431957).
 

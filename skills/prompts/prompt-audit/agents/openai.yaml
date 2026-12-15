@@ -1,0 +1,7 @@
+interface:
+  display_name: "prompt-audit"
+  short_description: "claude-apiのprompt-auditで、モデルやprojectに合わなくなったprompt textを監査する"
+  default_prompt: "$prompt-audit を使って、このリポジトリのprompt textを監査してください。"
+
+policy:
+  allow_implicit_invocation: false

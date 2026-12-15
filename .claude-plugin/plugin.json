@@ -34,6 +34,8 @@
     "./skills/planning/experiment-plan",
     "./skills/planning/grill-me",
     "./skills/planning/grill-self",
+    "./skills/prompts/harness-audit",
+    "./skills/prompts/prompt-audit",
     "./skills/prompts/prune-agent-text",
     "./skills/prompts/prune-test",
     "./skills/review/self-review",

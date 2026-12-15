@@ -1,0 +1,7 @@
+interface:
+  display_name: "harness-audit"
+  short_description: "claude-apiのharness-auditで、古いモデル向けに書かれたharnessのコードを監査する"
+  default_prompt: "$harness-audit を使って、このリポジトリのagent harnessを監査してください。"
+
+policy:
+  allow_implicit_invocation: false
