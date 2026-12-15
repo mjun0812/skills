@@ -35,7 +35,7 @@
 - 作業は次の順に進む。
 
   1. 内容の確認とtaskキューの構築: 方針の判断に要る情報が欠けている場合は中止する。本文に残る要確認の論点とclosedのIssueは、ユーザーに確認する。taskキューは、分解規則に従って会話内に作る(Acceptance Criteriaが24件以下ならcontract全体を1 taskにする)。`--pr` / `--no-pr` / `--merge`が未指定なら、worktreeを作る前に確認する。
-  2. worktreeの作成: `<repo-root>/.tmp/<repo-name>-worktrees/<branch>`に、`<type>/<slug>`(Issue番号があれば`<type>/<N>-<slug>`)のbranchを常に新規に作る。呼び出し元がこのtaskのために用意したworktreeならそれを使う。Git管理外の`.mjun`へのsymlinkを張る。検証手順(`.mjun/verify/README.md`)が無ければ、実装と並行して作らせる。
+  2. worktreeの作成: base branchから`<type>/<slug>`(Issue番号があれば`<type>/<N>-<slug>`)のbranchを常に新規に作る。呼び出し元がこのtaskのために用意したworktreeならそれを使う。Git管理外の`.mjun`へのsymlinkを張る。検証手順(`.mjun/verify/README.md`)が無ければ、実装と並行して作らせる。
   3. 実装: taskは1つずつ直列に処理する。implementer SubAgentが実装と検査を作り、メイン会話が検査(`scripts/run_checks.sh`)と機械的な確認(`scripts/check_mechanical.sh`)を実行し、reviewer SubAgentがAcceptance Criteriaを敵対的に確かめる。通ったtaskは、メイン会話がcommitしてdoneにする。taskが実装したdecisionのうち、より単純な方法や既存の慣例を採らなかったものと、制約やtrade-offを受け入れたものは、理由をcommitの本文に書く。差し戻しは同一taskで2周までで、収束しなければdebugger SubAgentが原因を分類する。それでも解決しないtaskはblockedにして、独立したtaskを続ける。
   4. 整理とfeature単位の検証: reviewerのNOTESに構造を変える指摘があるときだけrefactorer SubAgentで整理する(briefを起点にした場合は省く)。次に全検証コマンドを実行し、fresh contextのverifier SubAgentが完了条件を1件ずつ実物の操作で確かめる。判定は`GO`、`MANUAL_VERIFY_REQUIRED`(人間が確かめることを結果に示す)、差し戻し(2周まで)のどれかである。レビューで2回以上出た書き方の指摘は、localのlintにする。
   5. 配送: 残りの変更をcommitし、base branchへ`git rebase`で再同期して検査をやり直す(conflictは自動で解決せず中止する)。`--pr`は、PRを作り、`Source: #N`があれば本文に`Closes #N`があることを確かめる。`--no-pr`は、commitで終える。`--merge`は、メインrepositoryがbase branchをcheckoutしていて未commit変更が無いときだけ`git merge --ff-only`で取り込み、pushはしない。配送を終えたbriefは`status: done`にし、以後の逆引きから外す。

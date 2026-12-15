@@ -40,7 +40,7 @@ It is also used when [`mjun-implement`](../mjun-implement/README.md) hands over 
 - When the request is an Issue number, it fetches the Issue with `gh issue view` and stops if it is closed. If an active brief under `.mjun/briefs/` has `Source: #N`, the work continues that brief and goes to `mjun-implement`.
 - It asks once at the start how far to go (up to a PR, or up to a commit). For a small change you choose from "create a PR / commit only", and otherwise from `--pr` / `--no-pr` / `--merge` of `mjun-implement`. Without a GitHub remote, the PR option is not offered.
 - A small change is fixed without subagents in this order.
-  1. Work in the current checkout and commit only the files you changed. If a file to touch already has your uncommitted changes, stop and ask before touching it. When creating a PR and the current branch is the base branch, cut a `<type>/<slug>` branch first.
+  1. Create a dedicated worktree from the current commit. Reuse a clean linked worktree prepared for this task on a non-base branch. Ask first if the target files have uncommitted changes. Keep the worktree and report its path and branch.
   2. Points the request leaves open are decided from the code and documents, and noted. When new behavior is added, a test that checks it through the public interface is written before the fix and confirmed to fail. No test is written for a wording or setting-value change.
   3. Fix the requested scope until the test from step 2 passes. If a touched file has an existing violation of the repository's conventions, fix it as far as that is possible without changing behavior. Document the new behavior in user-facing docs such as the README.
   4. Run the lint, type checks, and tests relevant to the change, chosen from the repository's automation (CI config, task runner, manifests). If `.mjun/lint/` exists, the local lint is added too.
@@ -62,6 +62,6 @@ It is also used when [`mjun-implement`](../mjun-implement/README.md) hands over 
 
 - Skills: [`mjun-implement`](../mjun-implement/README.md), [`git-commit`](../../git/git-commit/README.md), [`github-pr-create`](../../github/github-pr-create/README.md)
 - It reads `references/task-planning.md`, `templates/kind-*.md`, `scripts/run_checks.sh`, and `scripts/check_internal_ids.sh` of `mjun-implement`, and `scripts/run_local_lint.sh` of [`mjun-rule-lint`](../mjun-rule-lint/README.md), by relative path, so `mjun-implement` and `mjun-rule-lint` must be installed together
-- `git`, `zsh`, and `gh` (to fetch Issues and to check for a GitHub remote)
+- `git`, `zsh`, `mktemp`, and `gh` (to fetch Issues and to check for a GitHub remote)
 
 See [SKILL.md](SKILL.md) for the full procedure.

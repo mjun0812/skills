@@ -61,7 +61,7 @@ agent種別はAskUserQuestionで選んでもらい、モデルはその後にユ
 - orchestratorのtab label: 元のlabelを残し、先頭に `<orchの印>` と空白を付ける (`skills` なら `<orchの印> skills`)。labelはユーザーがtabを見分けるために付けたものなので、置き換えない
 - orchestrator自身のHerdrのagent名は変えない。サイドバーのagent欄に出るagentの種類(claude・codexなど)が名前で隠れるためである。workerからの報告の宛先には、agent名の代わりに自分のpane ID (`$HERDR_PANE_ID`)を使う
 - worker用のworkspace: orchestratorごとに1つ作り、labelを `<作業中の印> workers` にする。kind `tab` のtaskのworkerは、この中にtaskごとのtabを作って置く。ユーザーはworkerの画面を見なくて済むので、orchestratorのworkspaceにtabを増やさないよう、workspaceを分ける。paneを分割せずにtabを分けるのは、分割するとtabの領域を分け合い、8つに分けると端末が数桁まで縮むためである。同時に動かすworker数に上限は設けない
-- worktree workspace (kind `worktree` のtask): taskごとに1つ。Herdrがbranch名で表示する
+- worktree用のworkspace (kind `worktree` のtask): taskごとに1つ作り、branch名をlabelにする
 - workerのagent名: `<orch名>-<slug>`。32文字以内、`[a-z][a-z0-9_-]*`
 - workerのlabel: workerのいるtabのlabelで、`herdr tab rename <tab-id> "<label>"` で付ける。作業中は `<作業中の印> <slug>` にする。ユーザーの判断待ちか止まっているときは、`<判断待ちの印> <slug> <次の行動>` にする。ユーザーの判断が要るかはHerdrのサイドバーに出ないので、印を変えて画面で見つけられるようにする。tabのIDは、tabやworkspaceを作ったときの応答の `.result.tab.tab_id` で、後からは `herdr pane get <pane-id>` の `.result.pane.tab_id` で分かる
 - labelの印: Nerd Fontのglyphを使い、絵文字は使わない。glyphは文字なので、labelと同じ文字色で表示される。コマンドにglyphをそのまま書くと抜け落ちることがあるので、下の `printf` で作る
@@ -210,7 +210,7 @@ orchestratorの画面にworkerの状態を並べるprogram (status lineやplugin
 依頼を、worker 1体に1回の依頼で任せられるtaskに分ける。各taskに次を決める。
 
 - `slug` (kebab-case、20文字以内) とagent種別
-- kind: 作業場所を誰が用意するかで決める。`/mjun-implement` と、skillを使わずにtracked fileを変更する作業は、orchestratorがworktreeを用意する `worktree`。自分でworktreeやcheckoutを用意するskillと、ファイルを変更しない調査・レビュー・質問は `tab`
+- kind: 作業場所を誰が用意するかで決める。`/mjun-implement` と、skillを使わずにファイルを変更する作業は、orchestratorがworktreeを用意する `worktree`。自分でworktreeやcheckoutを用意するskillと、ファイルを変更しない調査・レビュー・質問は `tab`
 - branch名 (kind `worktree` のみ): `<type>/<slug>`。依頼にIssue番号 `#N` があれば `<type>/<N>-<slug>`。`<type>` はConventional Commitsの種別。`git rev-parse --verify --quiet refs/heads/<branch>` で既存branchと衝突したら末尾に `-2`, `-3` を付ける
 - 依頼文: 人間がworkerのpaneに打つのと同じ文面。skillを使う作業ならskillの呼び出しと引数を書く (例: `/mjun-implement #12 --pr`)。ユーザーが指定したオプションはそのまま含め、ユーザーが決めていないことは補わない
   - boardの `Finish` が `任せる` 以外なら、「仕上げ方」に従って含める
@@ -227,7 +227,10 @@ orchestratorの画面にworkerの状態を並べるprogram (status lineやplugin
 
 起動できるtask (依存なし、または依存先が終わっている) すべてにpaneを用意する。
 
-- kind `worktree`: worktreeを作る前に1回 `git fetch origin <default branchのbranch部分>` を実行し、taskごとに `herdr worktree create --cwd <repo-root> --branch <branch> --base <base> --no-focus` を実行する。repositoryは `--cwd` で指定する。`--workspace` で自分のworkspaceを渡すと、Herdrはそのworkspaceのrepositoryにworktreeを作るので、orchestratorのpaneが別のrepositoryのworkspaceにあると、そちらにbranchごと作られる。baseは、ファイルを変更した依存先があればそのbranchで、無ければdefault branchである。依存先のbranchがdefault branchへmerge済みなら、default branchをbaseにする。merge済みかは依存先の報告で分かる。依存先が複数あれば、Phase 2で並べた列の最後のbranchを使う。依存先のbranchは、boardの `Branch` か、依存先の報告ファイルの `Branch:` で分かる。依存先の成果は、PRがmergeされるまでdefault branchに入らない。default branchから作ると、後続は依存先の成果を使えず、同じファイルの変更も衝突する。決めたbaseはboardの `Base` に書く。応答の `.result.workspace.workspace_id`、`.result.tab.tab_id`、`.result.root_pane.pane_id`、`.result.workspace.worktree.checkout_path` を記録し、root paneをworkerに使う。`herdr worktree create` には `--env` が無いので、root paneで `herdr pane run <pane-id> 'export MJUN_ORCH_WORKER=1'` を実行する
+- kind `worktree`: HerdrとRexで次の手順を共通にする。
+  1. 最初に1回 `git fetch origin <default branchのbranch部分>` を実行する。baseは、ファイルを変更した依存先があればそのbranchで、無ければdefault branchである。依存先のbranchがdefault branchへmerge済みなら、default branchをbaseにする。merge済みかは依存先の報告で分かる。依存先が複数あれば、Phase 2で並べた列の最後のbranchを使う。依存先のbranchは、boardの `Branch` か、依存先の報告ファイルの `Branch:` で分かる。依存先の成果は、PRがmergeされるまでdefault branchに入らない。default branchから作ると、後続は依存先の成果を使えず、同じファイルの変更も衝突する。決めたbaseはboardの `Base` に書く。
+  2. taskごとに、決めたbaseから作業branchと専用worktreeを作る。失敗したらそのtaskを止め、既存のcheckoutには切り替えない。作成したworktreeの絶対パスを `<checkout_path>` とする。
+  3. Herdrでは `herdr workspace create --cwd <checkout_path> --label <branch> --no-focus --env MJUN_ORCH_WORKER=1` を実行する。応答の `.result.workspace.workspace_id`、`.result.tab.tab_id`、`.result.root_pane.pane_id` を記録し、root paneをworkerに使う。Rexでは [references/rex.md](references/rex.md) に従い、同じパスでblockを開く。
 - kind `tab`: worker用のworkspaceにtabを1つ足す。boardの `Worker workspace` のIDが `herdr workspace list` にあれば、`herdr tab create --workspace <そのID> --cwd <repo-root> --no-focus --env MJUN_ORCH_WORKER=1` を実行する。無ければ、`herdr workspace create --cwd <repo-root> --label "$(printf '\xef\x80\x93') workers" --no-focus --env MJUN_ORCH_WORKER=1` でworkspaceを作り、応答の `.result.workspace.workspace_id` を `zsh <skill-dir>/scripts/board.sh set <run-dir> - 'Worker workspace=<workspace-id>'` でboardに書く。最後のtabを閉じるとHerdrがworkspaceも閉じるので、boardにIDがあっても、無くなっていれば作り直す。どちらの応答でも、`.result.tab.tab_id` と `.result.root_pane.pane_id` を記録し、root paneをworkerに使う。kind `tab` のtaskが複数あってworkspaceが無いときは、1つ目の `herdr workspace create` の応答を受け取ってから、残りのtabを足す。並列に出すと、workspaceがtaskの数だけできる
 
 各workerのtabを `herdr tab rename <tab-id> "$(printf '\xef\x80\x93') <slug>"` にする。
@@ -271,7 +274,7 @@ workerが死んだときの判定では、次の点を誤りやすい。
 1. 報告ファイルを読み、PR URL、branch、`## Next`、未解決の事項をboardの `Result` に書く。あわせて `Status: done`、`Told: no` にして、`Finished` へ今の時刻を書く。`Status: DONE_WITH_CONCERNS` の懸念と、`## Verification` にある確かめていない事項も `Result` に残す。ユーザーが判断に使うためで、orchestratorが確かめ直すためではない。ファイルが無ければworkerに書くよう1回だけ依頼し、それでも無ければ `last.sh` の出力 (何も出なければ画面) から記録する。結果は、下の手順3までを終えてから「ユーザーへの報告」に従って伝える
 2. 「workerの終了」に従ってworkerを終わらせてから、workerの場所を閉じる。終わったworkerを残すと、ユーザーが判断待ちの印を見つけにくくなる
    - kind `tab`: `herdr tab close <tab-id>` でworkerのtabを閉じる
-   - kind `worktree`: workerを終わらせる前に `git -C <checkout_path> status --porcelain` で未commitの変更を確かめる。変更があれば、workerは終了させずに、workerのlabelを `<判断待ちの印> <slug> 未commitの変更` にして残し、boardを `needs-user` にする。ユーザーがそのworkerに続きを頼めるようにするためである。変更が無ければworkerを終わらせ、`herdr worktree remove --workspace <workspace-id>` でcheckoutを削除する(workspaceとpaneも閉じる)。`--force` は付けず、branchも削除しない。それでも `dirty_worktree_requires_force` が返ったら、同じようにlabelを `<判断待ちの印> <slug> 未commitの変更` にして残す
+   - kind `worktree`: workerを終わらせる前に `git -C <checkout_path> status --porcelain` で未commitの変更を確かめる。変更があれば、workerは終了させずに、workerのlabelを `<判断待ちの印> <slug> 未commitの変更` にして残し、boardを `needs-user` にする。ユーザーがそのworkerに続きを頼めるようにするためである。変更が無ければworkerを終わらせ、branchを残してworktreeだけを削除する。成功したらHerdrでは `herdr tab close <tab-id>` でworkerのtabを閉じ、Rexではworkerのblockを閉じる。削除に失敗したら強制せず、paneを残してboardを `needs-user` にし、理由とパスを報告する
 3. 依存の解消したtaskがあれば、Phase 3とPhase 4を行う
 4. 全taskが `done` か `needs-user` になったら、modeを続けたまま次の依頼を待つ。Phase 7のまとめは「ユーザーへの報告」に従って出す
 
@@ -291,6 +294,6 @@ workerが死んだときの判定では、次の点を誤りやすい。
 modeの終了時だけ行う。
 
 1. worker用のworkspaceにtabが残っていれば、閉じるかをAskUserQuestionで1回だけ確認する。閉じる場合は、各tabのworkerを「workerの終了」に従って終わらせてから `herdr tab close <tab-id>` で閉じる
-2. 判断待ちの印を付けて残したworktreeは削除せず、`herdr worktree remove --workspace <workspace-id> --force` で消せることをユーザーに伝える。kind `tab` のtaskでworkerやskillが作ったworktreeと、すべてのbranchは、orchestratorは削除しない
+2. 判断待ちのworktreeは残し、パスとbranch名をユーザーに伝える。kind `tab` のtaskでworkerやskillが作ったworktreeと、すべてのbranchは、orchestratorは削除しない
 3. `zsh <skill-dir>/scripts/board.sh set <run-dir> - Ended=now` で、boardにmodeを終えた時刻を書く。boardには `needs-user` や `pending` のtaskが残ることがあり、この行が無いと、画面にworkerの状態を並べるprogramが、終えたmodeのtaskを出し続ける。`watch.sh` も、この行を読んで `ended` を出力して終わる
 4. `herdr tab list --workspace "$HERDR_WORKSPACE_ID"` で今のtab labelを読み、出力を見てから次を決める。labelの先頭が `<orchの印>` なら、印と続く空白を外す: `herdr tab rename "$HERDR_TAB_ID" "<今のlabelから印を外したもの>"`。先頭が印でなければ、ユーザーがmode中にlabelを変えているので、renameしない。modeを抜けたことを伝え、以後のmessageは通常の会話として扱う

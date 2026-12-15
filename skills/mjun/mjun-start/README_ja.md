@@ -40,7 +40,7 @@
 - 依頼がIssue番号なら、`gh issue view`で取得し、closedなら中止する。`.mjun/briefs/`に`Source: #N`を持つactiveなbriefがあれば、そのbriefの作業の続きとして`mjun-implement`へ渡す。
 - どこまで進めるか(PRまでか、commitまでか)を最初に1回だけ聞く。小さな変更では「PRを作る / commitまで」から、それ以外では`mjun-implement`の`--pr` / `--no-pr` / `--merge`から選ぶ。GitHub remoteが無ければPRの選択肢を出さない。
 - 小さな変更は、SubAgentを使わずに次の順で直す。
-  1. 現在のcheckoutで作業し、commitするのは自分が変更したファイルだけにする。触るファイルにユーザーの未commit変更があれば、触る前に止めて確認する。PRを作る場合に現在のbranchがbase branchなら、先に`<type>/<slug>`のbranchを切る。
+  1. 現在のcommitから専用worktreeを作る。この依頼用のcleanなlinked worktreeがbase branch以外なら再利用する。対象ファイルに未commit変更があれば先に確認する。作業後はworktreeを残し、パスとbranch名を報告する。
   2. 依頼が決めていない点は、コードと文書を根拠に決めて控える。新しい振る舞いを足すときは、直す前に公開interfaceから確かめるテストを書き、失敗することを確かめる。文言や設定値だけの変更ではテストを書かない。
   3. 依頼の範囲を直し、手順2のテストを通す。触るファイルにrepositoryの規約への既存の違反があれば、振る舞いを変えずに直せる範囲で直す。READMEなど利用者向けの文書にも書き足す。
   4. 変更に関係するlint、型チェック、テストを、repositoryの自動化(CI設定、タスクランナー、manifest)から選んで実行する。`.mjun/lint/`があれば、localのlintも加える。
@@ -62,6 +62,6 @@
 
 - Skill: [`mjun-implement`](../mjun-implement/README_ja.md)、[`git-commit`](../../git/git-commit/README_ja.md)、[`github-pr-create`](../../github/github-pr-create/README_ja.md)
 - `mjun-implement`の`references/task-planning.md`、`templates/kind-*.md`、`scripts/run_checks.sh`、`scripts/check_internal_ids.sh`と、[`mjun-rule-lint`](../mjun-rule-lint/README_ja.md)の`scripts/run_local_lint.sh`を相対パスで読むため、`mjun-implement`と`mjun-rule-lint`も一緒にinstallする必要がある
-- `git`、`zsh`、`gh`(Issueの取得とGitHub remoteの有無の確認)
+- `git`、`zsh`、`mktemp`、`gh`(Issueの取得とGitHub remoteの有無の確認)
 
 手順の詳細は[SKILL.md](SKILL.md)を参照。

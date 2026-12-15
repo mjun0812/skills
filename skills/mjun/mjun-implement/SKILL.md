@@ -76,10 +76,8 @@ briefの参照と更新は、メインrepositoryの絶対パスで行う。`.mju
 この場合は手順3の `.mjun` のsymlinkと手順4〜5だけを行う。満たさなければ手順1から行う。
 
 1. branch名: `<type>/<slug>` (briefが `Source: #N` を持てば `<type>/<N>-<slug>`)。`<type>` はConventional Commitsの種別(briefの `kind` が `bug` なら `fix`、`refactor` なら `refactor`、`perf` なら `perf`。判別できなければ `feat`)、`<slug>` はタイトルのkebab-case (英数字とハイフン、40文字以内)。常に新規のbranchで始め、既存のbranchとの衝突は末尾の `-2`, `-3` で避ける
-2. worktreeのパス: `<repo-root>/.tmp/<repo-name>-worktrees/<branch-name>` (衝突したら末尾に `-2`, `-3`)
-3. worktreeを用意する
-   - `git worktree add -b <branch-name> <worktree-path> <base-branch>` (最新のdefault branchから)
-   - 作成に失敗したら中止する
+2. base branchから手順1のbranchと専用worktreeを作る。失敗したら中止する
+3. 作成したworktreeの絶対パスを `<worktree-path>` とする
    - `<worktree-path>/.mjun` が無ければ `ln -s <repo-root>/.mjun <worktree-path>/.mjun` を張る。無いと、worktree内から相対パスで行ったbriefの更新が失われる
 4. branch名、worktreeパス、base branchを覚えておく (Phase 6で使う)
 5. メインrepositoryに `.mjun/verify/README.md` が無ければ、verify-authorを新しく起動し、完了を待たずにPhase 3へ進む。検証手順はアプリの今の振る舞いを書くものなので、実装を待たなくてよい。実装中のworktreeとぶつからないよう、`git worktree add --detach <worktree-path>-verify <base-branch>` でbase branchを別のworktreeに出し、`.mjun` のsymlinkを張って、そこを作業ディレクトリにする。起動promptには、`<skill-dir>/../mjun-verify/SKILL.md` の絶対パスを読んで `--auto` で従うこと、作業ディレクトリ、証拠の置き場所 `<repo-root>/.mjun/evidence/<branch-name>/verify-author/`、一時データの置き場所 `<run-dir>/verify-author/` を書く
