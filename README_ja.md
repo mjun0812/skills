@@ -162,7 +162,7 @@ apm update
 | [prune-agent-text](skills/prompts/prune-agent-text/README_ja.md) |      ×      | agent向けテキストを監査し、コード・型・lint・テストへ置き換えて削減する                  |
 | [prune-test](skills/prompts/prune-test/README_ja.md)             |      ×      | コードベース内の全テストを精査し、削除・統合できるテストをリストアップする               |
 
-`harness-audit`と`prompt-audit`は、[anthropics/skills](https://github.com/anthropics/skills/tree/main/skills/claude-api)の`claude-api` skillを呼ぶaliasである。
+`harness-audit`と`prompt-audit`は、[anthropics/skills](https://github.com/anthropics/skills/tree/main/skills/claude-api)の`claude-api` skillを呼ぶaliasである。`claude-api`が無い環境では、同じrepositoryから手順を取得して実行する。
 
 `prune-agent-text` skillは、[poteto氏の投稿](https://x.com/poteto/status/2128595523787431957)を元に作成。
 
