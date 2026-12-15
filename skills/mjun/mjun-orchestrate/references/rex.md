@@ -11,7 +11,7 @@ SKILL.mdの手順は、Herdrのコマンドで書いてある。Rexの中で動�
 - **workerのlabelはblockに付ける**: tabのlabelの代わりに、workerのblockのlabelを変える
 - **状態はagentの報告で分かる**: `zsh <skill-dir>/scripts/rex.sh state <block-id>` が、agentが端末へ報告した状態を返す。`idle`・`working`・`blocked`・`done` の意味はHerdrと同じである。`error` はagentが失敗して止まった状態で、`idle` と同じに扱う。`none` はagentが動いていない(shellに戻った、またはblockが無い)ことを示し、Herdrの「`unknown` が続く、またはpaneがshellに戻っている」と同じに扱う
 - **workerにできるagent種別**: 状態を端末へ報告するagentだけである。`claude`・`codex`・`opencode`・`agy` は報告する
-- **worktreeはgitで作る**: Rexにはworktreeを作るコマンドが無い。orchestratorが `git worktree add` で作り、worker用のsessionのblockをそのcheckoutで開く。置き場は `<repo-rootの親>/<repo名>-worktrees/<branch>` とする
+- **worktreeはWorktrunkで作る**: SKILL.mdのPhase 3で特定した `<checkout_path>` をblockの作業dirにする。
 - **閉じてよいもの**: 自分が作っていないblock・window・sessionは閉じない。`rex kill` は、自分が作ったworker用のsessionに、blockが残っていないときだけ使う。`rex server` のコマンドは使わない
 
 ## コマンドの対応
@@ -33,13 +33,10 @@ SKILL.mdの手順は、Herdrのコマンドで書いてある。Rexの中で動�
 
 | すること                            | Rexのコマンド                                                                                                                                                                                                                                                                                                               |
 | ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| worktreeを作る                      | `git -C <repo-root> worktree add -b <branch> <path> <base>`。既存のbranchをcheckoutするときは `git -C <repo-root> worktree add <path> <branch>`                                                                                                                                                                             |
 | worker用のsessionがあるかを確かめる | `rex session ls --json` の `.sessions[].session_id` に、boardの `Worker workspace` のIDがあるか                                                                                                                                                                                                                             |
 | worker用のsessionを作る             | `rex new -c <作業dir> --window workers --env MJUN_ORCH_WORKER=1 --json`。`.session_id` をboardの `Worker workspace` に書き、`.initial_windows[0].block_ids[0]` のblockをworkerに使う。続けて `rex session rename <worker-session> "<作業中の印> workers"` で名前を付ける。`rex new` に渡した名前は、sessionの名前にならない |
 | worker用のsessionにblockを足す      | `rex split -s <このsessionのblock> -b <このsessionのblock> --split=right -c <作業dir> --focus=false --env MJUN_ORCH_WORKER=1 --json`。`.block_ids[0]` が新しいblockである。向きは `right` と `below` を交互に使う。このsessionのblockは `rex block ls -s <worker-session> --json` の `.blocks[].block_id` で分かる          |
 | workerのlabelを変える               | `rex block rename -s <block> <block> "<label>"`                                                                                                                                                                                                                                                                             |
-
-`git worktree add` が、branchが別のworktreeにcheckout済みのために失敗したら、Herdrのときと同じくkindを `tab` に変える。
 
 ### Phase 4とPhase 5
 
@@ -60,9 +57,8 @@ contextを失ったときは、boardを読んだ後、`rex block ls -A --json` �
 
 ### workerの終了とPhase 6・Phase 8
 
-| すること                                           | Rexのコマンド                                                                                                                                                                                                     |
-| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| shellに戻ったことを確かめる                        | `zsh <skill-dir>/scripts/rex.sh wait <block> --until none --timeout 10000`                                                                                                                                        |
-| workerの場所を閉じる                               | `rex block close -s <block> <block>`。閉じた後に `rex block ls -s <worker-session> --json` の `.blocks` が空なら、`rex kill <worker-session>` でworker用のsessionを消す。空のsessionは、最後のblockを閉じても残る |
-| worktreeを片付ける                                 | `git -C <repo-root> worktree remove <path>`(`--force` なし)。成功したら、上の「workerの場所を閉じる」を行う。未commitの変更で失敗したら、`dirty_worktree_requires_force` と同じに扱ってblockを残す                |
-| 判断待ちの印を付けて残したworktreeの消し方を伝える | `git -C <repo-root> worktree remove --force <path>` と `rex block close -s <block> <block>`                                                                                                                       |
+| すること                    | Rexのコマンド                                                                                                                                                                                                     |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| shellに戻ったことを確かめる | `zsh <skill-dir>/scripts/rex.sh wait <block> --until none --timeout 10000`                                                                                                                                        |
+| workerの場所を閉じる        | `rex block close -s <block> <block>`。閉じた後に `rex block ls -s <worker-session> --json` の `.blocks` が空なら、`rex kill <worker-session>` でworker用のsessionを消す。空のsessionは、最後のblockを閉じても残る |
+| worktreeを片付ける          | SKILL.mdのPhase 6に従い、Worktrunkで削除できたときだけ上の「workerの場所を閉じる」を行う。                                                                                                                        |

@@ -18,7 +18,7 @@
 taskごとのレビューでは見えない、feature全体としての充足と整合を確かめる。検証コマンドの実行(手順1)と機械的な確認(手順5)は親が自分で行う。完了条件を実物で確かめる仕事(手順2)はverifierに任せる。手順3と4はSubAgentに調べさせてよいが、判定は親が結果に基づいて行う。
 
 1. TEST / LINT / BUILD全体と `SMOKE_COMMANDS`、全taskの `CHECK_COMMANDS` を `run_checks.sh` (`<name>` は `feature`)で実行する
-2. Phase 2でverify-authorを起動していれば、その完了を待ち、使ったworktreeを `git worktree remove --force <worktree-path>-verify` で消す。作れなかったとき(build・起動ができない、手順を通しで動かせない)は、原因をPhase 5で示し、検証手順なしで続ける
+2. Phase 2でverify-authorを起動していれば、その完了を待ち、今回作った検証用のdetached worktreeを `git worktree remove <worktree-path>-verify` で削除する。未commit変更などで削除できなければパスと理由を報告する。作れなかったとき(build・起動ができない、手順を通しで動かせない)は、原因をPhase 5で示し、検証手順なしで続ける
 
    次に、verifierを新しく起動し、完了条件を1件ずつ実物の操作で確かめさせる。implementerとして起動したSubAgentは使い回さない。実装した本人は、自分が作るつもりだったものを確かめるからである。`<run-dir>/feature/verify.md` に次を書いて渡す
    - 完了条件の一覧。taskキューのAcceptance Criteriaで、briefなら `完了条件` である
@@ -118,12 +118,14 @@ Follow-upsは報告に並べるだけにし、Issueにするかは聞かない�
 
 成果を失わずに、この実行で作ったものだけを片付ける。Phase 2で起動場所のworktreeを採用した場合は、結果にかかわらずworktreeとlocal branchを削除しない (用意した呼び出し元が片付ける)。以下は、この実行でworktreeを作成した場合である。
 
-- `--pr` で成功: `git worktree remove --force <worktree-path>` → `git branch -D <branch-name>` (remote branchはPRのheadとして残る)
+実装用worktreeを削除する場合は、メインrepositoryから `wt remove --foreground --no-delete-branch <worktree-path>` を実行する。成功した場合だけ、以下の条件でbranchを削除する。失敗したら強制せず、パスとbranch名を報告する。
+
+- `--pr` で成功: PR headとlocal HEADが一致することを確認してからworktreeを削除し、`git branch -D <branch-name>` でlocal branchを削除する。不一致なら両方を残す
 - `--no-pr` で成功: worktreeだけを削除し、local branchは残す。merge / pushの判断はユーザーに委ねる
 - `--merge` で成功: worktreeを削除し、merge済みのlocal branchを `git branch -d <branch-name>` で削除する
 - PR作成の失敗、`--merge` でmergeできなかった、Phase 4の再同期でconflictした、または再検査が収束しなかった: worktreeとlocal branchを残して報告する (手で直す余地を残す)
 - `PARTIAL`: task隔離の後にworktreeがcleanなら、worktreeだけを削除してlocal branchは残す。変更の所有を特定できずcleanにできなければ、worktreeとbranchを残して警告する
-- Phase 2〜5の途中でエラーやユーザーの中止により中断: worktreeを削除し、commitがあればbranchを残してその旨を報告し、commitが無ければbranchも削除する。ユーザーが一時停止を指示したなら、worktreeとbranchを残す
-- Phase 2で作ったverify-author用のworktree(`<worktree-path>-verify`)が残っていれば、どの場合も `git worktree remove --force` で消す
+- Phase 2〜5でエラー、中止、一時停止: worktreeとbranchを残して報告する
+- Phase 2で作ったverify-author用のworktree(`<worktree-path>-verify`)が残っていれば、verify-authorの終了を待ち、Phase 3.3と同じ手順で片付ける
 - `COMPLETE` なら `<run-dir>` を削除する。それ以外は、検査のログを後で調べられるように残す。`.mjun/evidence/<branch-name>/` は、どの場合も削除しない
 - 片付けに失敗したら、ユーザーに警告する

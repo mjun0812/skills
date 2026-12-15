@@ -4,7 +4,7 @@ description: >-
   PRのレビューコメント対応・コンフリクト解消・CI失敗の修正を自動検出し、専用git worktree内でまとめて対応するSkill。
   ユーザーが「レビューコメント来てるよ」「レビューコメントきてるよ」「レビューコメントに対応して」「レビューが返ってきたので直して」「PRの指摘を確認して」「PRの問題を全部直して」「PRをまとめて修正して」のように、PRへのレビュー指摘の報告・対応やPR全体の修正を依頼したときに使うこと。
   コンフリクト解消だけ、CI修正だけの依頼には使わない(git-fix-conflict / github-fix-ciを使う)。
-allowed-tools: Skill, Write, Bash(git:*), Bash(gh:*), Bash(cat:*), Bash(ls:*), Bash(bat:*), Bash(eza:*), Bash(grep:*), Bash(head:*), Bash(tail:*), Bash(jq:*), Bash(bash:*)
+allowed-tools: Skill, Write, Bash(git:*), Bash(wt:*), Bash(gh:*), Bash(cat:*), Bash(ls:*), Bash(bat:*), Bash(eza:*), Bash(grep:*), Bash(head:*), Bash(tail:*), Bash(jq:*), Bash(bash:*)
 ---
 
 # GitHub PR Fix
@@ -24,13 +24,13 @@ PRのコンフリクト・CI失敗・未対応レビューコメントを検出�
 1. 対象PR、`owner/repo`、`baseRefName` / `headRefName` / `headRepositoryOwner` / `isCrossRepository` を取得する。PRが無い場合や、cross repository PRでhead repositoryへpushできない場合は理由を報告して中止する。
 2. push先 `<push-remote>` を決める(同一repoなら `origin`、cross repository PRなら `origin` の形式に合わせたhead repositoryのURL)。
 3. PRのタイトルと本文から言語を1回だけ検出し(曖昧なら英語)、すべてのサブSkillと最終サマリーに引き継ぐ。
-4. `<repo-root>/.tmp/<repo-name>-worktrees/pr-<number>-fix` と local branch `pr-fix/<number>` を専用環境にする。同じpathのworktreeまたはlocal branchが既に存在する場合は作り直さず、既存のパスとbranch名を報告して中止する。
-5. PR headとbase branchをfetchしてworktreeを作り、worktreeの `HEAD` が `refs/pr-fix/<number>/head` のSHAと一致することを確認する。以降の操作はすべて `<worktree-path>` 配下で行う。
+4. 専用branch `pr-fix/<number>` が既にあれば中止する。保存先はWorktrunkの設定に従い、作成失敗時は既存のworktreeに触れずエラーを報告して中止する。
+5. PR headとbase branchをfetchしてworktreeを作る。`git worktree list --porcelain` で `branch refs/heads/pr-fix/<number>` に対応する絶対パスを `<worktree-path>` とし、その `HEAD` が `refs/pr-fix/<number>/head` のSHAと一致することを確認する。以降の操作はすべて `<worktree-path>` 配下で行う。
 
    ```bash
    git fetch origin +pull/<number>/head:refs/pr-fix/<number>/head
    git fetch origin +<base-ref-name>:refs/pr-fix/<number>/base
-   git worktree add -b pr-fix/<number> <worktree-path> refs/pr-fix/<number>/head
+   wt switch --create pr-fix/<number> --base refs/pr-fix/<number>/head --no-cd
    ```
 
 ### 2. 問題の検出 (並列)
@@ -64,6 +64,6 @@ PRのコンフリクト・CI失敗・未対応レビューコメントを検出�
 
 1. 検出言語のテンプレート([EN](references/summary_template.md) / [JA](references/summary_template_ja.md))で最終サマリーを出力する。「対応内容」には検出した問題とPR本文更新結果だけを載せ、その下に呼び出した各サブSkillの報告全文を呼び出し順に載せる。
 2. 正常完了・`git -C <worktree-path> status --porcelain` が空・かつ `git merge-base --is-ancestor <local-head-sha> <latest-pr-head-sha>` が終了コード0のときだけ、今回作ったリソースを片付ける(エラー、中止、未commit/未push、確認失敗があれば残してパスと理由を報告する)。
-   - worktree外から `git worktree remove <worktree-path>`(`--force` を付けない)
+   - worktree外から `wt remove --foreground --no-delete-branch <worktree-path>`(`--force` を付けない)
    - 成功後のみ `git branch -d pr-fix/<number>` と `git update-ref -d` で `refs/pr-fix/<number>/head`・`refs/pr-fix/<number>/base` を削除
    - 削除の失敗や承認拒否はそのまま報告し、force・再帰削除・別手段で迂回しない。親ディレクトリや他のworktreeは触らない。

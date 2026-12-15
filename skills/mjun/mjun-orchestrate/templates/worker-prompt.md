@@ -71,7 +71,7 @@ You are in a git worktree created for this task at {{checkout_path}} on branch {
 ## location_note: tab
 
 ```text
-Other agents are working in this repository in parallel. If you change files and neither you nor the skill you run creates a git worktree, create one and work there instead of the main checkout.
+Other agents are working in this repository in parallel. If you change files and neither you nor the skill you run creates a git worktree, use Worktrunk (wt switch --create <branch> --no-cd) and work in the resulting checkout.
 ```
 
 ## location_note: stacked
