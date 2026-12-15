@@ -62,6 +62,6 @@ It is also used when [`mjun-implement`](../mjun-implement/README.md) hands over 
 
 - Skills: [`mjun-implement`](../mjun-implement/README.md), [`git-commit`](../../git/git-commit/README.md), [`github-pr-create`](../../github/github-pr-create/README.md)
 - It reads `references/task-planning.md`, `templates/kind-*.md`, `scripts/run_checks.sh`, and `scripts/check_internal_ids.sh` of `mjun-implement`, and `scripts/run_local_lint.sh` of [`mjun-rule-lint`](../mjun-rule-lint/README.md), by relative path, so `mjun-implement` and `mjun-rule-lint` must be installed together
-- `git`, `zsh`, and `gh` (to fetch Issues and to check for a GitHub remote)
+- `git`, `zsh`, `mktemp`, and `gh` (to fetch Issues and to check for a GitHub remote)
 
 See [SKILL.md](SKILL.md) for the full procedure.

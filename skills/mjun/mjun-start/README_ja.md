@@ -62,6 +62,6 @@
 
 - Skill: [`mjun-implement`](../mjun-implement/README_ja.md)、[`git-commit`](../../git/git-commit/README_ja.md)、[`github-pr-create`](../../github/github-pr-create/README_ja.md)
 - `mjun-implement`の`references/task-planning.md`、`templates/kind-*.md`、`scripts/run_checks.sh`、`scripts/check_internal_ids.sh`と、[`mjun-rule-lint`](../mjun-rule-lint/README_ja.md)の`scripts/run_local_lint.sh`を相対パスで読むため、`mjun-implement`と`mjun-rule-lint`も一緒にinstallする必要がある
-- `git`、`zsh`、`gh`(Issueの取得とGitHub remoteの有無の確認)
+- `git`、`zsh`、`mktemp`、`gh`(Issueの取得とGitHub remoteの有無の確認)
 
 手順の詳細は[SKILL.md](SKILL.md)を参照。
