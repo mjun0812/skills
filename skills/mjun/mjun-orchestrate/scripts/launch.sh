@@ -22,7 +22,7 @@ codex)
     [[ -n $effort ]] && args+=(-c "model_reasoning_effort=$effort")
     args+=(--dangerously-bypass-approvals-and-sandbox)
     ;;
-claude | agy)
+claude)
     [[ -n $model ]] && args+=(--model "$model")
     [[ -n $effort ]] && args+=(--effort "$effort")
     args+=(--dangerously-skip-permissions)

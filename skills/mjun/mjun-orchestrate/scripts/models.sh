@@ -60,17 +60,11 @@ models_for() {
                 id: ., name: ., description: null, efforts: [], defaultEffort: null, isDefault: null
             })'
         ;;
-    agy)
-        agy models | jq -Rsc '
-            split("\n") | map(split("\t") | select(length == 2 and .[0] != "" and .[1] != "") | {
-                id: .[0], name: .[1], description: null, efforts: [], defaultEffort: null, isDefault: null
-            })'
-        ;;
     esac
 }
 
-if (($# != 1)) || [[ $1 != (codex|claude|opencode|agy) ]]; then
-    print -u2 -r -- "usage: ${0:t} codex|claude|opencode|agy (requested: ${1:-})"
+if (($# != 1)) || [[ $1 != (codex|claude|opencode) ]]; then
+    print -u2 -r -- "usage: ${0:t} codex|claude|opencode (requested: ${1:-})"
     exit 2
 fi
 

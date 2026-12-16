@@ -42,6 +42,10 @@ while (($#request_lines)) && [[ -z $request_lines[-1] ]]; do
 done
 request=${(F)request_lines}
 
+if [[ ${field[Agent]:-} == agy(|:*) ]]; then
+    print -u2 "$me: agyはorchestrator専用です"
+    exit 2
+fi
 [[ -n ${field[Kind]:-} && -n $request ]] || {
     print -u2 "$me: boardにtask $slug のKindか依頼文が無い"
     exit 2

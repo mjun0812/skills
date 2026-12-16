@@ -1,7 +1,7 @@
 ---
 name: mjun-orchestrate
 description: >-
-  呼び出した会話セッションを、HerdrかRexの上でorchestration modeへ切り替え、人間の代わりに複数の作業agent(claude / codex / opencode / agy)を並列に操作するSkill。
+  呼び出した会話セッションを、HerdrかRexの上でorchestration modeへ切り替え、人間の代わりに複数の作業agent(claude / codex / opencode)を並列に操作するSkill。
   ユーザーが「mjun-orchestrateで」「orchestration modeに入って」のように明示的に依頼したときだけ使うこと。
   agent自身の判断で使わない。1 taskをその場で実装する依頼や、HerdrやRexの単一paneの操作だけの依頼には使わない。
   `HERDR_ENV=1` (Herdr) か `REX_BLOCK` (Rex) のある会話セッションでのみ動く。
@@ -34,15 +34,21 @@ dialogへの自動応答も同じ理由で絞る。自動で答えてよいの�
 
 - `tasks` (任意): 最初に流すtaskの一覧。会話中の箇条書き、または単発Markdownのパス。省略したらmodeに入ってユーザーの依頼を待つ
 
+## orchestratorとworkerの役割
+
+orchestratorは呼び出し元のセッションで動く。Claude CodeではOpusかFable、CodexではSolかAstra、agyではNeonを使う。Autoで選ぶのはworkerのモデルだけで、呼び出し元のモデルは変更しない。
+
+agyはorchestrator専用とする。workerに使えるのは `claude`、`codex`、`opencode` の3種類だけである。`[agy]` や `[agy:<model>]` の明示指定、設定変更、boardからの復元でも、agyをworkerとして起動したり依頼を送ったりしない。該当するtaskは保留し、ユーザーに3種類から選び直してもらう。
+
 ## workerのagent種別とモデル
 
-AskUserQuestionでagent種別を選んでもらい、続けてモデルを `Auto`、`既定`、`固定指定` から選んでもらう。空の入力は `既定` として扱う。固定指定ではモデルIDを自由入力してもらい、Codex、Claude、agyでは空白に続けてeffortも指定できる。既定と固定指定ではモデル一覧を照会しない。
+AskUserQuestionでagent種別を選んでもらい、続けてモデルを `Auto`、`既定`、`固定指定` から選んでもらう。空の入力は `既定` として扱う。固定指定ではモデルIDを自由入力してもらい、CodexとClaudeでは空白に続けてeffortも指定できる。既定と固定指定ではモデル一覧を照会しない。
 
 ### Autoの設定
 
 1. boardの `Auto models` に選んだagent種別の割り当てがあれば復元する。無ければ、そのagent種別についてだけ `zsh <skill-dir>/scripts/models.sh <agent種別>` を1回実行する。取得できなければ理由を伝え、再試行、既定、固定指定のどれにするかをユーザーに聞く。
 2. OpenCodeでは `id` の最初の `/` より前がprovider。複数あれば一覧を示し、ユーザーに1つ選んでもらう。1つならそれを使う。選んだproviderの候補だけを割り当てに使い、起動には `provider/model` 全体を使う。
-3. 候補の名前、説明、effort、既定情報とユーザーの指示をもとに、作業の難易度に割り当てるモデルを決める。同じモデルを複数の難易度に割り当ててよい。effortは、その候補の `efforts` にある値を選ぶか、CLIに任せるなら `null` にする。OpenCodeとagyは一覧から独立したeffortが分からないため `null` にし、agyではeffortを含むIDもそのまま使う。
+3. 候補の名前、説明、effort、既定情報とユーザーの指示をもとに、作業の難易度に割り当てるモデルを決める。同じモデルを複数の難易度に割り当ててよい。effortは、その候補の `efforts` にある値を選ぶか、CLIに任せるなら `null` にする。OpenCodeは一覧からeffortが分からないため `null` にする。
 
    作業量と難易度は分けて考える。判断や原因の切り分けの難しさで選び、迷ったらComplexにする。
 
@@ -69,7 +75,7 @@ task一覧に `[codex]` や `[codex:<model>]` のような指定があれば優�
 
 task固有の指定が無ければ `Workers` を使う。Autoなら依頼の内容から難易度を判定し、保存済みの割り当てを引いて `Model source: auto`、`Difficulty` と、具体的な `Agent` と `Effort` を記録する。既定・固定指定ならそれぞれ `Model source: default`、`Model source: fixed` と、モデルとeffortの指定内容を記録する。決まっていない値は省略する。
 
-`scripts/launch.sh` はboardの `Agent` と `Effort` を読み、HerdrかRexでworkerを起動する。Codexには `-m` と `-c model_reasoning_effort=...`、Claudeとagyには `--model` と `--effort` を、指定がある分だけ渡す。OpenCodeのモデル指定は `OPENCODE_CONFIG_CONTENT` で渡す。OpenCodeは `--standalone` で起動し、終了時にworkerが起動したbackground shellも止める。
+`scripts/launch.sh` はboardの `Agent` と `Effort` を読み、HerdrかRexでworkerを起動する。Codexには `-m` と `-c model_reasoning_effort=...`、Claudeには `--model` と `--effort` を、指定がある分だけ渡す。OpenCodeのモデル指定は `OPENCODE_CONFIG_CONTENT` で渡す。OpenCodeは `--standalone` で起動し、終了時にworkerが起動したbackground shellも止める。
 
 `Model source: auto` のworkerが起動できないか、usage limitや認証切れで止まった場合は、使用したモデルと原因を報告し、taskを `needs-user` にする。別のagent種別、provider、モデルで起動するにはユーザーの指示を待ち、指定をboardに反映してから再開する。既定・固定指定で同じことが起きたら、従来どおり失敗した種別を飛ばし、`claude` → `codex` → `opencode` の順に試す。切り替え先を `Agent` に記録し、`Effort=` と `Model source=default` を書いて、CLIの既定モデルで起動したことを伝える。使える種別が尽きたら中止して報告する。モデルが存在しない場合は、ユーザーにモデル名を指定し直してもらう。
 
@@ -97,10 +103,10 @@ task固有の指定が無ければ `Workers` を使う。Autoなら依頼の内�
 
 ## workerの終了
 
-paneを閉じる前に、workerのagentを自分の終了コマンドで終わらせる。paneごと閉じると、agentが後始末できないまま止まる。codexは共有のdaemonで動くので、TUIが切れてもdaemonの側でturnとbackground terminalが動き続ける。claude・agy・opencodeも、自分で起動したbackground shellは終了の手順でしか止めない。
+paneを閉じる前に、workerのagentを自分の終了コマンドで終わらせる。paneごと閉じると、agentが後始末できないまま止まる。codexは共有のdaemonで動くので、TUIが切れてもdaemonの側でturnとbackground terminalが動き続ける。claude・opencodeも、自分で起動したbackground shellは終了の手順でしか止めない。
 
-1. stateが `working` か `blocked` なら、中断のキーを送り、`herdr agent wait <worker> --until idle --until done --timeout 20000` で待つ。まだ `working` か `blocked` なら、もう一度送る。agyは質問の画面で `esc` を押すと質問を飛ばして作業を続けるので、2回目が要る
-   - claude・codex・agy: `herdr agent send-keys <worker> esc`。codexは作業中に `ctrl+c` を送っても終了しないので、`esc` でturnを止める
+1. stateが `working` か `blocked` なら、中断のキーを送り、`herdr agent wait <worker> --until idle --until done --timeout 20000` で待つ。まだ `working` か `blocked` なら、もう一度送る
+   - claude・codex: `herdr agent send-keys <worker> esc`。codexは作業中に `ctrl+c` を送っても終了しないので、`esc` でturnを止める
    - opencode: `herdr agent send-keys <worker> esc esc`。2回目の `esc` は1回目の直後でないと受け付けられないので、1回のsend-keysで続けて送る
 2. codexで、画面に `background terminal running` があれば `herdr agent prompt <worker> "/stop"` を送る。`/exit` だけではbackground terminalが残る
 3. `herdr agent prompt <worker> "/exit"` を送る。claudeでbackground shellが動いていると `Background work is running` の確認が出るので、既定の `Exit and stop tasks` のまま `herdr agent send-keys <worker> enter` で答える
@@ -237,7 +243,7 @@ orchestratorの画面にworkerの状態を並べるprogram (status lineやplugin
    - default branch: `git symbolic-ref --short refs/remotes/origin/HEAD` (`origin/main` の形)。失敗したら現在のbranch
 3. 自分の名前を決め、tab labelの先頭に印を付ける: `herdr tab rename "$HERDR_TAB_ID" "$(printf '\xef\x83\xa8') <現在のtab label>"`。labelの先頭がすでに `<orchの印>` なら、renameしない。Phase 8を通らずに終わったmodeが残した印である
 4. run dirとその下の `reports/` を作る: `mkdir -p <repo-root>/.mjun/orchestrate/<orch名>-$(date +%Y%m%d-%H%M%S)/reports`。続けて `<run-dir>/board.md` を作り、2で取得した値と自分の名前を「board」の書式で書く
-5. workerのagent種別をAskUserQuestionで確認する。選択肢は `claude` (既定、先頭)、`codex`、`opencode`、`agy`
+5. workerのagent種別をAskUserQuestionで確認する。選択肢は `claude` (既定、先頭)、`codex`、`opencode`
 6. 「workerのagent種別とモデル」に従ってモデルを選び、決まった設定をboardの `Workers` に書いてから次へ進む
 7. modeに入ったことと設定を簡潔に示す。`tasks` があればPhase 2へ進み、無ければ依頼を待つ
 

@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-呼び出した会話セッションを、HerdrかRexの上でorchestration modeへ切り替え、人間の代わりに複数のworker agent(claude、codex、opencode、agy)を並列に操作する。ユーザーの作業依頼をtaskに分け、taskごとにworkerを起動して人間が打つのと同じ依頼文を送り、workerの質問やdialogに答え、終わったら結果をユーザーへ伝える。ユーザーはこのセッションとだけ対話し、workerのpaneに自分で入力しなくて済む。
+呼び出した会話セッションを、HerdrかRexの上でorchestration modeへ切り替え、人間の代わりに複数のworker agent(claude、codex、opencode)を並列に操作する。ユーザーの作業依頼をtaskに分け、taskごとにworkerを起動して人間が打つのと同じ依頼文を送り、workerの質問やdialogに答え、終わったら結果をユーザーへ伝える。ユーザーはこのセッションとだけ対話し、workerのpaneに自分で入力しなくて済む。
 
 workerを権限確認なしで起動するため、ユーザーが明示的に呼んだときだけ動き、agentの判断では使われない。1つのtaskをその場で実装するだけの依頼には使わない。HerdrやRexの単一paneを操作するだけなら、`herdr` skillか `rex` skillを使う。
 
@@ -26,7 +26,7 @@ workerを権限確認なしで起動するため、ユーザーが明示的に�
 
 `HERDR_ENV=1`(Herdr)か`REX_BLOCK`(Rex)のある会話セッションでだけ動く。手順はHerdrのコマンドで書いてあり、Rexでは[references/rex.md](references/rex.md)の対応で読み替える。次の流れで進める。
 
-1. 開始: tab labelは置き換えず、先頭にorchestratorの印を付ける。[boardの保存先](SKILL.md#board)にrun dirとboardを作る。workerのagent種別(`claude`、`codex`、`opencode`、`agy`)と、モデルの選び方(Auto、既定、固定指定)を選ぶ。
+1. 開始: tab labelは置き換えず、先頭にorchestratorの印を付ける。[boardの保存先](SKILL.md#board)にrun dirとboardを作る。workerのagent種別(`claude`、`codex`、`opencode`)と、モデルの選び方(Auto、既定、固定指定)を選ぶ。
 2. taskの分解: 依頼を、worker 1体に1回の依頼で任せられるtaskに分け、確認は取らずに進める。各taskにslug、agent種別、kind、branch、依頼文、依存を決める。kindは、`/mjun-implement`とskillを使わずにファイルを変更する作業が`worktree`(orchestratorがworktreeを用意する)、ファイルを変更しない調査・レビュー・質問と、自分でworktreeやcheckoutを用意するskillが`tab`である。ファイルを変更するtask同士は、変更しそうなファイルが重なれば依存を付けて直列にし、ファイルを変更しないtaskは並列に流す。
 3. paneの用意: `scripts/board.sh ready`で、依存先がすべて完了した未起動のtaskを選ぶ。kind `worktree`は、taskごとにbranchとworktreeを作り、Herdrのworkspaceをその場所で開く。依存先のbranchがあればそれをbaseにする。kind `tab`は、worker用のworkspaceを1つ作り、taskごとのtabを足して使う。ユーザーはworkerの画面を見なくて済むので、orchestratorのworkspaceにはtabを増やさない。同時に動かすworker数に上限は設けない。
 4. 起動と依頼: `scripts/launch.sh`でboardに記録したモデルとeffortを使ってworkerを権限確認なしで起動し、`scripts/dispatch.sh`で依頼文を送る。依頼文の後ろには、作業場所の注意、memory、報告ファイルだけを添える([templates/worker-prompt.md](templates/worker-prompt.md))。受領はHerdrのstateの変化で確かめる。Autoで起動に失敗したときは、原因を伝えてユーザーの指示を待つ。既定・固定指定では、失敗した種別を飛ばしてclaude、codex、opencodeの順に試す。モデル名が存在しない場合はユーザーに指定し直してもらう。
@@ -40,7 +40,7 @@ modeは終了を指示するまで続く。modeの間は次のように動く。
 - 仕上げ方(boardの`Finish`)は、最初は`任せる`で、workerとskillの既定に任せる。ユーザーがcommit、PRの作成、mergeのどこまで進めるかを指示したら、そのtaskに限ると言われない限り以後のtaskにも使い、ファイルを変更するtaskの依頼文へ含める。orchestratorは範囲を広げない。
 - workerは結果を`<run-dir>/reports/<slug>.md`に書く(`Status:`、`PR:`、`Branch:`、`## Result`、`## Verification`、`## Next`)。`Status:`は`DONE`、`DONE_WITH_CONCERNS`、`NEEDS_CONTEXT`、`BLOCKED`のいずれかで、後のworkerへ引き継ぐことは`<run-dir>/memory.md`に書き足す。
 - workerが止まったことは、HerdrかRexが返すworkerの状態の変化で知り、報告ファイルの`Status:`で止まった理由を判断する。workerにもhookにも、orchestratorのpaneへ文字を送らせない。送った文字は、ユーザーが入力欄に書きかけていた文とつながって送信されるためである。
-- Rexでは、workerの起動、依頼の送信、状態の待機を`scripts/rex.sh`で行う。Rexにはこれらを1回で行うコマンドが無く、agentが端末へ報告した状態(OSC 7501)を読んで補う。workerは、worker用のsessionを1つ作り、その1つのtabにpaneで並べる。Rexのsidebarに並ぶのはsessionとtabなので、workerが増えても行は増えない。アプリが表示していないsessionのpaneは、分割しても80桁24行のまま縮まないので、このsessionは表示させない。worktreeを使う場合は、そのcheckoutで同じsessionのpaneを開く。止まったworkerが何を待っているかを読むときは、agentが状態と一緒に報告した文も使う。workerにできるのは、状態を報告する`claude`、`codex`、`opencode`、`agy`である。
+- Rexでは、workerの起動、依頼の送信、状態の待機を`scripts/rex.sh`で行う。Rexにはこれらを1回で行うコマンドが無く、agentが端末へ報告した状態(OSC 7501)を読んで補う。workerは、worker用のsessionを1つ作り、その1つのtabにpaneで並べる。Rexのsidebarに並ぶのはsessionとtabなので、workerが増えても行は増えない。アプリが表示していないsessionのpaneは、分割しても80桁24行のまま縮まないので、このsessionは表示させない。worktreeを使う場合は、そのcheckoutで同じsessionのpaneを開く。止まったworkerが何を待っているかを読むときは、agentが状態と一緒に報告した文も使う。workerにできるのは、状態を報告する`claude`、`codex`、`opencode`である。
 - 計画と進捗は`<run-dir>/board.md`にorchestratorだけが書き(`scripts/board.sh`)、会話のcontextを失っても、boardとHerdrのstateから復元できる。
 - labelの印にはNerd Fontのglyphを使う。orchestratorのtabには`nf-fa-sitemap`(U+F0E8)を、作業中のworkerと、worker用のworkspace(Rexではsession)には`nf-fa-gear`(U+F013)を、ユーザーの判断待ちか止まっているworkerには`nf-fa-triangle_exclamation`(U+F071)を、labelの先頭に付ける。workerのlabelは、Herdrではworkerのtabのlabel、Rexではpaneのlabelである。glyphは文字なので、labelと同じ文字色で表示される。
 - `pending`または`running`のtaskが残っている間は、taskが完了するたびにその名前と結果の要点を1〜2行で伝える。完了報告だけなら表は付けない。ユーザーの判断が必要になったら(`needs-user`)、判断事項と`scripts/status.sh`が作る状態表をすぐに示す。workerへの対応中にユーザーのmessageが届いたら、ユーザーへの返信を優先する。
@@ -56,7 +56,9 @@ modeは終了を指示するまで続く。modeの間は次のように動く。
 
 ## モデルの選択
 
-Autoは `scripts/models.sh <agent種別>` で選んだCLIのモデル候補を取得し、ユーザーの指示と候補からSimple、Standard、Complex、Expertの4段階にモデルとeffortを割り当てる。OpenCodeでproviderが複数ある場合は、ユーザーが1つ選ぶ。CLIの一覧でeffortが分かる場合は、選んだモデルが対応する値を使える。agyのIDに含まれるeffortはそのまま渡す。割り当てをboardに保存し、同じ設定で次のtaskにも使う。
+orchestratorは、このskillを呼び出したセッションのモデルで動く。Claude CodeではOpusかFable、CodexではSolかAstra、agyではNeonを使う。agyはorchestrator専用で、workerにはClaude Code、Codex、OpenCodeから選ぶ。Autoの対象はworkerだけである。
+
+Autoは `scripts/models.sh <agent種別>` で選んだCLIのモデル候補を取得し、ユーザーの指示と候補からSimple、Standard、Complex、Expertの4段階にモデルとeffortを割り当てる。OpenCodeでproviderが複数ある場合は、ユーザーが1つ選ぶ。CLIの一覧でeffortが分かる場合は、選んだモデルが対応する値を使える。割り当てをboardに保存し、同じ設定で次のtaskにも使う。
 
 既定・固定指定では一覧を取得しない。入力が空か「既定」ならCLIの既定モデルを使う。taskに `[codex:<model>]` のような指定を書けば、そのtaskでは指定したモデルを優先する。
 
@@ -65,7 +67,7 @@ Autoは `scripts/models.sh <agent種別>` で選んだCLIのモデル候補を�
 - Skill: `herdr`(Herdr CLIの構文、ID、stateの意味に従うために読む。このリポジトリには無く、配布元は[Herdr](https://github.com/herdrdev/herdr))
 - Skill: `rex`(Rexで動かすときに、Rex CLIの構文に従うために読む。このリポジトリには無く、`rex skill setup`が置く)
 - workerへの依頼文に書くskill: [`mjun-implement`](../mjun-implement/README_ja.md)
-- `herdr`か`rex`、`git`、`jq`、`zsh`。選んだagent種別に応じて、workerのCLI(`claude`、`codex`、`opencode`、`agy`)
+- `herdr`か`rex`、`git`、`jq`、`zsh`。選んだagent種別に応じて、workerのCLI(`claude`、`codex`、`opencode`)
 - labelの印を表示するための[Nerd Fonts](https://www.nerdfonts.com/)のfont。terminalのfontに設定する
 - workerごとにユーザーへの通知が出ないようにするhook(`hooks/orch-worker-report.sh`と、それを呼ぶ各agentの通知hook・plugin)。依頼の本文でworkerのsessionを見分ける。無くても動くが、workerが止まるたびに通知が出る。このリポジトリには含まれない
 - `status.sh --json`でworkerの直近の動作を返すには、workerのtool実行時に`<run-dir>/reports/<slug>.activity`へ1行を書くhook(`hooks/orch-worker-activity.sh`)が要る。無くても、ほかの項目は返る。このリポジトリには含まれない
