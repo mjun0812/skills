@@ -67,6 +67,10 @@ def harness_check(target: str, *options: str) -> dict:
                 target,
                 "--harness",
                 "claude-code,codex",
+                # Harnesses size the skill list by the context window. Without this, the total
+                # description length is capped at 8,000 characters; this raises it to 16,000.
+                "--context-tokens",
+                "400000",
                 *options,
                 "--json",
                 str(report),
