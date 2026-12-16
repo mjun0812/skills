@@ -56,7 +56,7 @@ modeは終了を指示するまで続く。modeの間は次のように動く。
 
 ## モデルの選択
 
-orchestratorは、このskillを呼び出したセッションのモデルで動く。Claude CodeではOpusかFable、CodexではSolかAstra、agyではNeonを使う。agyはorchestrator専用で、workerにはClaude Code、Codex、OpenCodeから選ぶ。Autoの対象はworkerだけである。
+workerにはClaude Code、Codex、OpenCodeから選ぶ。agyはworkerに使えない。Autoの対象はworkerのモデルだけである。
 
 Autoは `scripts/models.sh <agent種別>` で選んだCLIのモデル候補を取得し、ユーザーの指示と候補からSimple、Standard、Complex、Expertの4段階にモデルとeffortを割り当てる。OpenCodeでproviderが複数ある場合は、ユーザーが1つ選ぶ。CLIの一覧でeffortが分かる場合は、選んだモデルが対応する値を使える。割り当てをboardに保存し、同じ設定で次のtaskにも使う。
 

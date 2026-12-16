@@ -34,13 +34,9 @@ dialogへの自動応答も同じ理由で絞る。自動で答えてよいの�
 
 - `tasks` (任意): 最初に流すtaskの一覧。会話中の箇条書き、または単発Markdownのパス。省略したらmodeに入ってユーザーの依頼を待つ
 
-## orchestratorとworkerの役割
-
-orchestratorは呼び出し元のセッションで動く。Claude CodeではOpusかFable、CodexではSolかAstra、agyではNeonを使う。Autoで選ぶのはworkerのモデルだけで、呼び出し元のモデルは変更しない。
-
-agyはorchestrator専用とする。workerに使えるのは `claude`、`codex`、`opencode` の3種類だけである。`[agy]` や `[agy:<model>]` の明示指定、設定変更、boardからの復元でも、agyをworkerとして起動したり依頼を送ったりしない。該当するtaskは保留し、ユーザーに3種類から選び直してもらう。
-
 ## workerのagent種別とモデル
+
+workerに使えるのは `claude`、`codex`、`opencode` の3種類だけである。Autoで選ぶのはworkerのモデルだけである。`[agy]` や `[agy:<model>]` の明示指定、設定変更、boardからの復元でも、agyをworkerとして起動したり依頼を送ったりしない。該当するtaskは保留し、ユーザーに3種類から選び直してもらう。
 
 AskUserQuestionでagent種別を選んでもらい、続けてモデルを `Auto`、`既定`、`固定指定` から選んでもらう。空の入力は `既定` として扱う。固定指定ではモデルIDを自由入力してもらい、CodexとClaudeでは空白に続けてeffortも指定できる。既定と固定指定ではモデル一覧を照会しない。
 

@@ -56,7 +56,7 @@ The following four rules hold in every situation.
 
 ## Model selection
 
-The orchestrator uses the model of the session that invoked the skill. Use Opus or Fable for Claude Code, Sol or Astra for Codex, and Neon for agy. agy can only orchestrate. Choose Claude Code, Codex, or OpenCode for workers. Auto applies only to workers.
+Choose Claude Code, Codex, or OpenCode for workers. agy cannot run as a worker. Auto selects only worker models.
 
 In Auto, the orchestrator runs `scripts/models.sh <agent-kind>` to get the model list for the chosen CLI. It uses the list and the user's instructions to assign a model and effort to each of four difficulty levels: Simple, Standard, Complex, and Expert. If OpenCode lists multiple providers, the user chooses one. When the list reports effort levels, the orchestrator can use one the selected model supports. The orchestrator saves the assignments to the board for subsequent tasks.
 
