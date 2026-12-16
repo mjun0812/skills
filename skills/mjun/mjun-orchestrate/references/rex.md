@@ -10,7 +10,7 @@ SKILL.mdの手順は、Herdrのコマンドで書いてある。Rexの中で動�
 - **worker用のsessionは表示させない**: アプリがこのsessionを一度表示すると、blockが分割どおりの大きさに縮み、ほかのsessionへ戻っても元の大きさに戻らない。orchestratorは `session.select` などで表示を切り替えず、ユーザーにも開くよう勧めない。workerへの回答と追加の指示は、orchestratorが受けて渡す
 - **workerのlabelはblockに付ける**: tabのlabelの代わりに、workerのblockのlabelを変える
 - **状態はagentの報告で分かる**: `zsh <skill-dir>/scripts/rex.sh state <block-id>` が、agentが端末へ報告した状態を返す。`idle`・`working`・`blocked`・`done` の意味はHerdrと同じである。`error` はagentが失敗して止まった状態で、`idle` と同じに扱う。`none` はagentが動いていない(shellに戻った、またはblockが無い)ことを示し、Herdrの「`unknown` が続く、またはpaneがshellに戻っている」と同じに扱う
-- **workerにできるagent種別**: 状態を端末へ報告するagentだけである。`claude`・`codex`・`opencode`・`agy` は報告する
+- **workerにできるagent種別**: `claude`・`codex`・`opencode` の3種類。agyはworkerに使えない
 - **worktreeの場所**: SKILL.mdのPhase 3で特定した `<checkout_path>` をblockの作業dirにする。
 - **閉じてよいもの**: 自分が作っていないblock・window・sessionは閉じない。`rex kill` は、自分が作ったworker用のsessionに、blockが残っていないときだけ使う。`rex server` のコマンドは使わない
 
@@ -40,18 +40,18 @@ SKILL.mdの手順は、Herdrのコマンドで書いてある。Rexの中で動�
 
 ### Phase 4とPhase 5
 
-| すること                               | Rexのコマンド                                                                                                                                                                                   |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| workerを起動する                       | `zsh <skill-dir>/scripts/rex.sh start <block> '<agent種別> <argv>'`(例: `'claude --dangerously-skip-permissions'`)。`ready` が出れば起動している。`not-ready` は `agent_not_ready` と同じに扱う |
-| paneのshellでコマンドを実行する        | `rex send -s <block> -b <block> '<コマンド>'` の後に `rex send-key -s <block> -b <block> enter`                                                                                                 |
-| 画面を読む                             | `rex capture -s <block> -b <block> --trim --unwrap \| tail -n 80`                                                                                                                               |
-| キーを送る                             | `rex send-key -s <block> -b <block> <キー>...`(例: `down enter`、`esc`、`ctrl+c ctrl+c`)                                                                                                        |
-| dispatchする                           | `zsh <skill-dir>/scripts/dispatch.sh <run-dir> <slug> <block>`                                                                                                                                  |
-| 状態を確かめる                         | `zsh <skill-dir>/scripts/rex.sh state <block>`                                                                                                                                                  |
-| 止まったworkerが何を待っているかを読む | `zsh <skill-dir>/scripts/last.sh <run-dir> <slug>`。Rexでは、agentが状態と一緒に報告した文も `--- reported` として出力する。claudeは、質問文と選択肢をこの文で報告する                          |
-| 状態が変わるのを短く待つ               | `zsh <skill-dir>/scripts/rex.sh wait <block> --until <state>... --timeout <ms>`。待った状態を出力する。workerが止まるのを待つ `watch.sh` は、Rexの状態もそのまま読むので、Herdrと同じに使う     |
-| workerに文を送る                       | `zsh <skill-dir>/scripts/rex.sh prompt <block> "<text>"`。`blocked` が出たら `agent_blocked` と同じで、キーで答える                                                                             |
-| 質問の自由入力に文を入れる             | `rex send -s <block> -b <block> "<回答>"` の後に `rex send-key -s <block> -b <block> enter`                                                                                                     |
+| すること                               | Rexのコマンド                                                                                                                                                                               |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| workerを起動する                       | `zsh <skill-dir>/scripts/launch.sh <run-dir> <slug> <worker> <block>`。`ready` が出れば起動している。`not-ready` は `agent_not_ready` と同じに扱う                                          |
+| paneのshellでコマンドを実行する        | `rex send -s <block> -b <block> '<コマンド>'` の後に `rex send-key -s <block> -b <block> enter`                                                                                             |
+| 画面を読む                             | `rex capture -s <block> -b <block> --trim --unwrap \| tail -n 80`                                                                                                                           |
+| キーを送る                             | `rex send-key -s <block> -b <block> <キー>...`(例: `down enter`、`esc`、`ctrl+c ctrl+c`)                                                                                                    |
+| dispatchする                           | `zsh <skill-dir>/scripts/dispatch.sh <run-dir> <slug> <block>`                                                                                                                              |
+| 状態を確かめる                         | `zsh <skill-dir>/scripts/rex.sh state <block>`                                                                                                                                              |
+| 止まったworkerが何を待っているかを読む | `zsh <skill-dir>/scripts/last.sh <run-dir> <slug>`。Rexでは、agentが状態と一緒に報告した文も `--- reported` として出力する。claudeは、質問文と選択肢をこの文で報告する                      |
+| 状態が変わるのを短く待つ               | `zsh <skill-dir>/scripts/rex.sh wait <block> --until <state>... --timeout <ms>`。待った状態を出力する。workerが止まるのを待つ `watch.sh` は、Rexの状態もそのまま読むので、Herdrと同じに使う |
+| workerに文を送る                       | `zsh <skill-dir>/scripts/rex.sh prompt <block> "<text>"`。`blocked` が出たら `agent_blocked` と同じで、キーで答える                                                                         |
+| 質問の自由入力に文を入れる             | `rex send -s <block> -b <block> "<回答>"` の後に `rex send-key -s <block> -b <block> enter`                                                                                                 |
 
 contextを失ったときは、boardを読んだ後、`rex block ls -A --json` でblockが残っているかを、`rex.sh state` で各workerの状態を確かめる。
 
