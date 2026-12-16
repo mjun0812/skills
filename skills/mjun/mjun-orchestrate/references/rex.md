@@ -40,18 +40,18 @@ SKILL.mdの手順は、Herdrのコマンドで書いてある。Rexの中で動�
 
 ### Phase 4とPhase 5
 
-| すること                               | Rexのコマンド                                                                                                                                                                                   |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| workerを起動する                       | `zsh <skill-dir>/scripts/rex.sh start <block> '<agent種別> <argv>'`(例: `'claude --dangerously-skip-permissions'`)。`ready` が出れば起動している。`not-ready` は `agent_not_ready` と同じに扱う |
-| paneのshellでコマンドを実行する        | `rex send -s <block> -b <block> '<コマンド>'` の後に `rex send-key -s <block> -b <block> enter`                                                                                                 |
-| 画面を読む                             | `rex capture -s <block> -b <block> --trim --unwrap \| tail -n 80`                                                                                                                               |
-| キーを送る                             | `rex send-key -s <block> -b <block> <キー>...`(例: `down enter`、`esc`、`ctrl+c ctrl+c`)                                                                                                        |
-| dispatchする                           | `zsh <skill-dir>/scripts/dispatch.sh <run-dir> <slug> <block>`                                                                                                                                  |
-| 状態を確かめる                         | `zsh <skill-dir>/scripts/rex.sh state <block>`                                                                                                                                                  |
-| 止まったworkerが何を待っているかを読む | `zsh <skill-dir>/scripts/last.sh <run-dir> <slug>`。Rexでは、agentが状態と一緒に報告した文も `--- reported` として出力する。claudeは、質問文と選択肢をこの文で報告する                          |
-| 状態が変わるのを短く待つ               | `zsh <skill-dir>/scripts/rex.sh wait <block> --until <state>... --timeout <ms>`。待った状態を出力する。workerが止まるのを待つ `watch.sh` は、Rexの状態もそのまま読むので、Herdrと同じに使う     |
-| workerに文を送る                       | `zsh <skill-dir>/scripts/rex.sh prompt <block> "<text>"`。`blocked` が出たら `agent_blocked` と同じで、キーで答える                                                                             |
-| 質問の自由入力に文を入れる             | `rex send -s <block> -b <block> "<回答>"` の後に `rex send-key -s <block> -b <block> enter`                                                                                                     |
+| すること                               | Rexのコマンド                                                                                                                                                                               |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| workerを起動する                       | `zsh <skill-dir>/scripts/launch.sh <run-dir> <slug> <worker> <block>`。`ready` が出れば起動している。`not-ready` は `agent_not_ready` と同じに扱う                                          |
+| paneのshellでコマンドを実行する        | `rex send -s <block> -b <block> '<コマンド>'` の後に `rex send-key -s <block> -b <block> enter`                                                                                             |
+| 画面を読む                             | `rex capture -s <block> -b <block> --trim --unwrap \| tail -n 80`                                                                                                                           |
+| キーを送る                             | `rex send-key -s <block> -b <block> <キー>...`(例: `down enter`、`esc`、`ctrl+c ctrl+c`)                                                                                                    |
+| dispatchする                           | `zsh <skill-dir>/scripts/dispatch.sh <run-dir> <slug> <block>`                                                                                                                              |
+| 状態を確かめる                         | `zsh <skill-dir>/scripts/rex.sh state <block>`                                                                                                                                              |
+| 止まったworkerが何を待っているかを読む | `zsh <skill-dir>/scripts/last.sh <run-dir> <slug>`。Rexでは、agentが状態と一緒に報告した文も `--- reported` として出力する。claudeは、質問文と選択肢をこの文で報告する                      |
+| 状態が変わるのを短く待つ               | `zsh <skill-dir>/scripts/rex.sh wait <block> --until <state>... --timeout <ms>`。待った状態を出力する。workerが止まるのを待つ `watch.sh` は、Rexの状態もそのまま読むので、Herdrと同じに使う |
+| workerに文を送る                       | `zsh <skill-dir>/scripts/rex.sh prompt <block> "<text>"`。`blocked` が出たら `agent_blocked` と同じで、キーで答える                                                                         |
+| 質問の自由入力に文を入れる             | `rex send -s <block> -b <block> "<回答>"` の後に `rex send-key -s <block> -b <block> enter`                                                                                                 |
 
 contextを失ったときは、boardを読んだ後、`rex block ls -A --json` でblockが残っているかを、`rex.sh state` で各workerの状態を確かめる。
 

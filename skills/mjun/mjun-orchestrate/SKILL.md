@@ -36,16 +36,42 @@ dialogへの自動応答も同じ理由で絞る。自動で答えてよいの�
 
 ## workerのagent種別とモデル
 
-agent種別はAskUserQuestionで選んでもらい、モデルはその後にユーザーが自由入力で決める。どのモデルが使えるかはユーザーの契約と環境によるので、orchestratorは一覧を取得したり候補を提案したりしない。入力が空か「既定」なら、モデルの指定を省いてCLIの既定モデルで起動する。taskごとに変える場合はtask一覧に `[codex]` や `[codex:<model>]` のように付記する。ユーザーが変更を指示するまで同じ値を使う。
+AskUserQuestionでagent種別を選んでもらい、続けてモデルを `Auto`、`既定`、`固定指定` から選んでもらう。空の入力は `既定` として扱う。固定指定ではモデルIDを自由入力してもらい、Codex、Claude、agyでは空白に続けてeffortも指定できる。既定と固定指定ではモデル一覧を照会しない。
 
-`herdr agent start <name> --kind <agent種別> --pane <id> -- <argv>` の `<argv>` は次のとおり。モデルを省くときは `--model <model>` / `-m <model>` ごと外す。
+### Autoの設定
 
-- claude: `--model <model> --dangerously-skip-permissions`
-- codex: `-m <model> --dangerously-bypass-approvals-and-sandbox`。入力にeffortが添えられていれば (例: `gpt-5.5 high`) `-c model_reasoning_effort=<effort>` を足す
-- agy: `--model <model> --dangerously-skip-permissions`
-- opencode: `--auto --standalone`。対話画面にはモデルを指定する引数が無い(`-m` は `opencode run` だけが受け付ける)ので、モデルを指定するときは、起動の前に `herdr pane run <pane-id> "export OPENCODE_CONFIG_CONTENT='{\"model\":\"<provider/model>\"}'"` でpaneのshellに設定を渡す。既定の共有サーバー(`opencode serve --service`)で動かすと、workerの起動したbackground shellは、workerを終了してもサーバーの下に残る。専用のサーバーなら、`/exit` でサーバーごと止まる
+1. boardの `Auto models` に選んだagent種別の割り当てがあれば復元する。無ければ、そのagent種別についてだけ `zsh <skill-dir>/scripts/models.sh <agent種別>` を1回実行する。取得できなければ理由を伝え、再試行、既定、固定指定のどれにするかをユーザーに聞く。
+2. OpenCodeでは `id` の最初の `/` より前がprovider。複数あれば一覧を示し、ユーザーに1つ選んでもらう。1つならそれを使う。選んだproviderの候補だけを割り当てに使い、起動には `provider/model` 全体を使う。
+3. 候補の名前、説明、effort、既定情報とユーザーの指示をもとに、作業の難易度に割り当てるモデルを決める。同じモデルを複数の難易度に割り当ててよい。effortは、その候補の `efforts` にある値を選ぶか、CLIに任せるなら `null` にする。OpenCodeとagyは一覧から独立したeffortが分からないため `null` にし、agyではeffortを含むIDもそのまま使う。
 
-起動に失敗したとき (usage limitや認証切れを含む) は、選択したagent種別 → `claude` → `codex` → `opencode` の順に失敗した種別を飛ばして起動し直す。切り替え先ではモデルの指定を省き、CLIの既定モデルで起動したことをユーザーに伝える。3種類とも失敗したら中止して報告する。モデル名が存在しない場合だけは切り替えず、ユーザーにモデル名を入力し直してもらう。
+   作業量と難易度は分けて考える。判断や原因の切り分けの難しさで選び、迷ったらComplexにする。
+
+   | 難易度   | 作業の目安                                                                   |
+   | -------- | ---------------------------------------------------------------------------- |
+   | Simple   | 手順と結果が決まっている機械的な定型作業                                     |
+   | Standard | 標準的な実装、調査、レビュー                                                 |
+   | Complex  | 設計判断、曖昧な要件、複数ファイルにまたがるリファクタリング、難しいデバッグ |
+   | Expert   | Complexで解決できなかったか、Complexのworkerの判断では不十分だと判明した作業 |
+
+   Expertに切り替えて再試行する場合は、ユーザーの指示を待つ。
+
+4. 4つの難易度に割り当てた `model` がすべて候補の `id` と一致し、指定した `effort` がその候補の `efforts` に含まれることを照合する。照合できたら、agent種別をキーとして割り当てを `Auto models` に記録し、モデルとeffortをユーザーへ示す。候補一覧は実行環境で取得したもので、起動時に利用できることまでは保証しない。
+
+   ```sh
+   zsh <skill-dir>/scripts/board.sh set <run-dir> - 'Workers=<agent種別> / Auto' 'Auto models=<agent種別ごとの割り当てを含む1行のJSON>'
+   ```
+
+`Auto models` は `{"<agent種別>":{"Simple":{"model":"<ID>","effort":null},"Standard":{...},"Complex":{...},"Expert":{...}}}` の形にする。書き換えるときは、他のagent種別の割り当ても残す。同じagent種別でAutoを選び直したときは保存済みの割り当てを使う。contextを失ったときは、boardの `Workers` と `Auto models` からモデル設定を復元し、taskの `Agent`、`Effort`、`Difficulty` もboardから読む。ユーザーが候補の取り直しを指示した場合は、手順1でそのagent種別の一覧を取得し直す。
+
+### taskごとの選択と起動
+
+task一覧に `[codex]` や `[codex:<model>]` のような指定があれば優先する。agent種別だけを指定されたらそのCLIの既定を使い、モデルやeffortまで指定されたらそれを使う。OpenCodeでは `provider/model` を指定できる。OpenCodeに独立したeffortを指定された場合は、モデル指定をユーザーに確認する。照会は不要。taskの `Model source` を `explicit` にする。
+
+task固有の指定が無ければ `Workers` を使う。Autoなら依頼の内容から難易度を判定し、保存済みの割り当てを引いて `Model source: auto`、`Difficulty` と、具体的な `Agent` と `Effort` を記録する。既定・固定指定ならそれぞれ `Model source: default`、`Model source: fixed` と、モデルとeffortの指定内容を記録する。決まっていない値は省略する。
+
+`scripts/launch.sh` はboardの `Agent` と `Effort` を読み、HerdrかRexでworkerを起動する。Codexには `-m` と `-c model_reasoning_effort=...`、Claudeとagyには `--model` と `--effort` を、指定がある分だけ渡す。OpenCodeのモデル指定は `OPENCODE_CONFIG_CONTENT` で渡す。OpenCodeは `--standalone` で起動し、終了時にworkerが起動したbackground shellも止める。
+
+`Model source: auto` のworkerが起動できないか、usage limitや認証切れで止まった場合は、使用したモデルと原因を報告し、taskを `needs-user` にする。別のagent種別、provider、モデルで起動するにはユーザーの指示を待ち、指定をboardに反映してから再開する。既定・固定指定で同じことが起きたら、従来どおり失敗した種別を飛ばし、`claude` → `codex` → `opencode` の順に試す。切り替え先を `Agent` に記録し、`Effort=` と `Model source=default` を書いて、CLIの既定モデルで起動したことを伝える。使える種別が尽きたら中止して報告する。モデルが存在しない場合は、ユーザーにモデル名を指定し直してもらう。
 
 ## 仕上げ方
 
@@ -104,7 +130,7 @@ boardの書き換えは `scripts/board.sh` で行う。書き換えのたびに�
 
 ```sh
 # taskを足す。依頼文はstdinから読む。Status: pending、Told: yes、Blocked by: none、Stops: 0を既定で書く
-zsh <skill-dir>/scripts/board.sh add <run-dir> <slug> 'Agent=<agent種別>:<モデル>' Kind=worktree Branch=<branch> <<'EOF'
+zsh <skill-dir>/scripts/board.sh add <run-dir> <slug> 'Agent=<agent種別>:<モデル>' 'Effort=<effort>' Difficulty=Complex 'Model source=auto' Kind=worktree Branch=<branch> <<'EOF'
 <依頼文>
 EOF
 
@@ -126,7 +152,8 @@ contextを失ったら、まずboardを読む。run dirのパスも失ってい�
 
 - Orchestrator: <orch名> (workspace <workspace-id>, tab <tab-id>, pane <pane-id>)
 - Repository: <repo-root> (default branch <default branch>)
-- Workers: <agent種別> / <モデル。省略したら既定>
+- Workers: <agent種別> / <Auto、固定のモデルと任意のeffort、または既定>
+- Auto models: <agent種別ごとの難易度別の割り当て。Autoを設定するまで省略>
 - Finish: <仕上げ方。指示が無ければ「任せる」>
 - Worker workspace: <worker用のworkspaceのID。作るまではこの行が無い>
 - Codex thread: <Codexで最初のtaskを追加するときにboard.shが自動で記録するため、手入力は不要>
@@ -137,6 +164,9 @@ contextを失ったら、まずboardを読む。run dirのパスも失ってい�
 - Status: pending | running | needs-user | done
 - Told: yes | no
 - Agent: <agent種別>[:<モデル>]
+- Effort: <起動時に指定するeffort。指定が無ければ省略>
+- Difficulty: <Simple | Standard | Complex | Expert。Autoを使わなければ省略>
+- Model source: <auto | default | fixed | explicit>
 - Kind: worktree | tab
 - Branch: <branch>
 - Base: <worktreeのbaseにしたbranch>
@@ -171,7 +201,7 @@ Phase 1を終えるとmodeに入り、ユーザーが終了を指示するまで
 - 作業依頼 (実装、修正、文書作成、調査、比較検討、既存コードのレビューなど): Phase 2から流す。編集を伴わない作業も、subagentに任せたくなる規模の作業も、subagentではなくtaskとしてworkerへ流す。orchestratorのcontextを調整に使い続けられるためである
 - 質問や状況確認: workerには何も送らずに答える。状況確認には、「ユーザーへの報告」の状態の表を出す
 - 実行中のworkerへの追加指示: 対象のworkerへそのまま送る。全員に関わる指示は、影響するworker全員へ同じ文面で送る
-- 設定の変更(agent種別、モデル、仕上げ方): boardの `Workers` か `Finish` を書き換え、以後に起動するworkerから適用する
+- 設定の変更(agent種別、モデル、仕上げ方): 「workerのagent種別とモデル」か「仕上げ方」に従い、boardを書き換える。変更は以後に初めて起動するworkerから適用する
 - 終了の指示 (「orchestration終了」など): Phase 7とPhase 8を行い、modeを抜ける
 
 workerへの対応の途中でユーザーのmessageを受け取ったら、先にそのmessageを扱って答え、それからworkerへの対応に戻る。agentによっては、作業中に送られたmessageが、処理中のturnの途中に届く。ユーザーは答えを待っているが、止まったworkerは少し待たせても困らない。
@@ -189,7 +219,7 @@ boardを更新したら、まず全taskの状態を確かめる。全taskが `do
 
 同じturnの報告は1回にまとめ、表が必要な場合も1つだけ出す。自動で答えたdialog、workerへの回答、workerの起動し直しなどはboardに書くだけにする。
 
-表は、boardを更新してから `zsh <skill-dir>/scripts/status.sh <run-dir>` を実行し、出力をそのまま貼る。`<skill-dir>` は、このSKILL.mdのあるディレクトリである。scriptは、boardと `herdr agent list` と報告ファイルを合わせて、taskごとの状態と経過時間を出す。orchestratorが自分で表を組むと、workerが増えるほど転記でcontextを使い、boardとHerdrの食い違いにも気付けない。
+表にはモデル、effort、難易度も載る。値が不明な項目は `-` で表示する。表は、boardを更新してから `zsh <skill-dir>/scripts/status.sh <run-dir>` を実行し、出力をそのまま貼る。`<skill-dir>` は、このSKILL.mdのあるディレクトリである。scriptは、boardと `herdr agent list` と報告ファイルを合わせて、taskごとの状態と経過時間を出す。orchestratorが自分で表を組むと、workerが増えるほど転記でcontextを使い、boardとHerdrの食い違いにも気付けない。
 
 orchestratorの画面にworkerの状態を並べるprogram (status lineやplugin) は、`zsh <skill-dir>/scripts/status.sh --json --pane <orchestratorのpane-id>` の出力を読む。`--json` は表と同じtaskをJSONで出し、`--pane` は、今のrepositoryのrun dirのうち、そのpaneのorchestratorが最後に書き換えたものを探す。boardを読むコードをprogramの側に持たせないためである。workerのtool実行時のhook (`hooks/orch-worker-activity.sh`) が `<run-dir>/reports/<slug>.activity` に直近の動作を1行で書いていれば、`--json` はそれも返す。orchestratorはこの出力を使わない。
 
@@ -199,7 +229,7 @@ orchestratorの画面にworkerの状態を並べるprogram (status lineやplugin
 
 ### Phase 1: modeの開始
 
-1. どちらのmultiplexerの中で動いているかを確かめる。`test "${HERDR_ENV:-}" = 1` が通ればHerdrで、`herdr` skillを読む。通らず、`test -n "${REX_BLOCK:-}"` が通ればRexで、`rex` skillと [references/rex.md](references/rex.md) を読み、以降のherdrコマンドをその対応で読み替える。どちらも通らなければ中止し、HerdrとRexのどちらの中でもないことをユーザーに伝える
+1. どちらのmultiplexerの中で動いているかを確かめる。`test "${HERDR_ENV:-}" = 1` が通ればHerdrで、Skill toolで `herdr` を呼ぶ。通らず、`test -n "${REX_BLOCK:-}"` が通ればRexで、Skill toolで `rex` を呼び、[references/rex.md](references/rex.md) を読んで以降のherdrコマンドをその対応で読み替える。どちらも通らなければ中止し、HerdrとRexのどちらの中でもないことをユーザーに伝える
 2. 以下を取得する
    - 自分の位置: `printf '%s\n' "$HERDR_WORKSPACE_ID" "$HERDR_TAB_ID" "$HERDR_PANE_ID"`
    - 現在のtab label: `herdr tab list --workspace "$HERDR_WORKSPACE_ID"`
@@ -208,14 +238,14 @@ orchestratorの画面にworkerの状態を並べるprogram (status lineやplugin
 3. 自分の名前を決め、tab labelの先頭に印を付ける: `herdr tab rename "$HERDR_TAB_ID" "$(printf '\xef\x83\xa8') <現在のtab label>"`。labelの先頭がすでに `<orchの印>` なら、renameしない。Phase 8を通らずに終わったmodeが残した印である
 4. run dirとその下の `reports/` を作る: `mkdir -p <repo-root>/.mjun/orchestrate/<orch名>-$(date +%Y%m%d-%H%M%S)/reports`。続けて `<run-dir>/board.md` を作り、2で取得した値と自分の名前を「board」の書式で書く
 5. workerのagent種別をAskUserQuestionで確認する。選択肢は `claude` (既定、先頭)、`codex`、`opencode`、`agy`
-6. workerのモデル名をチャットで自由入力してもらい、入力を待つ。決まったagent種別とモデルをboardの `Workers` に書いてから次へ進む
+6. 「workerのagent種別とモデル」に従ってモデルを選び、決まった設定をboardの `Workers` に書いてから次へ進む
 7. modeに入ったことと設定を簡潔に示す。`tasks` があればPhase 2へ進み、無ければ依頼を待つ
 
 ### Phase 2: taskの分解
 
 依頼を、worker 1体に1回の依頼で任せられるtaskに分ける。各taskに次を決める。
 
-- `slug` (kebab-case、20文字以内) とagent種別
+- `slug` (kebab-case、20文字以内) と「taskごとの選択と起動」で決めるagent種別、モデル、effort、難易度
 - kind: 作業場所を誰が用意するかで決める。`/mjun-implement` と、skillを使わずにファイルを変更する作業は、orchestratorがworktreeを用意する `worktree`。自分でworktreeやcheckoutを用意するskillと、ファイルを変更しない調査・レビュー・質問は `tab`
 - branch名 (kind `worktree` のみ): `<type>/<slug>`。依頼にIssue番号 `#N` があれば `<type>/<N>-<slug>`。`<type>` はConventional Commitsの種別。`git rev-parse --verify --quiet refs/heads/<branch>` で既存branchと衝突したら末尾に `-2`, `-3` を付ける
 - 依頼文: 人間がworkerのpaneに打つのと同じ文面。skillを使う作業ならskillの呼び出しと引数を書く (例: `/mjun-implement #12 --pr`)。ユーザーが指定したオプションはそのまま含め、ユーザーが決めていないことは補わない
@@ -227,7 +257,7 @@ orchestratorの画面にworkerの状態を並べるprogram (status lineやplugin
   - 多くの変更が一緒に書き換えるファイル (hot spot) も重なりとして数える。一覧や登録表 (skill・command・routeの一覧など)、共有の設定とlockfile、repositoryの規約 (CLAUDE.md、AGENTS.mdなど) が「〜を変えたら更新する」と定めるファイルがそれに当たる。主に触るファイルが別でも、同じhot spotを更新しそうなtaskは直列にする。gitが衝突と見なさない書き換え (片方のrenameが、もう片方の追加した参照を壊すなど) は、merge後のtestでしか見つからない
   - 後続のworktreeは、依存先のbranchをbaseにしてPhase 3で作る。baseにできるbranchは1つなので、ファイルを変更する依存先が2つ以上あるtaskでは、その依存先同士にも依存を付けて1列に並べる。列の最後のbranchには、列にあるすべての変更が入る
 
-計画を `board.sh add` でboardに書き、task、agent種別、kind、branch、依頼文、依存を簡潔に示して、確認は取らずPhase 3へ進む。
+計画を `board.sh add` でboardに書き、task、agent種別、モデル、指定するeffortと難易度、kind、branch、依頼文、依存を簡潔に示して、確認は取らずPhase 3へ進む。
 
 ### Phase 3: worker paneの作成
 
@@ -247,9 +277,9 @@ orchestratorの画面にworkerの状態を並べるprogram (status lineやplugin
 
 起動するworkerが複数あれば、次の手順を1つずつ、全員分まとめて進める。全員分のコマンドを1回の応答で並列に出し、結果がそろってから次の手順へ進む。並列に出せない環境では、手順ごとに順に実行する。1体ずつ最後の手順まで進めると、起動と受領確認の待ち時間がworkerの数だけ積み重なる。途中で失敗したworkerには、その場で各手順の対処をする。ほかのworkerの手順は止めない。
 
-1. **起動する**: `herdr agent start <worker> --kind <agent種別> --pane <pane-id> --timeout 60000 -- <argv>`。`agent_not_ready` が返ったら `herdr agent read <worker> --source visible --lines 40` で画面を読む。自動応答してよいdialogなら答えて `herdr agent wait <worker> --until idle --timeout 60000` で待ち、それ以外はユーザーに確認する。usage limit、認証、model不在の文言が見えたら `herdr agent send-keys <worker> ctrl+c ctrl+c` で終了し、`herdr pane read` でshellに戻ったことを確かめてから、「workerのagent種別とモデル」に従って起動し直す
+1. **起動する**: taskの計画後に設定が変わっていれば、`Model source` が `auto`、`default`、`fixed` のtaskの起動設定を「taskごとの選択と起動」に従って更新する。モデルやeffort、難易度を外す場合はboardの対応する値を空にする。続けて `zsh <skill-dir>/scripts/launch.sh <run-dir> <slug> <worker> <pane-id>` を実行する。`agent_not_ready` が返ったら `herdr agent read <worker> --source visible --lines 40` で画面を読む。agentの名前がまだ無ければ `herdr pane read <pane-id> --source visible --lines 40` を使う。自動応答してよいdialogなら答えて `herdr agent wait <worker> --until idle --timeout 60000` で待ち、それ以外はユーザーに確認する。usage limit、認証、model不在の文言が見えたら、workerがまだ動いている場合は `herdr pane send-keys <pane-id> ctrl+c ctrl+c` で終了する。`herdr pane read` でshellに戻ったことを確かめ、「taskごとの選択と起動」の起動失敗時の手順に従う。起動できたtaskだけ次に進む
 2. **dispatchする**: `zsh <skill-dir>/scripts/dispatch.sh <run-dir> <slug>` を実行する。scriptは、boardの依頼文と [templates/worker-prompt.md](templates/worker-prompt.md) から本文を組み立ててworkerへ送り、`state_change_seq` が進んだかで受領を確かめる。受領したら、scriptがboardを `Status: running` にして `Worker` と `Started` を書き、`received` を出力する。orchestratorが書き足すものは無い。本文をorchestratorが書き出すと、出力が増え、写し間違いも起きる
-3. **受領しなかったときに対処する**: scriptが `not-received` を出力したら、画面を読む。dialogなら答え、usage limitや認証ならagent種別を切り替えてから、scriptをもう一度実行する。画面に変化が無ければ、そのまま1回だけ実行し直す。それでも受領しなければworkerのlabelを `<判断待ちの印> <slug> 応答なし` にし、boardを `needs-user` にする
+3. **受領しなかったときに対処する**: scriptが `not-received` を出力したら、画面を読む。dialogなら答える。usage limitや認証のエラーなら「taskごとの選択と起動」の起動失敗時の手順に従う。起動できたらscriptをもう一度実行する。画面に変化が無ければ、そのまま1回だけ実行し直す。それでも受領しなければworkerのlabelを `<判断待ちの印> <slug> 応答なし` にし、boardを `needs-user` にする
 4. **監視する**: `zsh <skill-dir>/scripts/watch.sh <run-dir>` は `running` と `needs-user` のworkerを数秒おきに調べ、停止したtaskを `<slug> <state>` の行でまとめて返す。実行中に追加したtaskも監視する。workerごとのwaitは張らない
    - backgroundで実行できる場合は、監視を開始してから「ユーザーへの報告」に従う
    - foregroundでしか実行できない場合は、今回の停止への対応、後続taskの起動、ユーザーへの報告をすべて済ませてから、`running` が残る場合だけ監視する。判断待ちだけならユーザーの回答を待つ
@@ -273,7 +303,8 @@ orchestratorの画面にworkerの状態を並べるprogram (status lineやplugin
 
 workerが死んだときの判定では、次の点を誤りやすい。
 
-- `unknown` が続く、またはpaneがshellに戻っているなら、workerが死んでいる。workerのlabelを `<判断待ちの印> <slug> worker停止` にする。画面にusage limitや認証切れが見えれば、「workerのagent種別とモデル」に従って種別を切り替えて起動し直し、下の1回目と同じ文面を添えて送る。これはtaskと無関係な一時的な原因なので `Stops` に数えない。それ以外はboardの `Stops` を1増やす
+- usage limitや認証切れで止まったと分かったら、「taskごとの選択と起動」の失敗時の手順に従う。起動し直せたら、下の1回目と同じ文面を添えて送る。この停止は `Stops` に数えない
+- それ以外で `unknown` が続くか、paneがshellに戻っているなら、workerが死んでいる。workerのlabelを `<判断待ちの印> <slug> worker停止` にする。boardの `Stops` を1増やす
   - 1回目: 同じpaneでworkerを起動し直し、元の依頼文に「前回のworkerが途中で止まった。作りかけのworktreeやbranchがあれば続きから進めて」と添えて送る
   - 2回目: 起動し直さず、`needs-user` として止まったときの画面の要点を伝える。同じtaskで2回止まるなら、原因はworkerの外 (taskの大きさ、環境、依頼文) にある見込みが高く、起動し直しても同じところで止まる
 

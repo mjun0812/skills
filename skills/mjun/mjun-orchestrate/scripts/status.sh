@@ -106,18 +106,21 @@ for slug in $slugs; do
     fi
 
     ((${#note} > 80)) && note=${note[1,80]}…
-    rows+="| $slug | ${field[$slug,Agent]:--} | $label | $elapsed | ${note//\|/\\|} |"
-
-    # モデルは、boardで指定していればその値、していなければHerdrがworkerのpaneから読んだ値 (Rexでは空)
+    # モデルの指定が無いtaskは、Herdrがpaneから読んだ値があれば表示する。
     agent=${field[$slug,Agent]:-}
     model=${pane_model[$pane]:-}
     [[ $agent == *:* ]] && model=${agent#*:}
+    agent=${agent%%:*}
+    effort=${field[$slug,Effort]:-}
+    difficulty=${field[$slug,Difficulty]:-}
+    rows+="| $slug | ${agent:--} | ${${model:--}//\|/\\|} | ${effort:--} | ${difficulty:--} | $label | $elapsed | ${note//\|/\\|} |"
+
     activity= activity_at=
     if [[ -f $run_dir/reports/$slug.activity ]]; then
         activity=$(head -1 $run_dir/reports/$slug.activity)
         activity_at=$(zstat +mtime $run_dir/reports/$slug.activity)
     fi
-    values=("$slug" "${agent%%:*}" "$model" "$state" "$started" "$activity" "$activity_at" "$note")
+    values=("$slug" "$agent" "$model" "$state" "$started" "$activity" "$activity_at" "$note" "$effort" "$difficulty")
     tasks+=${(pj:\t:)values//$'\t'/ }
 done
 
@@ -127,14 +130,14 @@ if (($#json)); then
         def number: if . then tonumber else null end;
         {tasks: [inputs | select(. != "") | split("\t") | map(select(. != "") // null) | {
             slug: .[0], agent: .[1], model: .[2], state: .[3], started: (.[4] | number),
-            activity: .[5], activity_at: (.[6] | number), note: .[7]
+            activity: .[5], activity_at: (.[6] | number), note: .[7], effort: .[8], difficulty: .[9]
         }]}'
     exit 0
 fi
 
 if ((${#rows})); then
-    print '| task | agent | 状態 | 経過 | 待ち・結果 |'
-    print '| --- | --- | --- | --- | --- |'
+    print '| task | agent | model | effort | 難易度 | 状態 | 経過 | 待ち・結果 |'
+    print '| --- | --- | --- | --- | --- | --- | --- | --- |'
     print -rl -- $rows
 fi
 ((told_done)) && print "\n伝え済みの完了: ${told_done}件"
