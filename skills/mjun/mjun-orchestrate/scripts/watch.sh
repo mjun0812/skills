@@ -55,9 +55,16 @@ while true; do
     done
 
     if ((rex)); then
-        for slug in ${(k)pane_of}; do
-            state_of[$slug]=$(zsh ${0:A:h}/rex.sh state $pane_of[$slug])
-        done
+        if (($#pane_of)); then
+            typeset -A block_state=()
+            states_out=$(zsh -f ${0:A:h}/rex.sh states ${(v)pane_of})
+            while IFS=$'\t' read -r blk st; do
+                [[ -n $blk ]] && block_state[$blk]=$st
+            done <<<$states_out
+            for slug in ${(k)pane_of}; do
+                state_of[$slug]=${block_state[$pane_of[$slug]]:-none}
+            done
+        fi
     else
         typeset -A agent_state=()
         herdr agent list | jq -r '.result.agents[] | [.pane_id, .agent_status] | @tsv' |
