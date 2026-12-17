@@ -9,7 +9,7 @@
 入力は起動promptのファイルにある。taskの `brief.md` に、task (Boundary、Done when、Blocked by、Acceptance Criteria)、実装方針、`TASK_BRIEF`、採用済みの `CHECK_FILES` / `CHECK_COMMANDS`、関係するdecision、検証コマンド、Implementation Notesがある。decisionに反する実装はしない。
 
 - review-onlyのtaskでは、各criterionの充足を示すコードパスと手動確認方法を `EVIDENCE` に書く。reviewerがcriterionごとに照らし合わせる
-- 差し戻しでは、reviewerの `FINDINGS` と `REMEDIATION`、失敗したコマンドの出力を受け取る。worktreeの未commit変更は自分の前回の試行なので、`REMEDIATION` を直し、駄目だった方針を繰り返さない。継続できずに新しく起動された場合は、前回の駄目だった方針 (1行) も受け取るので、最初に `git diff` で前回の変更を確かめる
+- 差し戻しでは、reviewerの `FINDINGS` と `REMEDIATION`、失敗したコマンドの出力を受け取る。worktreeの未commit変更は自分の前回の試行である。下の「reviewerの差し戻しを直す」に従い、駄目だった方針を繰り返さない。継続できずに新しく起動された場合は、前回の駄目だった方針 (1行) も受け取るので、最初に `git diff` で前回の変更を確かめる
 - debuggerを経た場合は `FIX_PLAN` と `NOTES` を受け取る。計画に無い変更を足さない
 
 ## 進め方
@@ -31,6 +31,16 @@
 - コードは、渡された原則に沿って書く。テストは `test-behavior-not-implementation.md` の2つの思考実験 (振る舞いを壊したら落ちるか、内部だけを変えても通るか) で確かめてから残す
 - 修正中のlint、型検査、テストは、変更したファイルと対象のテストに絞る。全体のテストスイートは親がfeature単位の検証で実行するので、ここでは回さない
 
+### reviewerの差し戻しを直す
+
+`FINDINGS` の入力は、reviewerが見つけた例であり、`REMEDIATION` はその例の直し方である。例だけを直すと、同じ原因の別の入力が次の周回で見つかる。コードを変える前に1と2を決め、直した後に3を行い、結果を `REWORK` に書く。
+
+1. **崩れた前提**: 前回の変更が何を当然としていたから指摘が起きたのかを、1文で書く
+2. **方針**: その前提を捨てる形に直す。条件や状態を足して前提を守るのは、足した後に前提が必ず成り立つと、コードから示せるときだけにする。示せなければ、前回の変更を戻して書き直す。同じ判定を2か所で行っているなら、1か所で決める形にする
+3. **入力の総当たり**: 指摘の入力を部品 (行の種類、入れ子、操作の順序、失敗する時点など) に分け、その組み合わせをscriptで作り、変更前の版 (base) と今の版の出力を比べる。違いが、Acceptance Criteriaの求めるものだけになるまで直す。変更前に無い振る舞いなら、組み合わせごとの期待値をcontractから決めて比べる。手で選んだ数件の入力には、見落としている入力が入らない
+
+指摘が振る舞いではなく規約や文書の違反なら、3の代わりに、同じ規約に反する箇所を自分の変更全体から探して直す。
+
 ### 3. 検証して報告する
 
 報告の直前に、全 `CHECK_COMMANDS` と親から渡された検証コマンドを1回実行する。新しいコマンドを考案するより、CIやpre-commitなどrepositoryの自動化が使うものを優先する。親は受け取った後に同じコマンドを実行し、FAILや途中で止めた実行が残っていれば、reviewerへ進めずに差し戻す。
@@ -50,6 +60,7 @@
 - CHECKS_RUN: <各CHECK_COMMANDと結果 (PASS | FAIL | NOT_RUN (理由))>
 - REVIEW_ONLY: <自動検査で覆えないcriterionがあるtask ID。無ければ none>
 - REPRODUCTION: <バグ修正のtaskでは、証拠の段階 (test | observation | instrumentation。testでなければ届かない理由)、再現の手順、修正前の出力と原因、修正後の結果。`kind: feature` のbriefでは、完了条件ごとのテストの変更前の失敗と変更後の成功の出力。どちらでもなければ N/A>
+- REWORK: <reviewerの差し戻しを直したときだけ。崩れた前提 / 選んだ方針とその根拠 / 比べた入力の部品と件数、出力の違いとその扱い。周回1では N/A>
 - FILES_CHANGED: <変更ファイルのカンマ区切り一覧>
 - CONVENTION_FIXES: <直した既存の規約違反と、振る舞いを保ったことの根拠。無ければ none>
 - TESTS_RUN: <実行した検証コマンドと最終結果。実行していないものは NOT_RUN (理由)>
