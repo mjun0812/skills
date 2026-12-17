@@ -24,7 +24,7 @@ if (($#pane)); then
     (($# == 0)) || usage
     root=$(git rev-parse --show-toplevel 2>/dev/null) || root=
     for board in $root/.mjun/orchestrate/*/board.md(Nom); do
-        [[ $(grep -m1 '^- Orchestrator: ' $board) == *"pane $pane[2]"[,\)]* ]] || continue
+        [[ $(grep -m1 '^- Orchestrator: ' $board || true) == *"pane $pane[2]"[,\)]* ]] || continue
         # 最後に書き換えたboardがmodeを終えていれば、そのpaneにorchestratorはいない
         grep -q '^- Ended: ' $board || run_dir=${board:h}
         break
@@ -41,14 +41,22 @@ fi
 source ${0:A:h}/tasks.sh
 
 typeset -A pane_state pane_model
-if [[ $(grep -m1 '^- Orchestrator: ' $run_dir/board.md) == *'pane block:'* ]]; then
-    # Rexにはagentの一覧が無いので、runningのtaskのblockごとに状態を読む。モデルは返らない。
+if [[ $(grep -m1 '^- Orchestrator: ' $run_dir/board.md || true) == *'pane block:'* ]]; then
+    # Rexにはagentの一覧が無いので、runningのtaskのblockを1回の呼び出しでまとめて読む。モデルは返らない。
     # errorは、止まっている点でidleと同じに扱う
+    typeset -a rex_blocks=()
     for slug in $slugs; do
         [[ ${field[$slug,Status]:-} == running && ${field[$slug,Worker]:-} =~ 'pane ([^ ]+)' ]] || continue
-        state=$(zsh ${0:A:h}/rex.sh state $match[1])
-        [[ $state == none ]] || pane_state[$match[1]]=${state/error/idle}
+        rex_blocks+=$match[1]
     done
+    if (($#rex_blocks)); then
+        states_out=$(zsh -f ${0:A:h}/rex.sh states $rex_blocks)
+        while IFS=$'\t' read -r pane state; do
+            if [[ -n $pane && $state != none ]]; then
+                pane_state[$pane]=${state/error/idle}
+            fi
+        done <<<$states_out
+    fi
 else
     herdr agent list | jq -r '.result.agents[] | [.pane_id, .agent_status, .tokens.model // ""] | @tsv' |
         while IFS=$'\t' read -r pane state model; do
@@ -69,7 +77,7 @@ for slug in $slugs; do
     note=${field[$slug,Result]:-}
     pane=
     report_status=
-    [[ -f $run_dir/reports/$slug.md ]] && report_status=$(sed -n 's/^Status: *//p' $run_dir/reports/$slug.md | head -1)
+    [[ -f $run_dir/reports/$slug.md ]] && report_status=$(sed -n '/^Status: */{s///;p;q;}' $run_dir/reports/$slug.md)
 
     case $board_status in
     pending)
@@ -121,7 +129,7 @@ for slug in $slugs; do
         activity_at=$(zstat +mtime $run_dir/reports/$slug.activity)
     fi
     values=("$slug" "$agent" "$model" "$state" "$started" "$activity" "$activity_at" "$note" "$effort" "$difficulty")
-    tasks+=${(pj:\t:)values//$'\t'/ }
+    tasks+=${(pj:\t:)values//[$'\t\r\n']/ }
 done
 
 if (($#json)); then

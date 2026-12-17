@@ -3,11 +3,13 @@
 # Rexには、agentの起動を待つ、依頼を送って受領を確かめる、状態の変化を待つコマンドが無い。
 # agentの状態は、agentが端末へ報告したもの (OSC 7501) を `rex block call program_status` で読む。
 # usage: rex.sh state <block>
+#        rex.sh states <block>...
 #        rex.sh msg <block>
 #        rex.sh start <block> <agentのコマンドライン>
 #        rex.sh prompt <block> <text>
 #        rex.sh wait <block> [--until <state>]... [--timeout <ms>]
-# state: idle | working | blocked | done | error | none (agentが動いていない)
+# state:  idle | working | blocked | done | error | none (agentが動いていない)
+# states: 引数のblockごとに `<block>\t<state>` を1行ずつ出力する
 #   msg:    agentが状態と一緒に報告した文を出力する。報告していなければ空行を出力する
 #   start:  shellのblockでagentを起動する。stdoutは `ready` (idleになった) か `not-ready` (60秒待ってもidleにならない)
 #   prompt: textを貼り付けてEnterを押す。stdoutは `received` (送った後に状態が変わった)、
@@ -20,7 +22,7 @@ zmodload zsh/datetime
 
 me=${0:t}
 usage() {
-    print -u2 "usage: $me state <block> | $me msg <block> | $me start <block> <command-line> | $me prompt <block> <text> | $me wait <block> [--until <state>]... [--timeout <ms>]"
+    print -u2 "usage: $me state <block> | $me states <block>... | $me msg <block> | $me start <block> <command-line> | $me prompt <block> <text> | $me wait <block> [--until <state>]... [--timeout <ms>]"
     exit 2
 }
 (($# >= 2)) || usage
@@ -36,7 +38,7 @@ state_of() {
     print -r -- ${current%%$'\t'*}
 }
 
-# `<state>\t<報告した時刻>\t<報告した文>` を出力する。agentが動いていなければ、stateは `none` で残りは空
+# `<state>\t<報告した時刻>\t<報告した文>` を出力する。agentが動いていない、またはblockが無ければ `none` で残りは空
 status_of() {
     local records pid state at msg tab=$'\t' found=$'none\t\t'
     records=$(rex block call $target program_status 2>/dev/null) || {
@@ -45,15 +47,72 @@ status_of() {
     }
     # 終了したagentのdoneとerrorの記録は端末に残るので、報告したprocessが生きている記録だけを見る。
     # 配下の処理の記録が並ぶことがあるので、入力待ち、作業中、それ以外の順に選ぶ
-    jq -r '.records[] | [.owner.pid, .state, .updated_at, .msg // ""] | @tsv' <<<$records | while IFS=$'\t' read -r pid state at msg; do
-        kill -0 $pid 2>/dev/null || continue
+    while IFS=$'\t' read -r pid state at msg; do
+        ((pid > 0)) && kill -0 $pid 2>/dev/null || continue
         case $state in
-        blocked) found=$state$tab$at$tab$msg && break ;;
+        blocked)
+            found=$state$tab$at$tab$msg
+            break
+            ;;
         working) found=$state$tab$at$tab$msg ;;
         *) [[ $found == none* ]] && found=$state$tab$at$tab$msg ;;
         esac
-    done
+    done < <(jq -r '(.records // [])[] | [(.owner.pid // 0), (.state // ""), (.updated_at // ""), (.msg // "")] | @tsv' <<<$records)
     print -r -- $found
+}
+
+# 複数のblockの状態を1回のrex呼び出しでまとめて取得し、`<block>\t<state>` を出力する
+states_of() {
+    local args all blk pid state
+    local lua='
+local wanted = {}
+local remaining = 0
+for _, id in ipairs(rex.args.blocks) do
+  if not wanted[id] then
+    wanted[id] = true
+    remaining = remaining + 1
+  end
+end
+local out = {}
+for _, s in ipairs((rex.call("session.list") or {}).sessions or {}) do
+  if remaining == 0 then break end
+  if pcall(rex.call, "session.attach", { session_id = s.session_id }) then
+    local blks = rex.session.list_blocks({ session_id = s.session_id })
+    for _, b in ipairs((blks and blks.blocks) or {}) do
+      if wanted[b.block_id] then
+        wanted[b.block_id] = nil
+        remaining = remaining - 1
+        local ok, res = pcall(
+          rex.block.call,
+          "com.superlogical.terminal",
+          "program_status",
+          { session_id = s.session_id, block_id = b.block_id }
+        )
+        if ok and res then out[b.block_id] = res end
+      end
+    end
+  end
+end
+return out
+'
+    args=$(jq -nc --args '{blocks: $ARGS.positional}' -- "$@")
+    all=$(rex do -e "$lua" --args "$args" --json)
+
+    typeset -A found=()
+    while IFS=$'\t' read -r blk pid state; do
+        [[ -n $blk ]] || continue
+        ((pid > 0)) && kill -0 $pid 2>/dev/null || continue
+        case $state in
+        blocked) found[$blk]=blocked ;;
+        working) [[ ${found[$blk]:-} != blocked ]] && found[$blk]=working ;;
+        *) [[ -z ${found[$blk]:-} ]] && found[$blk]=$state ;;
+        esac
+    done < <(
+        jq -r 'to_entries[] | .key as $b | (.value.records // [])[] | [$b, (.owner.pid // 0), (.state // "")] | @tsv' <<<$all
+    )
+    for blk in "$@"; do
+        print -r -- "$blk"$'\t'"${found[$blk]:-none}"
+    done
 }
 
 # 状態が変わるまで待つ。$1は待つ前の `status_of` の出力、$2は待つ秒数
@@ -70,6 +129,9 @@ case $command in
 state)
     (($# == 0)) || usage
     state_of
+    ;;
+states)
+    states_of "$block" "$@"
     ;;
 msg)
     (($# == 0)) || usage
