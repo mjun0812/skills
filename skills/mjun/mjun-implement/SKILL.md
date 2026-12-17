@@ -11,7 +11,7 @@ allowed-tools: Task, Read, Write, Edit, Glob, Grep, Bash(gh:*), Bash(git:*), Bas
 
 # mjun-implement
 
-briefや単発の設計docを、taskごとの実装・レビュー・commitを経て、選ばれた方法 (PR、local commit、fast-forward merge) で届けるSkill。
+briefや単発の設計docを、taskごとの実装とcommit、全体を通した1回のレビューを経て、選ばれた方法 (PR、local commit、fast-forward merge) で届けるSkill。
 メイン会話 (以下、親) は、検査、worktree、SubAgentへの受け渡し、進捗の管理、結果の検証、片付けを担う。実装 (Phase 3) はSubAgentに任せ、commitとPR作成 (Phase 4) は `git-commit` skillと `github-pr-create` skillに任せる。
 
 全Phaseを通して、次のことを守る。
@@ -89,14 +89,13 @@ briefの参照と更新は、メインrepositoryの絶対パスで行う。`.mju
 role:
 
 - implementer ([templates/implementer-prompt.md](templates/implementer-prompt.md)): 担当のtaskを実装し、必要な検査を作って実行し、`## Status Report` を返す。TDDは強制しない。バグ修正だけは、修正前後の証拠 (再現テスト、届かなければ実物での観察か計測) を取る
-- reviewer ([templates/reviewer-prompt.md](templates/reviewer-prompt.md)): 親の検査結果、親の機械的な確認の結果、実際のコードで、全Acceptance Criterion、実在性、Boundaryを敵対的に確かめ、`## Review Verdict` を返す
-- verifier ([templates/verifier-prompt.md](templates/verifier-prompt.md)): 全taskがdoneになった後、実装に関わっていないfresh contextで、完了条件を1件ずつ実物の操作で確かめ、`## Verification Report` を返す。implementerの検査は、implementerが作るつもりだったものを確かめる。verifierは、実物がユーザーから見て完了条件どおりに動くかを、その検査とは別に確かめる
+- reviewer ([templates/reviewer-prompt.md](templates/reviewer-prompt.md)): 全taskがdoneになった後、branch全体のコードを敵対的に読み、`## Review Verdict` を返す。差し戻すのは動作の誤りだけで、書き方や検査の不足は、レビューし直さずにまとめて直す指摘として分ける
+- verifier ([templates/verifier-prompt.md](templates/verifier-prompt.md)): reviewerと並行して、実装に関わっていないfresh contextで、完了条件を1件ずつ実物の操作で確かめ、`## Verification Report` を返す。implementerの検査は、implementerが作るつもりだったものを確かめる。verifierは、実物がユーザーから見て完了条件どおりに動くかを、その検査とは別に確かめる
 - debugger ([templates/debugger-prompt.md](templates/debugger-prompt.md)): 差し戻しが収束しないとき、またはBLOCKEDのときに、root causeを分類して `## Debug Report` を返す
-- refactorer ([templates/refactorer-prompt.md](templates/refactorer-prompt.md)): 全task完了後、reviewerのNOTESとtask間の重複を、全検査greenのまま整理して `## Refactor Report` を返す
 - verify-author: 検証手順(`.mjun/verify/`)の無いrepositoryで、Phase 2の後に実装と並行して、mjun-verifyを `--auto` で実行して検証手順を作る
-- lint-author: Phase 3.3の判定の後にPhase 4と並行して、レビューで2回以上出た書き方の指摘を、mjun-rule-lintを `--auto` で実行してlocalのlintにする
+- lint-author: Phase 3.2の判定の後にPhase 4と並行して、レビューで2回以上出た書き方の指摘を、mjun-rule-lintを `--auto` で実行してlocalのlintにする
 
-verifier、reviewer、debugger、refactorer、verify-author、lint-authorは毎回新しく起動する(fresh context)。implementerはtaskごとに1回起動し、同じtaskの差し戻し・裁定・情報の補充は同じimplementerを継続して(SendMessageなど)行う。継続できない環境では新しく起動し、失敗した試行の経緯は渡さず、`REMEDIATION` など修正に要る情報と、前回の方針の要約1行だけを渡す。
+debugger、verify-author、lint-authorは毎回新しく起動する(fresh context)。reviewerとverifierは1周目だけ新しく起動し、直した差分の確認は同じSubAgentを継続する。branch全体を読み直す時間がかからないからである。implementerはtaskごとに1回起動し、同じtaskの差し戻し・裁定・情報の補充は同じimplementerを継続して(SendMessageなど)行う。継続できない環境では新しく起動し、失敗した試行の経緯は渡さず、`REMEDIATION` など修正に要る情報と、前回の方針の要約1行だけを渡す。
 
 SubAgentのモデルと推論設定は、作業の難しさに応じて実行環境の基準で選ぶ。レビューと検証には、実装担当と同等以上の判断力を持つ設定を使う。
 
@@ -108,7 +107,7 @@ SubAgentへの文脈は、親が書いたファイルのパスで渡す。LLMは
   - 使うroleの手順。テンプレート `<skill-dir>/templates/<role>-prompt.md` の後ろに、そのroleの原則のファイルをつなげて、`<run-dir>/<role>-prompt.md` に置く (`cat <テンプレート> <原則のファイル…> > <run-dir>/<role>-prompt.md`)。roleごとの原則は [references/subagent.md](references/subagent.md) の表で決まり、`<skill-dir>/../mjun-principles/principles/` にある。原則を別のファイルの一覧で渡すと、SubAgentはほとんど読まない。手順と同じファイルにあれば、手順と一緒に読まれる
   - 全roleに共通の約束 `<skill-dir>/templates/common.md`
   - contract (sourceのMarkdown) を `contract.md` として
-  - 全原則 `<skill-dir>/../mjun-principles/principles/*.md` を `<run-dir>/principles/` に。種類の観点とreviewerの `NOTES` は原則をファイル名で指すので、roleの手順につなげていない原則も読めるようにしておく
+  - 全原則 `<skill-dir>/../mjun-principles/principles/*.md` を `<run-dir>/principles/` に。種類の観点は原則をファイル名で指すので、roleの手順につなげていない原則も読めるようにしておく
   - briefなら、`kind` に対応する観点 `<skill-dir>/templates/kind-<kind>.md`。種類ごとに重視する確かめ方 (バグ修正の再現と原因、refactoringの振る舞い不変、性能改善の計測、新規機能のテスト先行) を、implementerとreviewerにそろえて渡すためである
 - taskごとに `<run-dir>/<task-id>/brief.md` を書く。中身は、task (ID、説明、Boundary、Done when、Blocked by、Acceptance Criteria)、Phase 1の実装方針、`TASK_BRIEF`、採用済みの `CHECK_FILES` / `CHECK_COMMANDS`、review-onlyのtask、関係するdecision (briefの `## 決めたこと` や設計docに書かれた判断のうち、taskに関係するもの)、taskに関係する検証コマンド、Implementation Notes (既知のflakyテストを含む)。検査の一覧などが変わったら、次のSubAgentを起動する前に書き直す
 - 起動promptは次の形にする。ファイルの内容は書き写さず、本文にはそのroleだけに渡すものを書く
@@ -118,8 +117,8 @@ SubAgentへの文脈は、親が書いたファイルのパスで渡す。LLMは
   - worktree: <worktreeの絶対パス> (base: <base branch>、branch: <作業branch>)
   - contract: <run-dir>/contract.md
   - 種類の観点: <run-dir>/kind-<kind>.md (置いた場合だけ。implementerとreviewer)
-  - task: <run-dir>/<task-id>/brief.md
-  <このroleへの差分: 対象task、周回、前回のFINDINGSとREMEDIATION、親の検査結果のパスなど>
+  - task: <run-dir>/<task-id>/brief.md (reviewerは <run-dir>/feature/brief.md、verifierは <run-dir>/feature/verify.md)
+  <このroleへの差分: 対象task、周回、前回の指摘、親の検査結果のパスなど>
   ```
 
 - SubAgentには `<run-dir>` のファイルとworktreeだけを読ませ、`.mjun/` の原本は読ませない。渡す範囲を親が決めるためである
@@ -127,28 +126,28 @@ SubAgentへの文脈は、親が書いたファイルのパスで渡す。LLMは
 
 #### 検証コマンドと検査
 
-実装を始める前に、repositoryの正規の検証コマンドを `TEST_COMMANDS` / `LINT_COMMANDS` / `BUILD_COMMANDS` / `SMOKE_COMMANDS` として洗い出す。manifest、タスクランナー、CI設定、READMEを見て、repositoryの自動化が既に使っているものを優先する。`SMOKE_COMMANDS` は、起動して最初の利用可能な状態に達することを確かめるコマンドで、宣言されているものだけを使い、無ければ空にする。メインrepositoryに `.mjun/verify/README.md` があれば、そのパスを覚えておき、Phase 3.3でverifierに渡す。無ければ、Phase 2の後にverify-authorが並行して作る。mjun-verifyが作る検証手順で、アプリの起動、操作、証拠の取り方が書いてある。メインrepositoryに `.mjun/lint/` があれば、`zsh <skill-dir>/../mjun-rule-lint/scripts/run_local_lint.sh <worktree> <base-branch>` を `LINT_COMMANDS` に加える。mjun-rule-lintが作る、repositoryに含めないlocalのlintで、base branchから追加・変更したファイルだけを見る。
+実装を始める前に、repositoryの正規の検証コマンドを `TEST_COMMANDS` / `LINT_COMMANDS` / `BUILD_COMMANDS` / `SMOKE_COMMANDS` として洗い出す。manifest、タスクランナー、CI設定、READMEを見て、repositoryの自動化が既に使っているものを優先する。`SMOKE_COMMANDS` は、起動して最初の利用可能な状態に達することを確かめるコマンドで、宣言されているものだけを使い、無ければ空にする。メインrepositoryに `.mjun/verify/README.md` があれば、そのパスを覚えておき、Phase 3.2でverifierに渡す。無ければ、Phase 2の後にverify-authorが並行して作る。mjun-verifyが作る検証手順で、アプリの起動、操作、証拠の取り方が書いてある。メインrepositoryに `.mjun/lint/` があれば、`zsh <skill-dir>/../mjun-rule-lint/scripts/run_local_lint.sh <worktree> <base-branch>` を `LINT_COMMANDS` に加える。mjun-rule-lintが作る、repositoryに含めないlocalのlintで、base branchから追加・変更したファイルだけを見る。
 
-親が実行する検査は、すべて `zsh <skill-dir>/scripts/run_checks.sh <worktree> <run-dir> <name> <commands-file>` で行う (`<name>` は `T-002-r1` のような実行ごとの名前、`<commands-file>` は1行1コマンドのファイル)。
+親が実行する検査は、すべて `zsh <skill-dir>/scripts/run_checks.sh <worktree> <run-dir> <name> <commands-file>` で行う (`<name>` は `T-002` のような実行ごとの名前、`<commands-file>` は1行1コマンドのファイル)。
 
 - scriptはworktreeの内容の指紋 (commitしても変わらない) ごとに成功を記録し、同じ内容で成功済みのコマンドは実行せず `CACHED (PASS)` と返す。だから同じコマンドを後の手順で何度渡しても、内容が変わっていなければ時間はかからない
 - SubAgentには要約 (`summary.md`) とログのパスを渡し、出力を書き写さない。親は失敗したコマンドのログだけを読む
 - `FAIL (worktreeを書き換えた)` は、formatterの自動修正やlockfileの更新などで内容が変わったことを示す。失敗と同じに扱う
 - toolのtimeoutに収まらない見込みのコマンドは、commands-fileを分けて実行する
 
-判断の要らない確認は、親が `zsh <skill-dir>/scripts/check_mechanical.sh <worktree> <base> [--protected <ハッシュのファイル>] --out <結果のファイル>` でまとめて行う。見るのは、保護した検査ファイルのハッシュ、足した行のTODO類、内部の識別子、secretsである。`--protected` は、Phase 3.2の整理で全検査ファイルのハッシュを渡すときだけ使う。reviewerが同じ確認を自分で回すと、手順と結果が毎回揺れ、判断が要る項目に使う時間も減る。だからreviewerには結果のファイルを渡し、写させるだけにする。`<base>` は、taskの未commitの変更を見るときは `HEAD`、branch全体を見るときはbase branchにする。
+判断の要らない確認は、親が `zsh <skill-dir>/scripts/check_mechanical.sh <worktree> <base> --out <結果のファイル>` でまとめて行う。見るのは、足した行のTODO類、内部の識別子、secretsである。reviewerが同じ確認を自分で回すと、手順と結果が毎回揺れ、判断が要る項目に使う時間も減る。だからreviewerには結果のファイルを渡す。`<base>` は、taskの未commitの変更を見るときは `HEAD`、branch全体を見るときはbase branchにする。
 
 検査ファイルは次のように扱う。
 
 - `CHECK_FILES` はimplementerが作成・変更した検査ファイル全体、`CHECK_COMMANDS` はAcceptance Criterionごとの検証コマンドを指す
-- 検査はimplementerが作成・修正し、妥当性はreviewerがAcceptance Criteriaから判定する
+- 検査はimplementerが作成・修正し、妥当性はPhase 3.2でreviewerがAcceptance Criteriaから判定する
 - 後続のtaskで採用済みの検査を直すときは、期待値を実装に合わせて弱めず、変えたファイル・コマンドと理由をRun Logに残す
 
 #### Phase 3の間の約束
 
 - SubAgent共通の約束 (再委譲しない、途中経過を送らない、検証コマンドを前面で実行する、commitしないなど) は [templates/common.md](templates/common.md) にある。追加の委譲は親だけが判断する
-- commitはtaskの承認ごとに親が行う (Phase 3.1)。pushとPR作成はPhase 4まで行わない
-- `git reset --hard` などの破壊的リセットをしない。未commitの成果や他のtaskの変更を失うからである。例外は、Phase 3.2で整理の変更だけを戻す場合である
+- commitはtaskが親の検査を通るごとに親が行う (Phase 3.1)。pushとPR作成はPhase 4まで行わない
+- `git reset --hard` などの破壊的リセットをしない。未commitの成果や他のtaskの変更を失うからである
 - 複数のtaskを同じworktreeで並列に実装しない。どのtaskの未commit変更かを区別できなくなる
 - 構造化値が無い、または曖昧なときは、作業したSubAgentを継続して1回だけ再要求する。継続できない環境では、そのroleを最初からやり直す (作業していないagentにブロックだけを書かせると捏造になる)
 - SubAgentの報告で `NOT_RUN` の項目は、親が該当コマンドを実行して埋める。推測で埋めない
@@ -160,8 +159,8 @@ SubAgentへの文脈は、親が書いたファイルのパスで渡す。LLMは
 必要になった時点で次を読む。読んでいない手順を記憶で補わない。
 
 - [references/subagent.md](references/subagent.md): roleごとに渡す実装と検証の原則。最初のSubAgentを起動する前に読む
-- [references/task-loop.md](references/task-loop.md): Phase 3.0 (実装準備)、Phase 3.1 (実装とレビュー)、Run Logの形式。最初のtaskを始める前に読む
+- [references/task-loop.md](references/task-loop.md): Phase 3.0 (実装準備)、Phase 3.1 (実装と親の検査)、Run Logの形式。最初のtaskを始める前に読む
 - [references/recovery.md](references/recovery.md): taskの隔離とblocked、Phase 3.1' (debuggerによる原因調査)。次のどれかのときに読む: implementerが `BLOCKED` を返した / 差し戻しが2周に達した / taskをblockedへ移す / task計画を直す
-- [references/validation-and-delivery.md](references/validation-and-delivery.md): Phase 3.2 (整理)、Phase 3.3 (feature単位の検証とverifierによる実物の確認)、Phase 4 (commitとPR作成・merge)、Phase 5 (結果の表示)、Phase 6 (worktreeクリーンアップ)。実行可能なtaskが尽きたときに読む
+- [references/validation-and-delivery.md](references/validation-and-delivery.md): Phase 3.2 (レビューと実物の確認)、Phase 4 (commitとPR作成・merge)、Phase 5 (結果の表示)、Phase 6 (worktreeクリーンアップ)。実行可能なtaskが尽きたときに読む
 
-完了 (`COMPLETE`) は、全taskが `done` で、Phase 3.3の判定が `GO` または `MANUAL_VERIFY_REQUIRED` である状態を指す。そのうえで選ばれたところまで進め、Phase 5の結果を示し、Phase 6で片付ける。doneでないtaskが残るときは `PARTIAL` として、Phase 5とPhase 6だけを行う。エラーやユーザーの中止で途中終了するときも、Phase 6は必ず行う。
+完了 (`COMPLETE`) は、全taskが `done` で、Phase 3.2の判定が `GO` または `MANUAL_VERIFY_REQUIRED` である状態を指す。そのうえで選ばれたところまで進め、Phase 5の結果を示し、Phase 6で片付ける。doneでないtaskが残るときは `PARTIAL` として、Phase 5とPhase 6だけを行う。エラーやユーザーの中止で途中終了するときも、Phase 6は必ず行う。

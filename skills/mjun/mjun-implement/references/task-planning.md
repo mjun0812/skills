@@ -6,7 +6,7 @@ contractを、implementerがtaskごとにfresh contextで着手し、単独で�
 
 ## 分解規則
 
-目的は、各taskを「1つのfresh contextの実装者がそのtaskだけを読んで実装し、親のチェックとレビューを通して1つのcommitにできる」単位にすることである。taskはmjun-implementの実装・レビュー・commitの単位になり、1つ増えるごとに、implementer、チェックの実行、reviewer、commitの固定コストが1回ずつ増える。分けたtaskをつなぐ準備のtaskが増えると、依存の連鎖も伸びる。だから、1つのcontextに収まるかぎり分けない。分けるのは、収まらないときだけである。1つの機能は1人の担当が持ち、検証できる単位でcommitを重ねる、というpstackの進め方に合わせている。
+目的は、各taskを「1つのfresh contextの実装者がそのtaskだけを読んで実装し、親のチェックを通して1つのcommitにできる」単位にすることである。taskはmjun-implementの実装とcommitの単位になり、1つ増えるごとに、implementer、チェックの実行、commitの固定コストが1回ずつ増える。分けたtaskをつなぐ準備のtaskが増えると、依存の連鎖も伸びる。だから、1つのcontextに収まるかぎり分けない。分けるのは、収まらないときだけである。1つの機能は1人の担当が持ち、検証できる単位でcommitを重ねる、というpstackの進め方に合わせている。
 
 - **vertical slice**: 各taskは、DB・API・UIのようなlayer別ではなく、単独で検証・デモできるend-to-end behaviorにする。layer別に切ると、どのtaskも単独では振る舞いを示せず、検証が最後のtaskまで先送りになる
 - **大きさ**: 1 taskの上限は、Acceptance Criteriaが24件である。この上限は、implementerが1つのcontextで扱える量として決めてある。上限に収まるなら、contractの範囲がいくつのmoduleにまたがっても、独立に検証できる成果が複数あっても、1 taskにする。contract全体が上限に収まれば、contract全体を1 taskにする

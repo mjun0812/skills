@@ -11,7 +11,7 @@
 
 ## 当てはめないとき
 
-外部の利用者が古いAPIに依存している場合と、担当taskのBoundaryの外に呼び出し元がある場合。移せない呼び出し元は、構造化ブロックで報告する (implementerは `CONCERNS`、reviewerは `NOTES`、refactorerは `NOTES_SKIPPED`)。
+外部の利用者が古いAPIに依存している場合と、担当taskのBoundaryの外に呼び出し元がある場合。移せない呼び出し元は、構造化ブロックで報告する (implementerは `CONCERNS`)。
 
 ## 飛ばした合図
 
