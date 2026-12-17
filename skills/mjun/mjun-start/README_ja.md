@@ -52,7 +52,7 @@
   - バグ修正: 再現手順、期待する動作とその根拠、実際の動作、原因の見当。
   - refactoring: 目的、変えない振る舞い。
   - 性能改善: 計測方法、変更前の値、目標値。目標値が依頼に無ければ、変更前の値を示して人間に聞く。
-  - 新規機能: 目的、決めたこと、完了条件。完了条件は1件ずつ、変更前に失敗し、実装後に通るテストで確かめる形にする。人間が決めるべき分岐が残るときだけ、完了条件の一覧と判断を見せて確かめる。永続化するデータの形式を変えるときは、既存のデータの扱いが依頼で決まっていなければ、旧版が今までどおり使える案を推奨にして人間に聞く。
+  - 新規機能: 目的、決めたこと、完了条件。briefを書く前に、設計の原則を3つ([`mjun-principles`](../mjun-principles/README_ja.md)の`redesign-from-first-principles`、`foundational-thinking`、`model-the-domain`)読み、既存の構造に継ぎ足すか、組み替えるかをbriefで決める。完了条件は1件ずつ、変更前に失敗し、実装後に通るテストで確かめる形にする。人間が決めるべき分岐が残るときだけ、完了条件の一覧と判断を見せて確かめる。選択肢の違いが見た目や操作感に出るときは、聞く前に各案を使い捨てのコードで試作し、同じ実際のデータでの出力かスクリーンショットを選択肢に添える。永続化するデータの形式を変えるときは、既存のデータの扱いが依頼で決まっていなければ、旧版が今までどおり使える案を推奨にして人間に聞く。
 - 作業中に選んだ種類の前提が崩れたら、より重い種類へ自動で切り替え、切り替えたことと理由を1行で伝えて続ける。
   - 小さな変更のつもりが既存の振る舞いの誤りを直していると分かった場合は、バグ修正にする。
   - 既存の振る舞いを変える必要がある、バグの「正しい動作」が決まっていない、小さな変更の条件を外れる、`mjun-implement`がcontractと現実の矛盾やbriefの不足で止まった場合は、新規機能にする。
@@ -61,7 +61,7 @@
 ## 依存
 
 - Skill: [`mjun-implement`](../mjun-implement/README_ja.md)、[`git-commit`](../../git/git-commit/README_ja.md)、[`github-pr-create`](../../github/github-pr-create/README_ja.md)
-- `mjun-implement`の`references/task-planning.md`、`templates/kind-*.md`、`scripts/run_checks.sh`、`scripts/check_internal_ids.sh`と、[`mjun-rule-lint`](../mjun-rule-lint/README_ja.md)の`scripts/run_local_lint.sh`を相対パスで読むため、`mjun-implement`と`mjun-rule-lint`も一緒にinstallする必要がある
+- `mjun-implement`の`references/task-planning.md`、`templates/kind-*.md`、`scripts/run_checks.sh`、`scripts/check_internal_ids.sh`と、[`mjun-rule-lint`](../mjun-rule-lint/README_ja.md)の`scripts/run_local_lint.sh`、`mjun-principles`の`principles/`を相対パスで読むため、`mjun-implement`、`mjun-rule-lint`、`mjun-principles`も一緒にinstallする必要がある
 - `git`、`zsh`、`mktemp`、`gh`(Issueの取得とGitHub remoteの有無の確認)
 
 手順の詳細は[SKILL.md](SKILL.md)を参照。

@@ -9,6 +9,7 @@ mjun-*のskillが共有する、コードの書き方と作業の進め方の原
 自分から呼ぶskillではなく、ほかのmjun-*のskillが手順の中で読む。索引は、名前で指定したときだけ読み込まれる。
 
 - [`mjun-implement`](../mjun-implement/README_ja.md): roleごとに決めた原則を、SubAgentの手順のファイルの末尾につなげて渡す。原則を別のファイルの一覧で渡すと、SubAgentはほとんど読まなかったからである。索引は渡さない。
+- [`mjun-start`](../mjun-start/README_ja.md): 新規機能のbriefを書く前に、設計の原則を3つ読む。
 
 ## 動作
 
