@@ -27,4 +27,4 @@ briefには次を書く。
 
 ## 実装で確かめられること
 
-mjun-implementは、briefが `kind: feature` のとき、implementerとreviewerに [新規機能の観点](../../mjun-implement/templates/kind-feature.md) を読ませる。implementerは、完了条件ごとのテストを先に書いて変更前に失敗することを示してから、production codeを書く。reviewerは、どの完了条件にもそのテストがあり、変更前に失敗して変更後に通ったことを確かめる。
+mjun-implementは、briefが `kind: feature` のとき、implementerとreviewerに [新規機能の観点](../../mjun-implement/templates/kind-feature.md) を読ませる。implementerは、完了条件ごとのテストを先に書いて変更前に失敗することを示してから、production codeを書く。親は、各テストが変更前に失敗して変更後に通ったことを確かめ、reviewerは、テストが完了条件と同じ振る舞いを確かめているかを読む。

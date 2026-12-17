@@ -1,25 +1,22 @@
 #!/usr/bin/env zsh
 # worktreeの変更を、判断の要らない項目で確かめる。reviewerと親が同じ結果を読むので、毎回同じ答えが出るものだけをここに置く。
-# 見るもの: 保護された検査ファイルのハッシュ、足した行のTODO類、内部の識別子、secrets。
+# 見るもの: 足した行のTODO類、内部の識別子、secrets。
 # usage:
-#   check_mechanical.sh <worktree> <base> [--protected <sha256-file>] [--out <file>]
+#   check_mechanical.sh <worktree> <base> [--out <file>]
 #   <base>: 比べる相手。taskの未commitの変更ならHEAD、branch全体ならbase branch
-#   --protected: `shasum -a 256`の出力形式のファイル (worktreeのrootからのパス)
 #   --out: 結果を書き出すファイル (標準出力にも出す)
 # exit: 0 = 問題なし、1 = 問題あり、2 = 使い方の誤り
 set -uo pipefail
 
-o_protected=() o_out=()
-zparseopts -D -E -- -protected:=o_protected -out:=o_out
+o_out=()
+zparseopts -D -E -- -out:=o_out
 (($# == 2)) || {
-    print -u2 "usage: ${0:t} <worktree> <base> [--protected <sha256-file>] [--out <file>]"
+    print -u2 "usage: ${0:t} <worktree> <base> [--out <file>]"
     exit 2
 }
 wt=${1:A}
 base=$2
-protected=${o_protected[2]:-}
 out=${o_out[2]:-}
-[[ -n $protected ]] && protected=${protected:A}
 ids=${0:A:h}/check_internal_ids.sh
 cd "$wt" || exit 2
 git rev-parse --verify --quiet "$base^{commit}" >/dev/null || {
@@ -33,19 +30,6 @@ changed=$({
 } | sort -u)
 failed=0
 details=""
-
-# 保護された検査ファイル
-if [[ -n $protected ]]; then
-    bad=$(shasum -a 256 -c "$protected" 2>/dev/null | awk '!/: OK$/ { sub(/: [^:]*$/, ""); print }')
-    if [[ -z $bad ]]; then
-        r_check="UNCHANGED"
-    else
-        r_check="MODIFIED (${bad//$'\n'/, })"
-        failed=1
-    fi
-else
-    r_check="N/A"
-fi
 
 # 足した行 ("<file>:<line>\t<本文>")。差分の新しい側の行番号と、未追跡のファイルの全行
 added=$({
@@ -96,7 +80,6 @@ else
 fi
 
 result="## Mechanical Checks
-- Check files: $r_check
 - TODO grep: $r_todo
 - Internal refs grep: $r_ids
 - Secrets grep: $r_secrets"
