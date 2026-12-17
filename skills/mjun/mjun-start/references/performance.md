@@ -12,4 +12,4 @@
 
 ## 実装で確かめられること
 
-mjun-implementは、briefが `kind: perf` のとき、implementerとreviewerに [性能改善の観点](../../mjun-implement/templates/kind-perf.md) を読ませる。implementerは同じコマンドと条件で前後を測って数値を報告し、reviewerはその出力と、計測の入力だけを特別扱いする変更が無いことを確かめる。目標に届かず範囲内で打てる手が無ければ、implementerは計測値を添えて止まる。目標を下げるかどうかは人間が決める。
+mjun-implementは、briefが `kind: perf` のとき、implementerとreviewerに [性能改善の観点](../../mjun-implement/templates/kind-perf.md) を読ませる。implementerは変更を1つずつ試して同じコマンドと条件で測り、効かなかった変更を戻して、試行の表と前後の数値を報告する。reviewerはその出力と、効果を測っていない変更が残っていないことと、計測の入力だけを特別扱いする変更が無いことを確かめる。目標に届かず範囲内で打てる手が無ければ、implementerは計測値を添えて止まる。目標を下げるかどうかは人間が決める。
