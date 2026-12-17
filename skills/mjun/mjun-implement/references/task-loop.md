@@ -4,11 +4,11 @@ Phase 3.0 (実装準備)とPhase 3.1 (実装とレビュー)をtaskごとに繰�
 
 ## Run Log
 
-briefを起点にした場合は、briefの末尾の `## Run Log` に、taskごとに1行を追記する。種類ごとの結果を、後で振り返れるようにするためである。設計docを起点にした場合は残さない。後で原因を分析する材料なので、周回数、差し戻しの証拠種別、reviewer起動前の差し戻し回数 (`precheck=`)、debuggerの分類を残す。証拠種別は、a (失敗コマンドの出力)、b (file:line + 引用)、mismatch (承認後の親の確認がreviewerの判定と食い違った) のいずれか。
+briefを起点にした場合は、briefの末尾の `## Run Log` に、taskごとに1行を追記する。種類ごとの結果を、後で振り返れるようにするためである。設計docを起点にした場合は残さない。後で原因を分析する材料なので、周回数、差し戻しの証拠種別、reviewer起動前の差し戻し回数 (`precheck=`)、debuggerの分類を残す。証拠種別は、a (失敗コマンドの出力)、b (file:line + 引用)、mismatch (承認後の親の確認がreviewerの判定と食い違った) のいずれか。種別の後に、何が誤っていたかを1文で書く。種別だけでは、同じ失敗を繰り返しているかを後から判断できないからである。
 
 ```text
 - T-001: rounds=1 | result=done
-- T-006: rounds=2 | reject=[a, b] | debug=LOGIC_ERROR→RETRY_TASK | result=done
+- T-006: rounds=2 | reject=[a: 空の一覧を渡すと落ちる, b: 完了条件3の並び順を確かめていない] | debug=LOGIC_ERROR→RETRY_TASK | result=done
 - T-002: rounds=1 | precheck=1 | result=done
 - T-005: review-only=3 | rounds=1 | result=done
 - feature: refactor=DONE | verify=PASS 12, FAIL 0, INCONCLUSIVE 1 | validation=MANUAL_VERIFY_REQUIRED | base-sync=CLEAN
@@ -29,7 +29,7 @@ taskを1つのimplementerに渡し、親の検査とreviewerを通った時点�
 2. `## Status Report` の `- STATUS:` をパースする
    - `READY_FOR_REVIEW`: reviewerの時間を、親の検査で落ちる実装に使わない。次の順に確かめ、どこかで失敗したらreviewerを起動せずに同じimplementerを継続して直させる (原因がtaskの外にあれば `BLOCKED` で返させる)。この差し戻しは周回に数えず、回数を `precheck=` に残す。同じ項目で2回戻しても残るなら、`BLOCKED` と同じ原因調査へ進む。変更前から同じように失敗していた証拠がある項目と、Implementation Notesにある既知のflakyテストは除く
      1. `CHECKS_RUN` と `TESTS_RUN` に、FAILや完了しなかった実行 (hang、timeout、途中で止めたもの) が無い
-     2. 報告の内容を採用できる。`CHECK_FILES` は検査・fixture・テストヘルパーだけでproduction codeを含まず、`CHECK_COMMANDS` はAcceptance Criterionに対応している。採用済みコマンドを削除・変更していれば、Acceptance Criteriaに基づく理由があり、変更前後と理由をreviewerへ渡す。コマンドの無いcriterionのtaskと、implementerの `REVIEW_ONLY` は、review-onlyに加える。バグ修正では `REPRODUCTION` に証拠の段階と修正前後の出力があり、testより下の段階のtaskはreview-onlyに加わっている。`kind: feature` のbriefでは、`REPRODUCTION` に完了条件ごとのテストの変更前の失敗と変更後の成功がある。不足はimplementerに1回だけ補わせ、それでも足りなければ `BLOCKED` と同じ原因調査へ進む。採用した内容で `brief.md` を書き直す
+     2. 報告の内容を採用できる。`CHECK_FILES` は検査・fixture・テストヘルパーだけでproduction codeを含まず、`CHECK_COMMANDS` はAcceptance Criterionに対応している。採用済みコマンドを削除・変更していれば、Acceptance Criteriaに基づく理由があり、変更前後と理由をreviewerへ渡す。コマンドの無いcriterionのtaskと、implementerの `REVIEW_ONLY` は、review-onlyに加える。バグ修正では `REPRODUCTION` に証拠の段階と修正前後の出力があり、testより下の段階のtaskはreview-onlyに加わっている。`kind: feature` のbriefでは、`REPRODUCTION` に完了条件ごとのテストの変更前の失敗と変更後の成功がある。reviewerの差し戻しを直した報告では、`REWORK` に崩れた前提、選んだ方針、比べた入力と件数がある。不足はimplementerに1回だけ補わせ、それでも足りなければ `BLOCKED` と同じ原因調査へ進む。採用した内容で `brief.md` を書き直す
      3. 採用した `CHECK_COMMANDS` とtaskに関係する検証コマンドが、親の `run_checks.sh` (`<name>` は `<task-id>-r<周回>`) で通る。変更と無関係に見えるテストだけが落ちたら、そのテストを単独で2回まで実行し直す。単独では通り、失敗が変更ファイルを通らないと示せれば、flakyとしてImplementation Notesと `brief.md` に記録して先へ進む
      4. `check_mechanical.sh <worktree> HEAD --out <run-dir>/<task-id>/mechanical-r<周回>.md` が通る
 
