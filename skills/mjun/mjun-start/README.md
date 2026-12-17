@@ -52,7 +52,7 @@ It is also used when [`mjun-implement`](../mjun-implement/README.md) hands over 
   - Bug fix: reproduction steps, the expected behavior and its basis, the actual behavior, and a guess at the cause.
   - Refactoring: the purpose and the behavior that must not change.
   - Performance: the measurement method, the current value, and the target value. If the request has no target value, it shows the current value and asks a human.
-  - New feature: the purpose, the decisions made, and the completion conditions. Each completion condition is written so that one test fails before the change and passes after it. Only when a decision is left for a human does it show the list of completion conditions and the decisions to confirm. When the feature changes the format of persisted data and the request does not say how to handle the existing data, it asks the human, recommending the option that keeps the existing data and older versions working.
+  - New feature: the purpose, the decisions made, and the completion conditions. Before writing the brief, it reads three design principles (`redesign-from-first-principles`, `foundational-thinking`, and `model-the-domain` of [`mjun-principles`](../mjun-principles/README.md)) and decides in the brief whether to extend the existing structure or reorganize it. Each completion condition is written so that one test fails before the change and passes after it. Only when a decision is left for a human does it show the list of completion conditions and the decisions to confirm. When the options differ in how they look or feel, it first prototypes each one with throwaway code and attaches the output or a screenshot, made from the same real data, to each option. When the feature changes the format of persisted data and the request does not say how to handle the existing data, it asks the human, recommending the option that keeps the existing data and older versions working.
 - When the premise of the chosen kind breaks during the work, it switches to a heavier kind automatically, says so with the reason in one line, and continues.
   - A small change that turns out to fix incorrect existing behavior becomes a bug fix.
   - A case where existing behavior has to change, the bug's "correct behavior" is not decided, a small change falls outside its conditions, or `mjun-implement` stops on a contradiction between the contract and reality or on a gap in the brief becomes a new feature.
@@ -61,7 +61,7 @@ It is also used when [`mjun-implement`](../mjun-implement/README.md) hands over 
 ## Dependencies
 
 - Skills: [`mjun-implement`](../mjun-implement/README.md), [`git-commit`](../../git/git-commit/README.md), [`github-pr-create`](../../github/github-pr-create/README.md)
-- It reads `references/task-planning.md`, `templates/kind-*.md`, `scripts/run_checks.sh`, and `scripts/check_internal_ids.sh` of `mjun-implement`, and `scripts/run_local_lint.sh` of [`mjun-rule-lint`](../mjun-rule-lint/README.md), by relative path, so `mjun-implement` and `mjun-rule-lint` must be installed together
+- It reads `references/task-planning.md`, `templates/kind-*.md`, `scripts/run_checks.sh`, and `scripts/check_internal_ids.sh` of `mjun-implement`, `scripts/run_local_lint.sh` of [`mjun-rule-lint`](../mjun-rule-lint/README.md), and `principles/` of `mjun-principles`, by relative path, so `mjun-implement`, `mjun-rule-lint`, and `mjun-principles` must be installed together
 - `git`, `zsh`, `mktemp`, and `gh` (to fetch Issues and to check for a GitHub remote)
 
 See [SKILL.md](SKILL.md) for the full procedure.

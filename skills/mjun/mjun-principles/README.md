@@ -9,6 +9,7 @@ Hold the principles for writing code and running work that the mjun-* skills sha
 This is not a skill you call yourself. Other mjun-* skills read it during their procedures, and the index is loaded only when named explicitly.
 
 - [`mjun-implement`](../mjun-implement/README.md): the principles chosen for each role are appended to the end of that subagent's procedure file. When the principles were handed over as a list of separate files, subagents rarely read them. The index is not handed over.
+- [`mjun-start`](../mjun-start/README.md): reads three design principles before it writes the brief for a new feature.
 
 ## Behavior
 
