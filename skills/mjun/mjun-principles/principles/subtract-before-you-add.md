@@ -12,7 +12,7 @@
 
 ## 当てはめないとき
 
-消したいものが担当taskのBoundaryの外にあるとき。消さずに、構造化ブロックで報告する (implementerは `CONCERNS`)。
+消したいものがcontractの範囲の外にあるとき。消さずに、構造化ブロックで報告する(implementerは`CONCERNS`)。
 
 ## 飛ばした合図
 

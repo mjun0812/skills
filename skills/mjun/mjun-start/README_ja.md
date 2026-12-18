@@ -35,7 +35,7 @@
   - 動作の誤りを直すものは、修正が1行でもバグ修正にする。再現テストを残すことが、バグ修正の品質を支えるからである。
   - 「正しい動作」が文書・コード・テストのどれでも決まっていない不具合は、仕様の判断なので新規機能にする。
   - 小さな変更は、変えるmoduleが1つで、永続化するデータの形式と既存の公開された振る舞いを変えず、人間が決めるべき分岐が残らないときだけにする。1つでも外れたら合う種類にする。永続化するデータの形式を変える変更は、規模が小さくても新規機能にする。
-  - 1つのtaskに収まらない作業(完了条件が24件を超える見込みのもの、1つのmoduleに収まらないrefactoring)も、1つのbriefに書く。`mjun-implement`がtaskに分け、同じbranchで順に実装する。範囲を誤ったときの手戻りが大きいので、briefを書いたら、人間が決める分岐が無くても、完了条件と範囲を見せて1回確かめる。
+  - 大きな作業(完了条件が24件を超える見込みのもの、1つのmoduleに収まらないrefactoring)も、1つのbriefに書く。`mjun-implement`は、briefを分けずに1つのbranchで実装する。範囲を誤ったときの手戻りが大きいので、briefを書いたら、人間が決める分岐が無くても、完了条件と範囲を見せて1回確かめる。
   - 複数の種類を含む依頼は、分けられるなら分けて順に進め、分けられなければ重いほうの種類で扱う。
 - 依頼がIssue番号なら、`gh issue view`で取得し、closedなら中止する。`.mjun/briefs/`に`Source: #N`を持つactiveなbriefがあれば、そのbriefの作業の続きとして`mjun-implement`へ渡す。
 - どこまで進めるか(PRまでか、commitまでか)を最初に1回だけ聞く。小さな変更では「PRを作る / commitまで」から、それ以外では`mjun-implement`の`--pr` / `--no-pr` / `--merge`から選ぶ。GitHub remoteが無ければPRの選択肢を出さない。
@@ -45,7 +45,7 @@
   3. 依頼の範囲を直し、手順2のテストを通す。触るファイルにrepositoryの規約への既存の違反があれば、振る舞いを変えずに直せる範囲で直す。READMEなど利用者向けの文書にも書き足す。
   4. 変更に関係するlint、型チェック、テストを、repositoryの自動化(CI設定、タスクランナー、manifest)から選んで実行する。`.mjun/lint/`があれば、localのlintも加える。
   5. 新しい振る舞いを足したときは、アプリを1回動かして、依頼の例どおりに観察する。
-  6. repositoryに`.mjun/`のパスやtask IDのような内部の識別子が残っていないかを検査し、差分を読み直す。
+  6. repositoryに`.mjun/`のパスが残っていないかを検査し、差分を読み直す。
   7. `git-commit`でcommitする。PRを作る場合は、続けて`github-pr-create`を呼ぶ。
   8. 決めたことを1行ずつ報告に並べる。
 - 小さな変更を除くどの種類でも、依頼から集めた事実を`.mjun/briefs/<slug>.md`に書き、`mjun-implement`へ渡す。briefの`完了条件`が成功の定義、`範囲`がBoundaryになる。種類ごとに集める内容は次のとおりである。briefは作業を終えた後も残り、`mjun-implement`がRun Logを追記する。
@@ -61,7 +61,7 @@
 ## 依存
 
 - Skill: [`mjun-implement`](../mjun-implement/README_ja.md)、[`git-commit`](../../git/git-commit/README_ja.md)、[`github-pr-create`](../../github/github-pr-create/README_ja.md)
-- `mjun-implement`の`references/task-planning.md`、`templates/kind-*.md`、`scripts/run_checks.sh`、`scripts/check_internal_ids.sh`と、[`mjun-rule-lint`](../mjun-rule-lint/README_ja.md)の`scripts/run_local_lint.sh`、`mjun-principles`の`principles/`を相対パスで読むため、`mjun-implement`、`mjun-rule-lint`、`mjun-principles`も一緒にinstallする必要がある
+- `mjun-implement`の`templates/kind-*.md`、`scripts/run_checks.sh`、`scripts/check_internal_ids.sh`と、[`mjun-rule-lint`](../mjun-rule-lint/README_ja.md)の`scripts/run_local_lint.sh`、`mjun-principles`の`principles/`を相対パスで読むため、`mjun-implement`、`mjun-rule-lint`、`mjun-principles`も一緒にinstallする必要がある
 - `git`、`zsh`、`mktemp`、`gh`(Issueの取得とGitHub remoteの有無の確認)
 
 手順の詳細は[SKILL.md](SKILL.md)を参照。

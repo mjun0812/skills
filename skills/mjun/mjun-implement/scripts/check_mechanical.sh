@@ -3,7 +3,7 @@
 # 見るもの: 足した行のTODO類、内部の識別子、secrets。
 # usage:
 #   check_mechanical.sh <worktree> <base> [--out <file>]
-#   <base>: 比べる相手。taskの未commitの変更ならHEAD、branch全体ならbase branch
+#   <base>: 比べる相手のbase branch。commit済みの変更と未commitの変更の両方を見る
 #   --out: 結果を書き出すファイル (標準出力にも出す)
 # exit: 0 = 問題なし、1 = 問題あり、2 = 使い方の誤り
 set -uo pipefail

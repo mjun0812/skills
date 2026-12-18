@@ -24,4 +24,4 @@
 | `encode-lessons-in-structure.md`              | ○           |          |          |          |
 | `explain-the-number.md`                       | ○           | ○        |          |          |
 
-`explain-the-number.md` は、種類の観点 `kind-perf.md` を置いたtaskでだけ渡す。計測値を扱わない作業には関係しないからである。
+`explain-the-number.md`は、種類の観点`kind-perf.md`を置いた作業でだけ渡す。計測値を扱わない作業には関係しないからである。
