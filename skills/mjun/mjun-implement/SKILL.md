@@ -76,8 +76,7 @@ briefの参照と更新は、メインrepositoryの絶対パスで行う。`.mju
 2. base branchから手順1のbranchと専用worktreeを作る。失敗したら中止する
 3. 作成したworktreeの絶対パスを `<worktree-path>` とする
    - `<worktree-path>/.mjun` が無ければ `ln -s <repo-root>/.mjun <worktree-path>/.mjun` を張る。無いと、worktree内から相対パスで行ったbriefの更新が失われる
-4. branch名、worktreeパス、base branchを覚えておく (Phase 6で使う)
-5. メインrepositoryに `.mjun/verify/README.md` が無ければ、verify-authorを新しく起動し、完了を待たずにPhase 3へ進む。検証手順はアプリの今の振る舞いを書くものなので、実装を待たなくてよい。実装中のworktreeとぶつからないよう、`git worktree add --detach <worktree-path>-verify <base-branch>` でbase branchを別のworktreeに出し、`.mjun` のsymlinkを張って、そこを作業ディレクトリにする。起動promptには、`<skill-dir>/../mjun-verify/SKILL.md` の絶対パスを読んで `--auto` で従うこと、作業ディレクトリ、証拠の置き場所 `<repo-root>/.mjun/evidence/<branch-name>/verify-author/`、一時データの置き場所 `<run-dir>/verify-author/` を書く
+4. メインrepositoryに`.mjun/verify/README.md`が無ければ、verify-authorを新しく起動し、完了を待たずにPhase 3へ進む。検証手順はアプリの今の振る舞いを書くものなので、実装を待たなくてよい。実装中のworktreeとぶつからないよう、`git worktree add --detach <worktree-path>-verify <base-branch>`でbase branchを別のworktreeに出し、`.mjun`のsymlinkを張って、そこを作業ディレクトリにする。起動promptには、`<skill-dir>/../mjun-verify/SKILL.md`の絶対パスを読んで`--auto`で従うこと、作業ディレクトリ、証拠の置き場所`<repo-root>/.mjun/evidence/<branch-name>/verify-author/`、一時データの置き場所`<run-dir>/verify-author/`を書く
 
 ### Phase 3: 実装
 
@@ -85,7 +84,7 @@ briefの参照と更新は、メインrepositoryの絶対パスで行う。`.mju
 
 role:
 
-- implementer ([templates/implementer-prompt.md](templates/implementer-prompt.md)): contractの完了条件を実装し、必要な検査を作って実行し、`## Status Report`を返す。TDDは強制しない。バグ修正だけは、修正前後の証拠(再現テスト、届かなければ実物での観察か計測)を取る
+- implementer ([templates/implementer-prompt.md](templates/implementer-prompt.md)): contractの完了条件を実装し、必要な検査を作って実行し、`## Status Report`を返す。バグ修正では、修正前後の証拠(再現テスト、届かなければ実物での観察か計測)を取る
 - reviewer ([templates/reviewer-prompt.md](templates/reviewer-prompt.md)): 全完了条件の実装がcommitされた後、branch全体のコードを敵対的に読み、`## Review Verdict`を返す。差し戻すのは動作の誤りだけで、書き方や検査の不足は、レビューし直さずにまとめて直す指摘として分ける
 - verifier ([templates/verifier-prompt.md](templates/verifier-prompt.md)): reviewerと並行して、実装に関わっていないfresh contextで、完了条件を1件ずつ実物の操作で確かめ、`## Verification Report` を返す。implementerの検査は、implementerが作るつもりだったものを確かめる。verifierは、実物がユーザーから見て完了条件どおりに動くかを、その検査とは別に確かめる
 - debugger ([templates/debugger-prompt.md](templates/debugger-prompt.md)): 差し戻しが収束しないとき、またはBLOCKEDのときに、root causeを分類して `## Debug Report` を返す
@@ -101,16 +100,16 @@ SubAgentのモデルと推論設定は、作業の難しさに応じて実行環
 SubAgentへの文脈は、親が書いたファイルのパスで渡す。LLMは入力を読むより出力を書くほうがずっと遅く、テンプレートやcontractを起動のたびにpromptへ書き写すと、その時間がすべて待ちになる。
 
 - 受け渡しディレクトリ `<run-dir>` は `<repo-root>/.mjun/runs/<branch-name>/` (Git管理外) とする。最初のSubAgentを起動する前に作り、次を置く
-  - 使うroleの手順。テンプレート `<skill-dir>/templates/<role>-prompt.md` の後ろに、そのroleの原則のファイルをつなげて、`<run-dir>/<role>-prompt.md` に置く (`cat <テンプレート> <原則のファイル…> > <run-dir>/<role>-prompt.md`)。roleごとの原則は [references/subagent.md](references/subagent.md) の表で決まり、`<skill-dir>/../mjun-principles/principles/` にある。原則を別のファイルの一覧で渡すと、SubAgentはほとんど読まない。手順と同じファイルにあれば、手順と一緒に読まれる
+  - 使うroleの手順。テンプレート`<skill-dir>/templates/<role>-prompt.md`の後ろに、そのroleの原則をつなげて、`<run-dir>/<role>-prompt.md`に置く。implementerには、原則の索引(`<skill-dir>/../mjun-principles/SKILL.md`のfrontmatterより後)をつなげる(`{ cat <テンプレート>; sed '1,/^---$/d' <索引>; } > <run-dir>/implementer-prompt.md`)。ほかのroleには、[references/subagent.md](references/subagent.md)の表で決まる原則のファイル(`<skill-dir>/../mjun-principles/principles/`)をつなげる(`cat <テンプレート> <原則のファイル…> > <run-dir>/<role>-prompt.md`)。原則を別のファイルの一覧で渡すと、SubAgentはほとんど読まない。手順と同じファイルにあれば、手順と一緒に読まれる
   - 全roleに共通の約束 `<skill-dir>/templates/common.md`
   - contract (sourceのMarkdown) を `contract.md` として
-  - 全原則 `<skill-dir>/../mjun-principles/principles/*.md` を `<run-dir>/principles/` に。種類の観点は原則をファイル名で指すので、roleの手順につなげていない原則も読めるようにしておく
+  - 全原則`<skill-dir>/../mjun-principles/principles/*.md`を`<run-dir>/principles/`に。索引と種類の観点は原則をファイル名で指すので、roleの手順につなげていない原則も読めるようにしておく
   - briefなら、`kind` に対応する観点 `<skill-dir>/templates/kind-<kind>.md`。種類ごとに重視する確かめ方 (バグ修正の再現と原因、refactoringの振る舞い不変、性能改善の計測、新規機能のテスト先行) を、implementerとreviewerにそろえて渡すためである
-- 作業の状況を`<run-dir>/progress.md`に書く。implementer、reviewer、debuggerが同じファイルを読む。検査の一覧などが変わったら、次のSubAgentを起動する前に書き直す。次の5つを書く
+- 作業の状況を`<run-dir>/progress.md`に書く。implementer、reviewer、debuggerが同じファイルを読む。状況が変わったら、次のSubAgentを起動する前に書き直す。次の5つを書く
   - Phase 1の実装方針
-  - 完了条件の一覧。contractの完了条件(briefでは`完了条件`、設計docでは本文の受け入れ基準)を、文を変えずに上から番号を振って写す。1件ごとに、満たしたかどうかと、採用済みの`CHECK_COMMANDS`かreview-onlyの印を添える。contractに無い完了条件は足さない
+  - 完了条件の一覧。contractの完了条件(briefでは`完了条件`、設計docでは本文の受け入れ基準)を、文を変えずに上から番号を振って写す。1件ごとに、満たしたかどうかを添え、自動の検査で確かめられない完了条件にはreview-onlyの印を付ける。contractに無い完了条件は足さない
   - 採用済みの`CHECK_FILES`
-  - 検証コマンド
+  - 検査のファイルのパスと、その実行コマンド
   - Implementation Notes (既知のflakyテストを含む)
 - 起動promptは次の形にする。ファイルの内容は書き写さず、本文にはそのroleだけに渡すものを書く
 
@@ -124,27 +123,28 @@ SubAgentへの文脈は、親が書いたファイルのパスで渡す。LLMは
   ```
 
 - SubAgentには `<run-dir>` のファイルとworktreeだけを読ませ、`.mjun/` の原本は読ませない。渡す範囲を親が決めるためである
-- SubAgentには、一時ファイル、証拠、検証用のデータを消させない。一時のものは `<run-dir>/<role>/` に作らせ、消すのは親である(Phase 6で `<run-dir>` ごと消す)。SubAgentが消そうとすると、環境によっては削除のコマンドごとに承認を求めて止まり、自律実行の途中で人間を待つことになるからである。実装の一部としてコードやテストを消すことは、これに当たらない
 
 #### 検証コマンドと検査
 
-実装を始める前に、repositoryの正規の検証コマンドを `TEST_COMMANDS` / `LINT_COMMANDS` / `BUILD_COMMANDS` / `SMOKE_COMMANDS` として洗い出す。manifest、タスクランナー、CI設定、READMEを見て、repositoryの自動化が既に使っているものを優先する。`SMOKE_COMMANDS` は、起動して最初の利用可能な状態に達することを確かめるコマンドで、宣言されているものだけを使い、無ければ空にする。メインrepositoryに `.mjun/verify/README.md` があれば、そのパスを覚えておき、Phase 3.2でverifierに渡す。無ければ、Phase 2の後にverify-authorが並行して作る。mjun-verifyが作る検証手順で、アプリの起動、操作、証拠の取り方が書いてある。メインrepositoryに `.mjun/lint/` があれば、`zsh <skill-dir>/../mjun-rule-lint/scripts/run_local_lint.sh <worktree> <base-branch>` を `LINT_COMMANDS` に加える。mjun-rule-lintが作る、repositoryに含めないlocalのlintで、base branchから追加・変更したファイルだけを見る。
+実装を始める前に、repositoryの正規の検証コマンドを`TEST_COMMANDS` / `LINT_COMMANDS` / `BUILD_COMMANDS` / `SMOKE_COMMANDS`として洗い出す。repositoryの自動化が既に使っているものを優先する。`SMOKE_COMMANDS`は、起動して最初の利用可能な状態に達することを確かめるコマンドで、宣言されているものだけを使い、無ければ空にする。メインrepositoryに`.mjun/lint/`があれば、`zsh <skill-dir>/../mjun-rule-lint/scripts/run_local_lint.sh <worktree> <base-branch>`を`LINT_COMMANDS`に加える。mjun-rule-lintが作る、repositoryに含めないlocalのlintで、base branchから追加・変更したファイルだけを見る。
 
-親が実行する検査は、すべて`zsh <skill-dir>/scripts/run_checks.sh <worktree> <run-dir> <name> <commands-file>`で行う(`<name>`は`implement`のような実行ごとの名前、`<commands-file>`は1行1コマンドのファイル)。
+検査のコマンドは、検査のファイル`<run-dir>/checks.txt`にまとめる。1行に1コマンドで、空行と`#`で始まる行は実行されない。親は、最初のSubAgentを起動する前に、洗い出した検証コマンドをここに書く。implementerは、完了条件ごとの検証コマンドを、`# <完了条件の番号>`の行に続けて足す。コマンドを報告や`progress.md`に書かせないのは、書き写すたびに、書く時間が待ちになるからである。
 
-- scriptはworktreeの内容の指紋 (commitしても変わらない) ごとに成功を記録し、同じ内容で成功済みのコマンドは実行せず `CACHED (PASS)` と返す。だから同じコマンドを後の手順で何度渡しても、内容が変わっていなければ時間はかからない
+検査は、親もimplementerも`zsh <skill-dir>/scripts/run_checks.sh <worktree> <run-dir> <name> <run-dir>/checks.txt`で実行する(`<name>`は`implement`のような実行ごとの名前)。`progress.md`には、`<name>`を`implement`にしたコマンドを書く。
+
+- scriptはworktreeの内容の指紋(commitしても変わらない)ごとに成功を記録し、同じ内容で成功済みのコマンドは実行せず`CACHED (PASS)`と返す。だから、implementerが報告の前に実行した検査を親が実行し直しても、同じコマンドを後の手順で何度実行しても、内容が変わっていなければ時間はかからない
 - SubAgentには要約 (`summary.md`) とログのパスを渡し、出力を書き写さない。親は失敗したコマンドのログだけを読む
 - `FAIL (worktreeを書き換えた)` は、formatterの自動修正やlockfileの更新などで内容が変わったことを示す。失敗と同じに扱う
-- toolのtimeoutに収まらない見込みのコマンドは、commands-fileを分けて実行する
+- toolのtimeoutに収まらない見込みなら、検査のファイルを分けて実行する
 
-判断の要らない確認は、親が`zsh <skill-dir>/scripts/check_mechanical.sh <worktree> <base> --out <結果のファイル>`でまとめて行う。足した行のTODO類、内部の識別子、secretsを見る。reviewerが同じ確認を自分で回すと、手順と結果が毎回揺れ、判断が要る項目に使う時間も減る。だからreviewerには結果のファイルを渡す。`<base>`にはbase branchを渡す。commit済みの変更と未commitの変更の両方を見る。
+判断の要らない確認は、親が`zsh <skill-dir>/scripts/check_mechanical.sh <worktree> <base> --out <結果のファイル>`でまとめて行う。足した行のTODO類、内部の識別子、secretsを見る。reviewerが同じ確認を自分で回すと、手順と結果が毎回揺れ、判断が要る項目に使う時間も減る。だからreviewerには結果のファイルを渡す。commit済みの変更と未commitの変更の両方を見る。
 
-以下、TEST / LINT / BUILD全体、`SMOKE_COMMANDS`、採用済みの`CHECK_COMMANDS`を`run_checks.sh`で実行し、`check_mechanical.sh <worktree> <base-branch> --out <run-dir>/mechanical.md`を実行することを、全検査と呼ぶ。
+以下、検査のファイルを`run_checks.sh`で実行し、`check_mechanical.sh <worktree> <base-branch> --out <run-dir>/mechanical.md`を実行することを、全検査と呼ぶ。
 
 検査ファイルは次のように扱う。
 
-- `CHECK_FILES`はimplementerが作成・変更した検査ファイル全体、`CHECK_COMMANDS`は完了条件ごとの検証コマンドを指す
-- 検査はimplementerが作成・修正し、妥当性はPhase 3.2でreviewerが完了条件から判定する
+- `CHECK_FILES`は、implementerが作成・変更した検査ファイル(テスト、fixture、テストヘルパー)を指す
+- 親がcommitした時点の検査のファイルの行が、採用済みの検査である。親は、検査のファイルを書いたときと、commitのたびに、その内容を`<run-dir>/checks.adopted.txt`に写しておく
 - 採用済みの検査を後から直すときは、期待値を実装に合わせて弱めず、変えたファイル・コマンドと理由をRun Logに残す
 
 #### Phase 3の間の約束

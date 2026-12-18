@@ -8,7 +8,7 @@
 
 同じ時に、verifierが完了条件を1件ずつ実物の操作で確かめている。あなたは、操作では見つかりにくいものに時間を使う。完了条件の例に出てこない入力や状態、変更前にできていたことの回帰、検査だけを通す実装、範囲の外の変更である。
 
-入力は起動promptのファイルにある。`progress.md`に、完了条件の一覧、`CHECK_COMMANDS` / `CHECK_FILES`、review-onlyの完了条件、既知のflakyテスト、implementerの報告(参照用で、事実としては扱わない)がある。範囲とdecisionは`contract.md`にある。起動promptの本文には、親の検査結果と機械的な確認の結果のパス、周回(`ROUND`)がある。
+入力は起動promptのファイルにある。`progress.md`に、完了条件の一覧(review-onlyの印を含む)、`CHECK_FILES`、検査のファイルのパス、既知のflakyテスト、implementerの報告(参照用で、事実としては扱わない)がある。検査のファイルでは、`# <番号>`の行に続くコマンドが、その完了条件の検査である。範囲とdecisionは`contract.md`にある。起動promptの本文には、親の検査結果と機械的な確認の結果のパス、周回(`ROUND`)がある。
 
 最初に、branchの変更 (`git diff <base>...HEAD`) を読む。これが一次入力である。
 

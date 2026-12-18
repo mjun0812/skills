@@ -44,7 +44,7 @@
 ## 依存
 
 - Skill: [`git-commit`](../../git/git-commit/README_ja.md)、[`github-pr-create`](../../github/github-pr-create/README_ja.md)、[`mjun-start`](../mjun-start/README_ja.md)
-- 相対パスで読む他のmjun-*のファイル: [`mjun-principles`](../mjun-principles/README_ja.md)の`principles/`、[`mjun-verify`](../mjun-verify/README_ja.md)の`SKILL.md`と`templates/feature.md`、[`mjun-rule-lint`](../mjun-rule-lint/README_ja.md)の`SKILL.md`と`scripts/`。これらのskillも一緒にinstallされている必要がある
+- 相対パスで読む他のmjun-*のファイル: [`mjun-principles`](../mjun-principles/README_ja.md)の`SKILL.md`と`principles/`、[`mjun-verify`](../mjun-verify/README_ja.md)の`SKILL.md`と`templates/feature.md`、[`mjun-rule-lint`](../mjun-rule-lint/README_ja.md)の`SKILL.md`と`scripts/`。これらのskillも一緒にinstallされている必要がある
 - 任意: [`agent-browser`](https://github.com/vercel-labs/agent-browser)。verifierが画面を持つ変更を実ブラウザで操作するときに使う
 - `git`、`gh`、`zsh`、`shasum`。任意で`gitleaks`(無ければsecretsの確認は`NOT_RUN`になる)
 

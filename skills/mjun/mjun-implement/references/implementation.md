@@ -15,13 +15,13 @@ briefを起点にした場合は、briefの末尾の`## Run Log`に、実装の�
 
 ## Phase 3.1: 実装と親の検査
 
-contractの全完了条件を1つのimplementerに渡し、全検査を通った時点でcommitする。contractを先に分けることはしない。完了条件の一覧が、そのまま残りの作業の一覧になる。implementerが1回で終えられなかったときだけ、そこまでをcommitして、残りの完了条件を新しいimplementerへ渡す。reviewerは、全完了条件の実装がcommitされた後に、branch全体をPhase 3.2で1回レビューする。
+contractの全完了条件を1つのimplementerに渡し、全検査を通った時点でcommitする。contractを先に分けることはしない。完了条件の一覧が、そのまま残りの作業の一覧になる。implementerが1回で終えられなかったときだけ、そこまでをcommitして、残りの完了条件を新しいimplementerへ渡す。
 
-1. `progress.md`を書き、implementerを起動する
+1. `progress.md`と検査のファイルを書き、implementerを起動する
 2. `## Status Report`の`- STATUS:`をパースする
    - `READY_FOR_REVIEW`と`HANDOFF`: 次の順に確かめ、どこかで失敗したら同じimplementerを継続して直させる(原因がcontractの範囲の外にあれば`BLOCKED`で返させる)。回数を`precheck=`に残す。同じ項目で2回戻しても残るなら、`BLOCKED`と同じ原因調査へ進む。変更前から同じように失敗していた証拠がある項目と、Implementation Notesにある既知のflakyテストは除く
-     1. `CHECKS_RUN`と`TESTS_RUN`に、FAILや完了しなかった実行(hang、timeout、途中で止めたもの)が無い
-     2. 報告の内容を採用できる。`CHECK_FILES`は検査・fixture・テストヘルパーだけでproduction codeを含まず、`CHECK_COMMANDS`は完了条件に対応している。`READY_FOR_REVIEW`なら全完了条件に、`HANDOFF`なら`REMAINING`に無い完了条件に、`CHECK_COMMANDS`か`REVIEW_ONLY`が対応している。採用済みコマンドを削除・変更していれば、完了条件に基づく理由がある(変更前後と理由は、Phase 3.2でreviewerへ渡す)。`REVIEW_ONLY`の完了条件は、review-onlyに加える。バグ修正では`REPRODUCTION`に証拠の段階と修正前後の出力があり、testより下の段階なら、不具合の修正を確かめる完了条件がreview-onlyに加わっている。`kind: feature`のbriefでは、`REPRODUCTION`に完了条件ごとのテストの変更前の失敗と変更後の成功がある。Phase 3.2の差し戻しを直した報告では、`REWORK`に、動作の誤りごとの崩れた前提、選んだ方針、比べた入力と件数と、`FIXES`の番号ごとの結果がある。不足はimplementerに1回だけ補わせ、それでも足りなければ`BLOCKED`と同じ原因調査へ進む。採用した内容で`progress.md`を書き直す
+     1. `CHECKS`に、FAILのコマンド、完了しなかった実行(hang、timeout、途中で止めたもの)、実行しなかったコマンドが無い
+     2. 報告の内容を採用できる。`CHECK_FILES`は検査・fixture・テストヘルパーだけでproduction codeを含まない。`READY_FOR_REVIEW`なら全完了条件が、`HANDOFF`なら`REMAINING`に無い完了条件が、検査のファイルの`# <番号>`の行か`REVIEW_ONLY`にある。採用済みの行が削除・変更されていれば(`diff <run-dir>/checks.adopted.txt <run-dir>/checks.txt`に`<`の行が出る)、完了条件に基づく理由がある(変更前後と理由は、Phase 3.2でreviewerへ渡す)。`REVIEW_ONLY`の完了条件は、review-onlyに加える。バグ修正では`REPRODUCTION`に証拠の段階と修正前後の出力があり、testより下の段階なら、不具合の修正を確かめる完了条件がreview-onlyに加わっている。`kind: feature`のbriefでは、`REPRODUCTION`に、変更前の実行の出力のパス、失敗したテストの数、失敗の原因がある。Phase 3.2の差し戻しを直した報告では、`REWORK`に、動作の誤りごとの崩れた前提、選んだ方針、比べた入力と件数と、`FIXES`の番号ごとの結果がある。不足はimplementerに1回だけ補わせ、それでも足りなければ`BLOCKED`と同じ原因調査へ進む。`progress.md`の完了条件の状態とreview-onlyの印を書き直す
      3. 全検査が通る(`<name>`は`implement`)。変更と無関係に見えるテストだけが落ちたら、そのテストを単独で2回まで実行し直す。単独では通り、失敗が変更ファイルを通らないと示せれば、flakyとしてImplementation Notesと`progress.md`に記録して先へ進む
 
      すべて通れば、手順3へ進む

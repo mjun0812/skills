@@ -44,7 +44,7 @@ Take a brief written by [`mjun-start`](../mjun-start/README.md), or a standalone
 ## Dependencies
 
 - Skills: [`git-commit`](../../git/git-commit/README.md), [`github-pr-create`](../../github/github-pr-create/README.md), [`mjun-start`](../mjun-start/README.md)
-- Files of other mjun-* skills read by relative path: `principles/` of [`mjun-principles`](../mjun-principles/README.md), `SKILL.md` and `templates/feature.md` of [`mjun-verify`](../mjun-verify/README.md), and `SKILL.md` and `scripts/` of [`mjun-rule-lint`](../mjun-rule-lint/README.md). These skills must be installed together with this one
+- Files of other mjun-* skills read by relative path: `SKILL.md` and `principles/` of [`mjun-principles`](../mjun-principles/README.md), `SKILL.md` and `templates/feature.md` of [`mjun-verify`](../mjun-verify/README.md), and `SKILL.md` and `scripts/` of [`mjun-rule-lint`](../mjun-rule-lint/README.md). These skills must be installed together with this one
 - Optional: [`agent-browser`](https://github.com/vercel-labs/agent-browser), which the verifier uses to operate changes that have a screen in a real browser
 - `git`, `gh`, `zsh`, and `shasum`. Optionally `gitleaks` (without it, the secrets check reports `NOT_RUN`)
 
