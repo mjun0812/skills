@@ -39,7 +39,7 @@
   3. 実装: contractを先に分けず、全完了条件を1つのimplementer SubAgentに渡す。implementerが実装と検査を作り、メイン会話が検査(`scripts/run_checks.sh`)と機械的な確認(`scripts/check_mechanical.sh`)を実行して、通った変更をcommitする。implementerが1回で終えられなかったときだけ、そこまでをcommitして、残りの完了条件を新しいimplementerに渡す。実装したdecisionのうち、より単純な方法や既存の慣例を採らなかったものと、制約やtrade-offを受け入れたものは、理由をcommitの本文に書く。検査を通せないときは、debugger SubAgentが原因を分類する。それでも満たせない完了条件が残れば、満たした完了条件までをcommitして`PARTIAL`で終える。
   4. レビューと実物の確認: 実装の後に、branch全体を2つのSubAgentが並行して1回ずつ確かめる。reviewerはコードを敵対的に読み、verifierは完了条件を1件ずつ実物の操作で確かめる。両方の指摘は、まとめて1回で直す。差し戻して確かめ直すのは、動作の誤り(完了条件の未達、回帰、範囲外の変更など)だけで、直した差分だけを見る(2周まで。収束しなければdebuggerが原因を分類する)。検査の不足、規約の違反、事実と違う文書は、直した後に検査を通して終え、レビューし直さない。引用できる規約の無い好みの指摘は出さない。動作の誤りを直すときは、指摘された入力だけでなく、崩れた前提を直し、入力の組み合わせを変更前の版と比べて、同じ原因の別の失敗を残さない。判定は`GO`、`MANUAL_VERIFY_REQUIRED`(人間が確かめることを結果に示す)、`NO-GO`(収束せずに中止)のどれかである。2回以上出た規約の指摘は、localのlintにする。
   5. 配送: 残りの変更をcommitし、base branchへ`git rebase`で再同期して検査をやり直す(conflictは自動で解決せず中止する)。`--pr`は、PRを作り、`Source: #N`があれば本文に`Closes #N`があることを確かめる。`--no-pr`は、commitで終える。`--merge`は、メインrepositoryがbase branchをcheckoutしていて未commit変更が無いときだけ`git merge --ff-only`で取り込み、pushはしない。配送を終えたbriefは`status: done`にし、以後の逆引きから外す。
-  6. 結果と後片付け: `## 実装結果`として、`COMPLETE`か`PARTIAL`、PR、検査、Acceptance Criteriaごとの判定と証拠、未達の完了条件、Follow-upsなどを示す。この実行で作ったworktreeは、成果を失わない範囲で片付ける。`--pr`と`--merge`で成功したときはworktreeとlocal branchを削除し、`--no-pr`ではworktreeだけを削除する。失敗や中止ではworktreeとbranchを残して報告する。
+  6. 結果と後片付け: `## 実装結果`として、`COMPLETE`か`PARTIAL`、PR、検査、Acceptance Criteriaの判定の件数と通らなかったもの、未達の完了条件、Follow-upsなどを示す。この実行で作ったworktreeは、成果を失わない範囲で片付ける。`--pr`と`--merge`で成功したときはworktreeとlocal branchを削除し、`--no-pr`ではworktreeだけを削除する。失敗や中止ではworktreeとbranchを残して報告する。
 
 ## 依存
 

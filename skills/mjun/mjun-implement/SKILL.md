@@ -99,18 +99,24 @@ SubAgentのモデルと推論設定は、作業の難しさに応じて実行環
 
 SubAgentへの文脈は、親が書いたファイルのパスで渡す。LLMは入力を読むより出力を書くほうがずっと遅く、テンプレートやcontractを起動のたびにpromptへ書き写すと、その時間がすべて待ちになる。
 
-- 受け渡しディレクトリ `<run-dir>` は `<repo-root>/.mjun/runs/<branch-name>/` (Git管理外) とする。最初のSubAgentを起動する前に作り、次を置く
-  - 使うroleの手順。テンプレート`<skill-dir>/templates/<role>-prompt.md`の後ろに、そのroleの原則をつなげて、`<run-dir>/<role>-prompt.md`に置く。implementerには、原則の索引(`<skill-dir>/../mjun-principles/SKILL.md`のfrontmatterより後)をつなげる(`{ cat <テンプレート>; sed '1,/^---$/d' <索引>; } > <run-dir>/implementer-prompt.md`)。ほかのroleには、[references/subagent.md](references/subagent.md)の表で決まる原則のファイル(`<skill-dir>/../mjun-principles/principles/`)をつなげる(`cat <テンプレート> <原則のファイル…> > <run-dir>/<role>-prompt.md`)。原則を別のファイルの一覧で渡すと、SubAgentはほとんど読まない。手順と同じファイルにあれば、手順と一緒に読まれる
-  - 全roleに共通の約束 `<skill-dir>/templates/common.md`
-  - contract (sourceのMarkdown) を `contract.md` として
-  - 全原則`<skill-dir>/../mjun-principles/principles/*.md`を`<run-dir>/principles/`に。索引と種類の観点は原則をファイル名で指すので、roleの手順につなげていない原則も読めるようにしておく
-  - briefなら、`kind` に対応する観点 `<skill-dir>/templates/kind-<kind>.md`。種類ごとに重視する確かめ方 (バグ修正の再現と原因、refactoringの振る舞い不変、性能改善の計測、新規機能のテスト先行) を、implementerとreviewerにそろえて渡すためである
-- 作業の状況を`<run-dir>/progress.md`に書く。implementer、reviewer、debuggerが同じファイルを読む。状況が変わったら、次のSubAgentを起動する前に書き直す。次の5つを書く
-  - Phase 1の実装方針
-  - 完了条件の一覧。contractの完了条件(briefでは`完了条件`、設計docでは本文の受け入れ基準)を、文を変えずに上から番号を振って写す。1件ごとに、満たしたかどうかを添え、自動の検査で確かめられない完了条件にはreview-onlyの印を付ける。contractに無い完了条件は足さない
-  - 採用済みの`CHECK_FILES`
-  - 検査のファイルのパスと、その実行コマンド
-  - Implementation Notes (既知のflakyテストを含む)
+- 受け渡しディレクトリ`<run-dir>`は`<repo-root>/.mjun/runs/<branch-name>/` (Git管理外)とする。最初のSubAgentを起動する前に、次のコマンドで作る。標準入力には、Phase 1の実装方針を渡す。手で作ると、ファイルを書き写す時間がすべて待ちになる
+
+  ```bash
+  zsh <skill-dir>/scripts/prepare_run.sh <repo-root> <worktree> <source> <検証コマンド>... <<'EOF'
+  <実装方針>
+  EOF
+  ```
+
+  scriptは次を置く
+  - roleごとの手順`<role>-prompt.md`。テンプレートの後ろに、そのroleの原則をつなげたもの。implementerには原則の索引を、ほかのroleにはそのroleの原則の本文をつなげる。原則を別のファイルの一覧で渡すと、SubAgentはほとんど読まない。手順と同じファイルにあれば、手順と一緒に読まれる
+  - 全roleに共通の約束`common.md`、contract (sourceのfrontmatterより後)の`contract.md`、全原則の`principles/`
+  - briefなら、`kind`に対応する観点`kind-<kind>.md`。種類ごとに重視する確かめ方(バグ修正の再現と原因、refactoringの振る舞い不変、性能改善の計測、新規機能のテスト先行)を、implementerとreviewerにそろえて渡すためである
+  - 検査のファイル`checks.txt`と、採用済みの検査の控え`checks.adopted.txt`
+  - 作業の状況`progress.md`。実装方針、完了条件の一覧、採用済みの`CHECK_FILES`、検査のファイルのパスと実行コマンド、Implementation Notesを持つ。完了条件の一覧は、contractの`## 完了条件`を、文を変えずに上から番号を振ったもので、1件ごとに、満たしたかどうかと、自動の検査で確かめられないことを表すreview-onlyの印が付く
+  - verifierに渡す`verify.md`。完了条件の一覧と、検証手順、一時データ、証拠、結果のファイルの置き場所を持つ
+
+- sourceに`## 完了条件`のchecklistが無いとき(設計doc)は、本文の受け入れ基準を、文を変えずに1行に1件書いたファイルを作り、`--conditions <file>`で渡す。contractに無い完了条件は足さない
+- `progress.md`は、implementer、reviewer、debuggerが同じファイルを読む。状況が変わったら、次のSubAgentを起動する前に書き直す
 - 起動promptは次の形にする。ファイルの内容は書き写さず、本文にはそのroleだけに渡すものを書く
 
   ```text
@@ -128,23 +134,23 @@ SubAgentへの文脈は、親が書いたファイルのパスで渡す。LLMは
 
 実装を始める前に、repositoryの正規の検証コマンドを`TEST_COMMANDS` / `LINT_COMMANDS` / `BUILD_COMMANDS` / `SMOKE_COMMANDS`として洗い出す。repositoryの自動化が既に使っているものを優先する。`SMOKE_COMMANDS`は、起動して最初の利用可能な状態に達することを確かめるコマンドで、宣言されているものだけを使い、無ければ空にする。メインrepositoryに`.mjun/lint/`があれば、`zsh <skill-dir>/../mjun-rule-lint/scripts/run_local_lint.sh <worktree> <base-branch>`を`LINT_COMMANDS`に加える。mjun-rule-lintが作る、repositoryに含めないlocalのlintで、base branchから追加・変更したファイルだけを見る。
 
-検査のコマンドは、検査のファイル`<run-dir>/checks.txt`にまとめる。1行に1コマンドで、空行と`#`で始まる行は実行されない。親は、最初のSubAgentを起動する前に、洗い出した検証コマンドをここに書く。implementerは、完了条件ごとの検証コマンドを、`# <完了条件の番号>`の行に続けて足す。コマンドを報告や`progress.md`に書かせないのは、書き写すたびに、書く時間が待ちになるからである。
+検査のコマンドは、検査のファイル`<run-dir>/checks.txt`にまとめる。1行に1コマンドで、空行と`#`で始まる行は実行されない。洗い出した検証コマンドは、`prepare_run.sh`の引数で渡すと、ここに入る。implementerは、完了条件ごとの検証コマンドを、`# <完了条件の番号>`の行に続けて足す。コマンドを報告や`progress.md`に書かせないのは、書き写すたびに、書く時間が待ちになるからである。
 
-検査は、親もimplementerも`zsh <skill-dir>/scripts/run_checks.sh <worktree> <run-dir> <name> <run-dir>/checks.txt`で実行する(`<name>`は`implement`のような実行ごとの名前)。`progress.md`には、`<name>`を`implement`にしたコマンドを書く。
+検査のファイルは、`zsh <skill-dir>/scripts/run_checks.sh <worktree> <run-dir> <name> <run-dir>/checks.txt`で実行する(`<name>`は`implement`のような実行ごとの名前)。implementerは`progress.md`にあるこのコマンドで、親は下の全検査で実行する。
 
 - scriptはworktreeの内容の指紋(commitしても変わらない)ごとに成功を記録し、同じ内容で成功済みのコマンドは実行せず`CACHED (PASS)`と返す。だから、implementerが報告の前に実行した検査を親が実行し直しても、同じコマンドを後の手順で何度実行しても、内容が変わっていなければ時間はかからない
 - SubAgentには要約 (`summary.md`) とログのパスを渡し、出力を書き写さない。親は失敗したコマンドのログだけを読む
 - `FAIL (worktreeを書き換えた)` は、formatterの自動修正やlockfileの更新などで内容が変わったことを示す。失敗と同じに扱う
 - toolのtimeoutに収まらない見込みなら、検査のファイルを分けて実行する
 
-判断の要らない確認は、親が`zsh <skill-dir>/scripts/check_mechanical.sh <worktree> <base> --out <結果のファイル>`でまとめて行う。足した行のTODO類、内部の識別子、secretsを見る。reviewerが同じ確認を自分で回すと、手順と結果が毎回揺れ、判断が要る項目に使う時間も減る。だからreviewerには結果のファイルを渡す。commit済みの変更と未commitの変更の両方を見る。
+判断の要らない確認(足した行のTODO類、内部の識別子、secrets)は、全検査が`check_mechanical.sh`で行い、結果を`<run-dir>/mechanical.md`に置く。reviewerが同じ確認を自分で回すと、手順と結果が毎回揺れ、判断が要る項目に使う時間も減る。だからreviewerには結果のファイルを渡す。commit済みの変更と未commitの変更の両方を見る。
 
-以下、検査のファイルを`run_checks.sh`で実行し、`check_mechanical.sh <worktree> <base-branch> --out <run-dir>/mechanical.md`を実行することを、全検査と呼ぶ。
+以下、`zsh <skill-dir>/scripts/full_checks.sh <worktree> <run-dir> <name> <base-branch>`を実行することを、全検査と呼ぶ。検査のファイルと機械的な確認を実行し、親が判断するものだけを出力する。成功しなかった検査、機械的な確認の検出、検査の行(`# <番号>`)が無い完了条件、採用済みの検査から消えた行である。終了コードは、すべて成功なら0、失敗があれば1、検査は成功したが検査の行が無い完了条件か消えた行があれば3である。
 
 検査ファイルは次のように扱う。
 
 - `CHECK_FILES`は、implementerが作成・変更した検査ファイル(テスト、fixture、テストヘルパー)を指す
-- 親がcommitした時点の検査のファイルの行が、採用済みの検査である。親は、検査のファイルを書いたときと、commitのたびに、その内容を`<run-dir>/checks.adopted.txt`に写しておく
+- 親がcommitした時点の検査のファイルの行が、採用済みの検査である。`prepare_run.sh`と、commitのたびに`commit_checked.sh`が、その内容を`<run-dir>/checks.adopted.txt`に写す
 - 採用済みの検査を後から直すときは、期待値を実装に合わせて弱めず、変えたファイル・コマンドと理由をRun Logに残す
 
 #### Phase 3の間の約束
@@ -162,7 +168,6 @@ SubAgentへの文脈は、親が書いたファイルのパスで渡す。LLMは
 
 必要になった時点で次を読む。読んでいない手順を記憶で補わない。
 
-- [references/subagent.md](references/subagent.md): roleごとに渡す実装と検証の原則。最初のSubAgentを起動する前に読む
 - [references/implementation.md](references/implementation.md): Phase 3.1 (実装と親の検査)、Run Logの形式。implementerを起動する前に読む
 - [references/recovery.md](references/recovery.md): Phase 3.1' (debuggerによる原因調査)と、満たせない完了条件が残ったときの扱い。次のどれかのときに読む: implementerが`BLOCKED`を返した / 差し戻しが2周に達した / 引き継いでも満たした完了条件が増えなかった
 - [references/validation-and-delivery.md](references/validation-and-delivery.md): Phase 3.2 (レビューと実物の確認)、Phase 4 (commitとPR作成・merge)、Phase 5 (結果の表示)、Phase 6 (worktreeクリーンアップ)。Phase 3.1を終えたときに読む

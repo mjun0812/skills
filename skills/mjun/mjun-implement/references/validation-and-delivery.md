@@ -9,20 +9,15 @@ branch全体を、reviewerとverifierが並行して1回ずつ確かめ、指摘
 1. Phase 2でverify-authorを起動していれば、その完了を待ち、今回作った検証用のdetached worktreeを`git worktree remove <worktree-path>-verify`で削除する。未commit変更などで削除できなければパスと理由を報告する。作れなかったとき(build・起動ができない、手順を通しで動かせない)は、原因をPhase 5で示し、検証手順なしで続ける
 2. reviewerとverifierを、並行して新しく起動する
    - reviewerには`progress.md`を渡す。起動する前に、採用済みの検査を変えていれば変更前後と理由を、それにimplementerのStatus Report (参照用)を足しておく。起動promptの本文には、Phase 3.1の全検査の`summary.md`と`mechanical.md`のパス、`ROUND: 1`を書く
-   - verifierには`<run-dir>/verify.md`を書いて渡す。中身は次のとおり
-     - 完了条件の一覧。`progress.md`と同じ番号で写す
-     - メインrepositoryに `.mjun/verify/README.md` があれば、そのパス。無ければ、無いことを書く
-     - 一時データの置き場所 `<run-dir>/verifier/`
-     - 証拠の置き場所 `<repo-root>/.mjun/evidence/<branch-name>/`。`<run-dir>` と違って片付けで消さないのは、人間がPR作成などの後にこの証拠で確かめるためである
-     - 検査のファイルのパス。確かめ方の手がかりとして渡すもので、検査が通ることは証明として扱わせない
+   - verifierには、`prepare_run.sh`が作った`<run-dir>/verify.md`を渡す。証拠の置き場所`<repo-root>/.mjun/evidence/<branch-name>/`を、`<run-dir>`と違って片付けで消さないのは、人間がPR作成などの後にこの証拠で確かめるためである
 3. 両方の報告がそろってから、`## Review Verdict`と`## Verification Report`をパースする。片方の報告だけで直し始めると、もう片方が確かめている内容が変わるからである
-   - 親は、`AC_RESULTS` と `RESULTS` が全完了条件を覆っていることと、`PASS` の証拠に挙げられたファイルが実在することを確かめる。`AC_RESULTS` に足りない完了条件は、1回だけ再要求する。`RESULTS` に無い完了条件と、証拠のファイルが無い `PASS` は、`INCONCLUSIVE` として扱う。`git status --porcelain` が空でなければ、verifierが `LEFTOVER_FILES` に挙げた検証で生じたファイルを、親が消す
+   - 親は、`AC_RESULTS`が全完了条件を覆っていることを確かめ、足りない完了条件は1回だけ再要求する。verifierの結果は、`zsh <skill-dir>/scripts/check_verification.sh <worktree> <run-dir>`で完了条件の一覧と照らす。scriptが挙げた、結果の無い完了条件と、証拠のファイルが無い`PASS`は、`INCONCLUSIVE`として扱う。worktreeに残った未commitのファイルが挙がれば、verifierが`LEFTOVER_FILES`に挙げた検証で生じたファイルを、親が消す
    - `FINDINGS`、`FAIL`、`FIXES`のどれも無ければ、手順5へ進む
    - どれかがあれば、すべてを1回にまとめて、最後に実装したimplementerに渡す。報告はPhase 3.1の手順2と同じく親が確かめ、全検査(`<name>`は`review`)を通してcommitする
    - `FINDINGS`も`FAIL`も無く`FIXES`だけなら、commitする前に、親が`git diff`で、直した箇所が`FIXES`の範囲に収まっていることと、`REWORK`の`振る舞いの変更`が`none`であることを確かめて、手順5へ進む。reviewerもverifierも起動し直さない。範囲を超えていれば超えた分を戻させ、振る舞いが変わっていれば手順4へ進む
 4. 動作を直したときは、直した差分だけを確かめる。起動済みのreviewerとverifierを継続し(継続できなければ新しく起動して、前回の報告を渡す)、並行して動かす
    - reviewerには、直す前のcommit、前回の `FINDINGS` と `FAIL`、implementerの `REWORK`、新しい検査結果のパス、`ROUND` を渡す
-   - verifierには、前回 `FAIL` だった完了条件と、`REWORK` の `振る舞いの変更` に挙がった完了条件だけを渡す。前回 `PASS` の残りは、その判定を使う
+   - verifierには、前回`FAIL`だった完了条件と、`REWORK`の`振る舞いの変更`に挙がった完了条件だけを渡す。verifierは結果のファイルのその行だけを書き直すので、前回`PASS`の残りは、その判定を使う
    - `FINDINGS`か`FAIL`が残れば、手順3と同じくまとめて直させ、もう一度この手順を行う。差し戻しは合わせて2周までとし、その後も残ればPhase 3.1'のdebuggerへ進む。前回と同じ指摘や失敗が繰り返されたとき、指摘が検査やcontractの誤りを示すときは、2周を待たずにdebuggerへ進む。それでも収束しなければ中止し、残った動作の誤りを示す
 5. 判定する
    - 全検査が成功し、動作の誤りが残っておらず、全完了条件が`PASS` → `GO`
@@ -31,7 +26,7 @@ branch全体を、reviewerとverifierが並行して1回ずつ確かめ、指摘
 
 Run Logの `feature:` 行に、`review=<周回数>`、`reject=`、`fixes=<件数>`、`verify=PASS <n>, FAIL <n>, INCONCLUSIVE <n>` (最後の判定)、`validation=<GO | MANUAL_VERIFY_REQUIRED | NO-GO>` を残す。
 
-判定が `GO` か `MANUAL_VERIFY_REQUIRED` で、`.mjun/verify/README.md` があれば、親が今回の機能を機能マップへ足す。verifierが `PASS` とした完了条件のうちユーザーから見える振る舞いを、[機能ファイルの形](../../mjun-verify/templates/feature.md)で `.mjun/verify/features/<feature>.md` に書き、`features/README.md` の索引に足す。同じ機能のファイルが既にあれば、その小機能と操作を直す。書くのは、verifierが実際に行った操作、観察した結果、残した証拠だけである。
+判定が`GO`か`MANUAL_VERIFY_REQUIRED`で、`.mjun/verify/README.md`があれば、親が今回の機能を機能マップへ足す。verifierが`PASS`とした完了条件のうちユーザーから見える振る舞いを、[機能ファイルの形](../../mjun-verify/templates/feature.md)で`.mjun/verify/features/<feature>.md`に書き、`features/README.md`の索引に足す。同じ機能のファイルが既にあれば、その小機能と操作を直す。書くのは、結果のファイルと証拠にある、verifierが実際に行った操作、観察した結果、残した証拠だけである。
 
 ### 規約の指摘をlintにする
 
@@ -54,7 +49,7 @@ Run Logの `feature:` 行に、`review=<周回数>`、`reject=`、`fixes=<件数
 5. `--merge`: lint-authorが動いていれば、先に完了を待つ。lint-authorはメインrepositoryのworking treeで既存の違反を数えるので、mergeで動かすとぶつかるからである。次に、メインrepositoryのworking treeが `<base-branch>` をcheckoutしていて未commit変更が無いことを確かめ、そこで `git merge --ff-only <branch-name>` を実行する。条件を満たさない、またはfast-forwardできなければmergeせず、worktreeとbranchを残して報告する。pushはしない。Phase 5へ進む
 6. `--pr`: `github-pr-create` skillでPRを作る。push、PRのタイトルと本文、PR作成は連結先skillが行うので、手順を再実装しない
    - Phase 1で決めた出力言語を `language` として渡す
-   - verifierが `.mjun/evidence/<branch-name>/` に残した画像があれば、パスと、画像ごとの完了条件を渡し、検証結果の節に添付させる。verifierの `PASS` のコマンドと出力は、PR本文の検証の根拠として渡す
+   - verifierが`.mjun/evidence/<branch-name>/`に残した画像があれば、パスと、画像ごとの完了条件を渡し、検証結果の節に添付させる。結果のファイルの`PASS`の行と証拠は、PR本文の検証の根拠として渡す
    - briefが`Source: #N`を持つなら、そのIssue番号を`spec`引数として渡す(PR本文の`Closes #N`になる)
 7. `--pr` の結果を確かめる。`gh pr view <url> --json url,state` でURLと状態を見る。`Source: #N` を持つbriefでは本文に `Closes #N` があることを確かめ、無ければ `gh pr edit --body-file` で足す。PRのタイトルと本文 (`gh pr view <url> --json title,body`) にID検査を `text` で実行し、検出されたら `gh pr edit` で直す。PR作成に失敗したら、worktreeを片付けずにエラーを伝えて中止する
 8. 選ばれたところまで進め終えたら (`--pr` はPR作成の成功後、`--no-pr` はcommitの完了後、`--merge` はmergeの成功後)、briefを起点にした場合は、briefの `status` を `done` にする。以降、このbriefはIssue番号からの逆引きの対象から外れる
@@ -92,7 +87,7 @@ Run Logの `feature:` 行に、`review=<周回数>`、`reject=`、`fixes=<件数
 - PR: PRのURL。`--no-pr`なら「PRなし。成果はbranch `<name>`にある」、`--merge`なら「PRなし。`<base-branch>`へfast-forward merge済み」、`PARTIAL`なら「未作成。満たした完了条件までのcommitはbranch `<name>`にある」
 - 変更概要: ファイル数、追加/削除行数 (`git diff --stat <base>..HEAD`)
 - Checks: 検査の数と結果。review-onlyの完了条件があれば、その番号と自動検査で覆えなかった理由
-- AC coverage: verifierの判定ごとの件数(PASS / FAIL / INCONCLUSIVE)と、完了条件ごとの判定と証拠(コマンドと出力、または証拠のファイル)
+- AC coverage: verifierの判定ごとの件数(PASS / FAIL / INCONCLUSIVE)、`PASS`でない完了条件の番号と判定と理由、結果のファイルのパス
 - Validation: Phase 3.2の判定(GO / MANUAL_VERIFY_REQUIRED。`PARTIAL`では「未実施」)。`INCONCLUSIVE`の完了条件は、verifierが確かめられなかった理由と、手動で確かめる手順を示す。review-onlyの完了条件は、人間が確かめることを1行ずつ、画像があればそのパスと一緒に示す。Phase 2で検証手順を作ったときはそのことを、作れなかったときは原因を1行で示す。機能マップへ書いた機能ファイルのパスも示す
 - Base sync: CLEAN / FIXED (修正内容) / CONFLICT (衝突ファイル) (`PARTIAL` では「未実施」)
 - Run Log: 引き継ぎの回数、レビューの周回数、差し戻しの要約、まとめて直した件数
