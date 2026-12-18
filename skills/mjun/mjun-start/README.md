@@ -35,7 +35,7 @@ It is also used when [`mjun-implement`](../mjun-implement/README.md) hands over 
   - A fix for incorrect behavior is a bug fix even when the fix is one line, because keeping a reproduction test is what supports the quality of a bug fix.
   - A defect whose "correct behavior" is not fixed by any document, code, or test is a specification decision, so it is a new feature.
   - A small change is limited to cases where one module changes, the format of persisted data and existing public behavior stay the same, and no decision is left for a human. If any of these fails, use the kind that fits. A change to the format of persisted data is a new feature even when it is small.
-  - Work that does not fit in one task (expected to have more than 24 completion conditions, or a refactoring that spreads beyond one module) is also written as one brief. `mjun-implement` splits it into tasks and implements them in order on one branch. Because a wrong scope is costly to redo, after writing the brief it shows the completion conditions and the scope and confirms them once, even when no decision is left for a human.
+  - Large work (expected to have more than 24 completion conditions, or a refactoring that spreads beyond one module) is also written as one brief. `mjun-implement` implements it on one branch without splitting the brief. Because a wrong scope is costly to redo, after writing the brief it shows the completion conditions and the scope and confirms them once, even when no decision is left for a human.
   - A request that mixes kinds is split and done in order when it can be split, and otherwise handled as the heavier kind.
 - When the request is an Issue number, it fetches the Issue with `gh issue view` and stops if it is closed. If an active brief under `.mjun/briefs/` has `Source: #N`, the work continues that brief and goes to `mjun-implement`.
 - It asks once at the start how far to go (up to a PR, or up to a commit). For a small change you choose from "create a PR / commit only", and otherwise from `--pr` / `--no-pr` / `--merge` of `mjun-implement`. Without a GitHub remote, the PR option is not offered.
@@ -45,7 +45,7 @@ It is also used when [`mjun-implement`](../mjun-implement/README.md) hands over 
   3. Fix the requested scope until the test from step 2 passes. If a touched file has an existing violation of the repository's conventions, fix it as far as that is possible without changing behavior. Document the new behavior in user-facing docs such as the README.
   4. Run the lint, type checks, and tests relevant to the change, chosen from the repository's automation (CI config, task runner, manifests). If `.mjun/lint/` exists, the local lint is added too.
   5. When new behavior is added, run the app once and observe the behavior as in the request's example.
-  6. Check that no `.mjun/` path or internal identifier such as a task ID is left in the repository, and reread the diff.
+  6. Check that no `.mjun/` path is left in the repository, and reread the diff.
   7. Commit with `git-commit`. When creating a PR, call `github-pr-create` next.
   8. List the decisions it made, one per line, in the report.
 - For every kind except a small change, it writes the facts collected from the request into `.mjun/briefs/<slug>.md` and hands it to `mjun-implement`. The brief's `完了条件` (completion criteria) is the definition of success, and `範囲` (scope) becomes the Boundary. What is collected for each kind is below. The brief is kept after the work ends, and `mjun-implement` appends a Run Log to it.
@@ -61,7 +61,7 @@ It is also used when [`mjun-implement`](../mjun-implement/README.md) hands over 
 ## Dependencies
 
 - Skills: [`mjun-implement`](../mjun-implement/README.md), [`git-commit`](../../git/git-commit/README.md), [`github-pr-create`](../../github/github-pr-create/README.md)
-- It reads `references/task-planning.md`, `templates/kind-*.md`, `scripts/run_checks.sh`, and `scripts/check_internal_ids.sh` of `mjun-implement`, `scripts/run_local_lint.sh` of [`mjun-rule-lint`](../mjun-rule-lint/README.md), and `principles/` of `mjun-principles`, by relative path, so `mjun-implement`, `mjun-rule-lint`, and `mjun-principles` must be installed together
+- It reads `templates/kind-*.md`, `scripts/run_checks.sh`, and `scripts/check_internal_ids.sh` of `mjun-implement`, `scripts/run_local_lint.sh` of [`mjun-rule-lint`](../mjun-rule-lint/README.md), and `principles/` of `mjun-principles`, by relative path, so `mjun-implement`, `mjun-rule-lint`, and `mjun-principles` must be installed together
 - `git`, `zsh`, `mktemp`, and `gh` (to fetch Issues and to check for a GitHub remote)
 
 See [SKILL.md](SKILL.md) for the full procedure.

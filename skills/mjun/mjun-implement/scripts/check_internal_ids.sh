@@ -1,5 +1,5 @@
 #!/usr/bin/env zsh
-# repositoryに残るものやGitHubへ出すものに、作業の内部の識別子 (task ID、.mjun/のパス) が無いかを検出する。
+# repositoryに残るものやGitHubへ出すものに、作業の内部の識別子 (.mjun/のパス) が無いかを検出する。
 # usage:
 #   check_internal_ids.sh diff <base>   # <base>からの変更で追加した行と、変更・追加したファイルの名前 (未追跡のファイルを含む)
 #   check_internal_ids.sh log <range>   # <range>のcommit message (例: HEAD~1..HEAD)
@@ -7,8 +7,7 @@
 # exit: 0 = 検出なし、1 = 検出あり (場所と行を出力)、2 = 使い方の誤り
 set -euo pipefail
 
-# 小文字で照合する
-pattern='(^|[^a-z0-9])t-[0-9][0-9][0-9]([^a-z0-9]|$)|[.]mjun/'
+pattern='[.]mjun/'
 
 usage() {
     print -u2 "usage: ${0:t} diff <base> | log <range> | text [file]"
@@ -19,7 +18,7 @@ usage() {
 match() {
     awk -F '\t' -v pat="$pattern" '{
         body = $0; sub(/^[^\t]*\t/, "", body)
-        if (tolower(body) ~ pat) print $1 ": " body
+        if (body ~ pat) print $1 ": " body
     }'
 }
 

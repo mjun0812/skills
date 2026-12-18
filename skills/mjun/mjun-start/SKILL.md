@@ -29,7 +29,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, Bash(git:*), Bash
 
 - 動作の誤りを直すものは、修正が1行でもバグ修正にする。再現テストを残すことが、バグ修正の品質を支えるからである
 - 「正しい動作」が文書、コード、テストのどれでも決まっていない不具合は、バグではなく仕様の判断なので、新規機能にする
-- 1つのtaskに収まらない作業 (完了条件が24件を超える見込みのもの、1つのmoduleに収まらないrefactoring) も、1つのbriefに書く。mjun-implementが[分解規則](../mjun-implement/references/task-planning.md#分解規則)でtaskに分け、同じbranchで順に実装する。実装が長くなり、範囲を誤ったときの手戻りが大きいので、briefを書いたら、人間が決める分岐が無くても、完了条件と範囲を見せてAskUserQuestionで1回確かめる
+- 大きな作業(完了条件が24件を超える見込みのもの、1つのmoduleに収まらないrefactoring)も、1つのbriefに書く。mjun-implementは、briefを分けずに1つのbranchで実装する。実装が長くなり、範囲を誤ったときの手戻りが大きいので、briefを書いたら、人間が決める分岐が無くても、完了条件と範囲を見せてAskUserQuestionで1回確かめる
 - 小さな変更は、[条件](references/direct.md#条件)を1つでも外れたら、合う種類にする。永続化するデータの形式を変える変更は、実装後に気付いても既存のデータを戻せないので、規模が小さくても新規機能にする
 - 複数の種類を含む依頼は、分けられるなら分けて順に進める。分けられなければ重いほうの種類で扱う
 
@@ -55,7 +55,7 @@ mjun-implementは、Skill toolで `mjun-implement .mjun/briefs/<slug>.md <どこ
 - 小さな変更のつもりが、既存の振る舞いの誤りを直していると分かった → バグ修正
 - 小さな変更・refactoring・性能改善のつもりが、既存の振る舞いを変える必要があると分かった → 新規機能
 - バグの「正しい動作」が決まっていない、または変えるべきだと分かった → 新規機能
-- refactoringが1つのtaskに収まらないと分かった → briefの範囲を広げ、完了条件と範囲を人間に1回確かめる (mjun-implementがtaskに分ける)
+- refactoringが1つのmoduleに収まらないと分かった → briefの範囲を広げ、完了条件と範囲を人間に1回確かめる
 - 小さな変更のつもりが、条件を外れると分かった(人間の決めるべき分岐を見つけた、変更が複数のmoduleに広がる、永続化するデータの形式を変える必要が出たなど) → 新規機能
 - mjun-implementが、contractと現実の矛盾 (debuggerの `RETURN_TO_SOURCE`) やbriefの不足で止まった → 新規機能。briefと止まった理由を素材として渡す
 
