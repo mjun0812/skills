@@ -76,7 +76,7 @@ briefの参照と更新は、メインrepositoryの絶対パスで行う。`.mju
 2. base branchから手順1のbranchと専用worktreeを作る。失敗したら中止する
 3. 作成したworktreeの絶対パスを `<worktree-path>` とする
    - `<worktree-path>/.mjun` が無ければ `ln -s <repo-root>/.mjun <worktree-path>/.mjun` を張る。無いと、worktree内から相対パスで行ったbriefの更新が失われる
-4. メインrepositoryに`.mjun/verify/README.md`が無ければ、verify-authorを新しく起動し、完了を待たずにPhase 3へ進む。検証手順はアプリの今の振る舞いを書くものなので、実装を待たなくてよい。実装中のworktreeとぶつからないよう、`git worktree add --detach <worktree-path>-verify <base-branch>`でbase branchを別のworktreeに出し、`.mjun`のsymlinkを張って、そこを作業ディレクトリにする。起動promptには、`<skill-dir>/../mjun-verify/SKILL.md`の絶対パスを読んで`--auto`で従うこと、作業ディレクトリ、証拠の置き場所`<repo-root>/.mjun/evidence/<branch-name>/verify-author/`、一時データの置き場所`<run-dir>/verify-author/`を書く
+4. メインrepositoryに`.mjun/verify/README.md`が無ければ、verify-authorを新しく起動し、完了を待たずにPhase 3へ進む。検証手順はアプリの今の振る舞いを書くものなので、実装を待たなくてよい。実装中のworktreeとぶつからないよう、`git worktree add --detach <worktree-path>-verify <base-branch>`でbase branchを別のworktreeに出し、`.mjun`のsymlinkを張って、そこを作業ディレクトリにする。起動promptには、`<skill-dir>/templates/verify-author-prompt.md`の絶対パスを読んで従うこと、作業ディレクトリ、証拠の置き場所`<repo-root>/.mjun/evidence/<branch-name>/verify-author/`、一時データの置き場所`<run-dir>/verify-author/`を書く
 
 ### Phase 3: 実装
 
@@ -87,7 +87,7 @@ role:
 - implementer ([templates/implementer-prompt.md](templates/implementer-prompt.md)): contractの完了条件を実装し、必要な検査を作って実行し、`## Status Report`を返す。バグ修正では、修正前後の証拠(再現テスト、届かなければ実物での観察か計測)を取る
 - verifier ([templates/verifier-prompt.md](templates/verifier-prompt.md)): 画面の表示や操作を述べる完了条件のうち、検査が実物の画面を操作していないものがあるときだけ起動する。実装に関わっていないfresh contextで、渡された完了条件を1件ずつ実物の操作で確かめ、`## Verification Report`を返す
 - debugger ([templates/debugger-prompt.md](templates/debugger-prompt.md)): 差し戻しが収束しないとき、またはBLOCKEDのときに、root causeを分類して `## Debug Report` を返す
-- verify-author: 検証手順(`.mjun/verify/`)の無いrepositoryで、Phase 2の後に実装と並行して、mjun-verifyを `--auto` で実行して検証手順を作る
+- verify-author ([templates/verify-author-prompt.md](templates/verify-author-prompt.md)): 検証手順(`.mjun/verify/`)の無いrepositoryで、Phase 2の後に実装と並行して、アプリを起動・操作して確かめる検証手順と機能マップを作る
 - lint-author: Phase 3.2の判定の後にPhase 4と並行して、レビューで2回以上出た書き方の指摘を、mjun-rule-lintを `--auto` で実行してlocalのlintにする
 
 debugger、verify-author、lint-authorは毎回新しく起動する(fresh context)。レビューはPhase 3.2で親が行う。verifierは1周目だけ新しく起動し、直した差分の確認は同じSubAgentを継続する。implementerは1回起動し、差し戻し・裁定・情報の補充は同じimplementerを継続して(SendMessageなど)行う。新しく起動するのは、implementerが残りの完了条件を`HANDOFF`で返したときと、debuggerを経たときである。継続できない環境では、差し戻しのときも新しく起動する。そのときは失敗した試行の経緯を渡さず、指摘など修正に要る情報と前回の方針の要約1行だけを渡す。
