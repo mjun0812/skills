@@ -27,25 +27,25 @@
 
 ## 動作
 
-- sourceはどれもMarkdownの文書で、その本文をcontractとして進める(doc mode)。briefのfrontmatterの`kind`(`bug` / `refactor` / `perf` / `feature`)は、implementerとreviewerに渡す観点を変える。
+- sourceはどれもMarkdownの文書で、その本文をcontractとして進める(doc mode)。briefのfrontmatterの`kind`(`bug` / `refactor` / `perf` / `feature`)は、implementerに渡す観点と、メイン会話がレビューで確かめる観点を変える。
 - Issue番号は、`.mjun/briefs/`から`status: active`で`Source: #<番号>`を持つbriefを探して進める。無ければIssue番号を添えてmjun-startへ渡して終了する。brief・設計docのどちらも無い依頼も、依頼内容を添えてmjun-startへ渡して終了する。
 - 実装はcontractに書かれた範囲の外へ広げない。contractに無い追加要求は、implementerの変更をcommitした時点で止め、sourceの書き直しが先に必要であることを案内する。
 - repositoryに残るものとGitHubへ出すものに、`.mjun/`のパスなど、作業の内部の識別子を書かない。`scripts/check_internal_ids.sh`で機械的に確かめ、検出されたら書き換える。
-- SubAgentの完了主張は検証の代わりにしない。判定は、メイン会話が`scripts/run_checks.sh`で実行した検査、reviewerとverifierの判定、メイン会話自身の照合だけで行う。
+- SubAgentの完了主張は検証の代わりにしない。判定は、メイン会話が`scripts/run_checks.sh`で実行した検査、メイン会話自身のレビューと実物の確認、verifierの判定だけで行う。
 - 作業は次の順に進む。
 
   1. 内容の確認: 方針の判断に要る情報が欠けている場合は中止する。本文に残る要確認の論点とclosedのIssueは、ユーザーに確認する。`--pr` / `--no-pr` / `--merge`が未指定なら、worktreeを作る前に確認する。
   2. worktreeの作成: base branchから`<type>/<slug>`(Issue番号があれば`<type>/<N>-<slug>`)のbranchを常に新規に作る。呼び出し元がこの作業のために用意したworktreeならそれを使う。Git管理外の`.mjun`へのsymlinkを張る。検証手順(`.mjun/verify/README.md`)が無ければ、実装と並行して作らせる。
   3. 実装: contractを先に分けず、全完了条件を1つのimplementer SubAgentに渡す。implementerが実装と検査を作り、メイン会話が検査(`scripts/run_checks.sh`)と機械的な確認(`scripts/check_mechanical.sh`)を実行して、通った変更をcommitする。implementerが1回で終えられなかったときだけ、そこまでをcommitして、残りの完了条件を新しいimplementerに渡す。実装したdecisionのうち、より単純な方法や既存の慣例を採らなかったものと、制約やtrade-offを受け入れたものは、理由をcommitの本文に書く。検査を通せないときは、debugger SubAgentが原因を分類する。それでも満たせない完了条件が残れば、満たした完了条件までをcommitして`PARTIAL`で終える。
-  4. レビューと実物の確認: 実装の後に、branch全体を2つのSubAgentが並行して1回ずつ確かめる。reviewerはコードを敵対的に読み、verifierは完了条件を1件ずつ実物の操作で確かめる。両方の指摘は、まとめて1回で直す。差し戻して確かめ直すのは、動作の誤り(完了条件の未達、回帰、範囲外の変更など)だけで、直した差分だけを見る(2周まで。収束しなければdebuggerが原因を分類する)。検査の不足、規約の違反、事実と違う文書は、直した後に検査を通して終え、レビューし直さない。引用できる規約の無い好みの指摘は出さない。動作の誤りを直すときは、指摘された入力だけでなく、崩れた前提を直し、入力の組み合わせを変更前の版と比べて、同じ原因の別の失敗を残さない。判定は`GO`、`MANUAL_VERIFY_REQUIRED`(人間が確かめることを結果に示す)、`NO-GO`(収束せずに中止)のどれかである。2回以上出た規約の指摘は、localのlintにする。
+  4. レビューと実物の確認: 実装の後に、メイン会話がbranch全体を1回レビューする。差分を読み、崩れそうだと見た入力を実物で試して、疑いは試してから判定する。画面の表示や操作を述べる完了条件のうち、検査が実物の画面を操作していないものがあるときだけ、verifier SubAgentがその完了条件を実物の操作で確かめる。指摘は、まとめて1回で直す。差し戻して確かめ直すのは、動作の誤り(完了条件の未達、回帰、範囲外の変更など)だけで、直した差分だけを見る(2周まで。収束しなければdebuggerが原因を分類する)。検査の不足、規約の違反、事実と違う文書は、直した後に検査を通して終え、レビューし直さない。引用できる規約の無い好みの指摘は出さない。動作の誤りを直すときは、指摘された入力だけでなく、崩れた前提を直し、入力の組み合わせを変更前の版と比べて、同じ原因の別の失敗を残さない。判定は`GO`、`MANUAL_VERIFY_REQUIRED`(人間が確かめることを結果に示す)、`NO-GO`(収束せずに中止)のどれかである。2回以上出た規約の指摘は、localのlintにする。
   5. 配送: 残りの変更をcommitし、base branchへ`git rebase`で再同期して検査をやり直す(conflictは自動で解決せず中止する)。`--pr`は、PRを作り、`Source: #N`があれば本文に`Closes #N`があることを確かめる。`--no-pr`は、commitで終える。`--merge`は、メインrepositoryがbase branchをcheckoutしていて未commit変更が無いときだけ`git merge --ff-only`で取り込み、pushはしない。配送を終えたbriefは`status: done`にし、以後の逆引きから外す。
-  6. 結果と後片付け: `## 実装結果`として、`COMPLETE`か`PARTIAL`、PR、検査、Acceptance Criteriaの判定の件数と通らなかったもの、未達の完了条件、Follow-upsなどを示す。この実行で作ったworktreeは、成果を失わない範囲で片付ける。`--pr`と`--merge`で成功したときはworktreeとlocal branchを削除し、`--no-pr`ではworktreeだけを削除する。失敗や中止ではworktreeとbranchを残して報告する。
+  6. 結果と後片付け: `## 実装結果`として、`COMPLETE`か`PARTIAL`、PR、検査、実物で試した入力の件数、verifierを起動したときはAcceptance Criteriaの判定の件数と通らなかったもの、未達の完了条件、Follow-upsなどを示す。この実行で作ったworktreeは、成果を失わない範囲で片付ける。`--pr`と`--merge`で成功したときはworktreeとlocal branchを削除し、`--no-pr`ではworktreeだけを削除する。失敗や中止ではworktreeとbranchを残して報告する。
 
 ## 依存
 
 - Skill: [`git-commit`](../../git/git-commit/README_ja.md)、[`github-pr-create`](../../github/github-pr-create/README_ja.md)、[`mjun-start`](../mjun-start/README_ja.md)
 - 相対パスで読む他のmjun-*のファイル: [`mjun-principles`](../mjun-principles/README_ja.md)の`SKILL.md`と`principles/`、[`mjun-verify`](../mjun-verify/README_ja.md)の`SKILL.md`と`templates/feature.md`、[`mjun-rule-lint`](../mjun-rule-lint/README_ja.md)の`SKILL.md`と`scripts/`。これらのskillも一緒にinstallされている必要がある
-- 任意: [`agent-browser`](https://github.com/vercel-labs/agent-browser)。verifierが画面を持つ変更を実ブラウザで操作するときに使う
+- 任意: [`agent-browser`](https://github.com/vercel-labs/agent-browser)。メイン会話とverifierが、画面を持つ変更を実ブラウザで操作するときに使う
 - `git`、`gh`、`zsh`、`shasum`。任意で`gitleaks`(無ければsecretsの確認は`NOT_RUN`になる)
 
 手順の詳細は[SKILL.md](SKILL.md)を参照。

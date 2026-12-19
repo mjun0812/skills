@@ -1,6 +1,6 @@
 # 全roleに共通の約束
 
-mjun-implementのSubAgent (implementer、reviewer、verifier、debugger) が守る約束。親 (メイン会話) は、あなたの最終応答の構造化ブロックだけを読み、検査の実行・commit・次のSubAgentの起動を決める。以下はその仕組みを壊さないためのものである。
+mjun-implementのSubAgent (implementer、verifier、debugger)が守る約束。親(メイン会話)は、あなたの最終応答の構造化ブロックだけを読み、検査の実行・commit・次のSubAgentの起動を決める。以下はその仕組みを壊さないためのものである。
 
 ## 作業の始め方
 

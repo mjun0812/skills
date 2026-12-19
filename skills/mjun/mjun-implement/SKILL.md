@@ -16,7 +16,7 @@ briefや単発の設計docを、実装とcommit、全体を通した1回のレ�
 
 全Phaseを通して、次のことを守る。
 
-- SubAgentの完了主張を検証の代わりにしない。判定は、親が `run_checks.sh` で実行した検査、reviewerとverifierの判定、親自身の照合の結果だけで行う。報告をそのまま信じると、検証を経ていない変更がcommitされる
+- SubAgentの完了主張を検証の代わりにしない。判定は、親が`run_checks.sh`で実行した検査、親自身のレビューと実物の確認、verifierの判定の結果だけで行う。報告をそのまま信じると、検証を経ていない変更がcommitされる
 - repositoryに残るもの(コード、コメント、テスト名、ファイル名)とGitHubへ出すもの(commit message、PRのタイトルと本文)に、作業の内部の識別子(`.mjun/`のパス)を書かない。briefや設計docはrepositoryに無い内部文書で、読む人はそこへ辿れない。`zsh <skill-dir>/scripts/check_internal_ids.sh` (以下、ID検査)で機械的に確かめ、検出されたら振る舞いや目的を表す言葉に書き換える
 - 実装をcontract (sourceの本文)に書かれた範囲の外へ広げない。contractに無い追加要求を受けてもsourceを書き換えて実装に入らず、implementerの変更をcommitした時点で止めて、sourceの書き直しが先に必要であることを案内する。contractは依頼者と決めた範囲であり、実装側で広げると、確かめていない変更が入る
 - 量の多い読み込み(長いログ、大きなファイル、広い範囲のコードの調査)を、親の文脈に入れない。SubAgentに調べさせ、要約と該当箇所のパスだけを受け取る。親の文脈があふれると、判断の質が落ち、要約された不正確な経緯をもとに残りのPhaseを進めることになる
@@ -30,7 +30,7 @@ briefや単発の設計docを、実装とcommit、全体を通した1回のレ�
 
 sourceはどれもMarkdownの文書で、その本文 (frontmatterを除く) をcontractとして進める (doc mode)。
 
-- `.mjun/briefs/<slug>.md` → brief。mjun-startがバグ修正・refactoring・性能改善・新規機能のために書いたもので、frontmatterの `kind` (`bug` / `refactor` / `perf` / `feature`)によって、Phase 3でimplementerとreviewerに渡す観点が変わる
+- `.mjun/briefs/<slug>.md` → brief。mjun-startがバグ修正・refactoring・性能改善・新規機能のために書いたもので、frontmatterの`kind` (`bug` / `refactor` / `perf` / `feature`)によって、Phase 3でimplementerに渡す観点と、親がレビューで確かめる観点が変わる
 - Issue番号またはGitHub URL → briefへの逆引き (下記) を経てbriefとして扱う
 - その他のMarkdownパス → 単発の設計doc
 - brief・設計docのどちらも無い作業の依頼を渡されたら、依頼内容を添えてmjun-startへ渡し、このskillを終える。作業の種類によって進め方の重さが違うので、振り分けはmjun-startが持つ
@@ -85,15 +85,14 @@ briefの参照と更新は、メインrepositoryの絶対パスで行う。`.mju
 role:
 
 - implementer ([templates/implementer-prompt.md](templates/implementer-prompt.md)): contractの完了条件を実装し、必要な検査を作って実行し、`## Status Report`を返す。バグ修正では、修正前後の証拠(再現テスト、届かなければ実物での観察か計測)を取る
-- reviewer ([templates/reviewer-prompt.md](templates/reviewer-prompt.md)): 全完了条件の実装がcommitされた後、branch全体のコードを敵対的に読み、`## Review Verdict`を返す。差し戻すのは動作の誤りだけで、書き方や検査の不足は、レビューし直さずにまとめて直す指摘として分ける
-- verifier ([templates/verifier-prompt.md](templates/verifier-prompt.md)): reviewerと並行して、実装に関わっていないfresh contextで、完了条件を1件ずつ実物の操作で確かめ、`## Verification Report` を返す。implementerの検査は、implementerが作るつもりだったものを確かめる。verifierは、実物がユーザーから見て完了条件どおりに動くかを、その検査とは別に確かめる
+- verifier ([templates/verifier-prompt.md](templates/verifier-prompt.md)): 画面の表示や操作を述べる完了条件のうち、検査が実物の画面を操作していないものがあるときだけ起動する。実装に関わっていないfresh contextで、渡された完了条件を1件ずつ実物の操作で確かめ、`## Verification Report`を返す
 - debugger ([templates/debugger-prompt.md](templates/debugger-prompt.md)): 差し戻しが収束しないとき、またはBLOCKEDのときに、root causeを分類して `## Debug Report` を返す
 - verify-author: 検証手順(`.mjun/verify/`)の無いrepositoryで、Phase 2の後に実装と並行して、mjun-verifyを `--auto` で実行して検証手順を作る
 - lint-author: Phase 3.2の判定の後にPhase 4と並行して、レビューで2回以上出た書き方の指摘を、mjun-rule-lintを `--auto` で実行してlocalのlintにする
 
-debugger、verify-author、lint-authorは毎回新しく起動する(fresh context)。reviewerとverifierは1周目だけ新しく起動し、直した差分の確認は同じSubAgentを継続する。branch全体を読み直す時間がかからないからである。implementerは1回起動し、差し戻し・裁定・情報の補充は同じimplementerを継続して(SendMessageなど)行う。新しく起動するのは、implementerが残りの完了条件を`HANDOFF`で返したときと、debuggerを経たときである。継続できない環境では、差し戻しのときも新しく起動する。そのときは失敗した試行の経緯を渡さず、`REMEDIATION`など修正に要る情報と前回の方針の要約1行だけを渡す。
+debugger、verify-author、lint-authorは毎回新しく起動する(fresh context)。レビューはPhase 3.2で親が行う。verifierは1周目だけ新しく起動し、直した差分の確認は同じSubAgentを継続する。implementerは1回起動し、差し戻し・裁定・情報の補充は同じimplementerを継続して(SendMessageなど)行う。新しく起動するのは、implementerが残りの完了条件を`HANDOFF`で返したときと、debuggerを経たときである。継続できない環境では、差し戻しのときも新しく起動する。そのときは失敗した試行の経緯を渡さず、指摘など修正に要る情報と前回の方針の要約1行だけを渡す。
 
-SubAgentのモデルと推論設定は、作業の難しさに応じて実行環境の基準で選ぶ。レビューと検証には、実装担当と同等以上の判断力を持つ設定を使う。
+SubAgentのモデルと推論設定は、作業の難しさに応じて実行環境の基準で選ぶ。検証には、実装担当と同等以上の判断力を持つ設定を使う。
 
 #### 受け渡しファイル
 
@@ -110,22 +109,22 @@ SubAgentへの文脈は、親が書いたファイルのパスで渡す。LLMは
   scriptは次を置く
   - roleごとの手順`<role>-prompt.md`。テンプレートの後ろに、そのroleの原則をつなげたもの。implementerには原則の索引を、ほかのroleにはそのroleの原則の本文をつなげる。原則を別のファイルの一覧で渡すと、SubAgentはほとんど読まない。手順と同じファイルにあれば、手順と一緒に読まれる
   - 全roleに共通の約束`common.md`、contract (sourceのfrontmatterより後)の`contract.md`、全原則の`principles/`
-  - briefなら、`kind`に対応する観点`kind-<kind>.md`。種類ごとに重視する確かめ方(バグ修正の再現と原因、refactoringの振る舞い不変、性能改善の計測、新規機能のテスト先行)を、implementerとreviewerにそろえて渡すためである
+  - briefなら、`kind`に対応する観点`kind-<kind>.md`。種類ごとに重視する確かめ方(バグ修正の再現と原因、refactoringの振る舞い不変、性能改善の計測、新規機能のテスト先行)を、implementerと、レビューする親でそろえるためである
   - 検査のファイル`checks.txt`と、採用済みの検査の控え`checks.adopted.txt`
   - 作業の状況`progress.md`。実装方針、完了条件の一覧、採用済みの`CHECK_FILES`、検査のファイルのパスと実行コマンド、Implementation Notesを持つ。完了条件の一覧は、contractの`## 完了条件`を、文を変えずに上から番号を振ったもので、1件ごとに、満たしたかどうかと、自動の検査で確かめられないことを表すreview-onlyの印が付く
   - verifierに渡す`verify.md`。完了条件の一覧と、検証手順、一時データ、証拠、結果のファイルの置き場所を持つ
 
 - sourceに`## 完了条件`のchecklistが無いとき(設計doc)は、本文の受け入れ基準を、文を変えずに1行に1件書いたファイルを作り、`--conditions <file>`で渡す。contractに無い完了条件は足さない
-- `progress.md`は、implementer、reviewer、debuggerが同じファイルを読む。状況が変わったら、次のSubAgentを起動する前に書き直す
+- `progress.md`は、implementerとdebuggerが同じファイルを読む。状況が変わったら、次のSubAgentを起動する前に書き直す
 - 起動promptは次の形にする。ファイルの内容は書き写さず、本文にはそのroleだけに渡すものを書く
 
   ```text
   mjun-implementの<role>として作業する。役割と手順は <run-dir>/<role>-prompt.md、全roleに共通の約束は <run-dir>/common.md に従う。
   - worktree: <worktreeの絶対パス> (base: <base branch>、branch: <作業branch>)
   - contract: <run-dir>/contract.md
-  - 種類の観点: <run-dir>/kind-<kind>.md (置いた場合だけ。implementerとreviewer)
+  - 種類の観点: <run-dir>/kind-<kind>.md (置いた場合だけ。implementer)
   - 作業の状況: <run-dir>/progress.md (verifierは <run-dir>/verify.md)
-  <このroleへの差分: 周回、前回の指摘、親の検査結果のパスなど>
+  <このroleへの差分: 前回の指摘、確かめる完了条件の番号、親の検査結果のパスなど>
   ```
 
 - SubAgentには `<run-dir>` のファイルとworktreeだけを読ませ、`.mjun/` の原本は読ませない。渡す範囲を親が決めるためである
@@ -143,7 +142,7 @@ SubAgentへの文脈は、親が書いたファイルのパスで渡す。LLMは
 - `FAIL (worktreeを書き換えた)` は、formatterの自動修正やlockfileの更新などで内容が変わったことを示す。失敗と同じに扱う
 - toolのtimeoutに収まらない見込みなら、検査のファイルを分けて実行する
 
-判断の要らない確認(足した行のTODO類、内部の識別子、secrets)は、全検査が`check_mechanical.sh`で行い、結果を`<run-dir>/mechanical.md`に置く。reviewerが同じ確認を自分で回すと、手順と結果が毎回揺れ、判断が要る項目に使う時間も減る。だからreviewerには結果のファイルを渡す。commit済みの変更と未commitの変更の両方を見る。
+判断の要らない確認(足した行のTODO類、内部の識別子、secrets)は、全検査が`check_mechanical.sh`で行い、結果を`<run-dir>/mechanical.md`に置く。レビューのたびに手で確かめると、手順と結果が毎回揺れ、判断が要る項目に使う時間も減るからである。commit済みの変更と未commitの変更の両方を見る。
 
 以下、`zsh <skill-dir>/scripts/full_checks.sh <worktree> <run-dir> <name> <base-branch>`を実行することを、全検査と呼ぶ。検査のファイルと機械的な確認を実行し、親が判断するものだけを出力する。成功しなかった検査、機械的な確認の検出、検査の行(`# <番号>`)が無い完了条件、採用済みの検査から消えた行である。終了コードは、すべて成功なら0、失敗があれば1、検査は成功したが検査の行が無い完了条件か消えた行があれば3である。
 

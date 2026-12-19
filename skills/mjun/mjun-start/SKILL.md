@@ -44,7 +44,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, Bash(git:*), Bash
 
 ## brief
 
-小さな変更を除くどの種類でも、依頼から集めた事実をbriefに書き、mjun-implementへ渡す。briefは、implementerとreviewerが従う成功の定義になる。形式は [references/brief.md](references/brief.md)に従い、`.mjun/briefs/<slug>.md` に置く(slugはタイトルの英語kebab-case。既存のファイルと重なれば末尾に `-2` を付ける)。作業を終えた後も残し、mjun-implementがRun Logを追記する。
+小さな変更を除くどの種類でも、依頼から集めた事実をbriefに書き、mjun-implementへ渡す。briefは、実装とレビューが従う成功の定義になる。形式は[references/brief.md](references/brief.md)に従い、`.mjun/briefs/<slug>.md`に置く(slugはタイトルの英語kebab-case。既存のファイルと重なれば末尾に`-2`を付ける)。作業を終えた後も残し、mjun-implementがRun Logを追記する。
 
 mjun-implementは、Skill toolで `mjun-implement .mjun/briefs/<slug>.md <どこまで進めるかのflag>` の形で呼ぶ。
 
