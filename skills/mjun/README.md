@@ -12,11 +12,10 @@ A development flow that takes a request from routing through a brief, implementa
 | Drive several worker agents in Herdr or Rex panes                 | [`mjun-orchestrate`](mjun-orchestrate/README.md) |
 | Read the shared principles for writing code and running work      | [`mjun-principles`](mjun-principles/README.md)   |
 | Turn written code conventions into local lints                    | [`mjun-rule-lint`](mjun-rule-lint/README.md)     |
-| Create the procedure for launching and driving the app            | [`mjun-verify`](mjun-verify/README.md)           |
 
 ## Shared assumptions
 
-- The skills read each other's references, templates, and scripts by relative path. Install all seven together.
+- The skills read each other's references, templates, and scripts by relative path. Install all six together.
 - Working documents (briefs, lints, verification procedures, run logs) live under `.mjun/` in the target repository. The skills expect `.mjun/` to be ignored by a global gitignore and do not edit the repository's `.gitignore`.
 - The scripts are written in zsh.
-- `mjun-orchestrate` needs the `herdr` or `rex` skill and CLI, and `mjun-verify` calls the `agent-browser` skill. Both are distributed outside this repository.
+- `mjun-orchestrate` needs the `herdr` or `rex` skill and CLI, and `mjun-implement` calls the `agent-browser` skill to operate a web app in a real browser. Both are distributed outside this repository.

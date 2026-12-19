@@ -26,7 +26,7 @@
 
 Run Logの`feature:`行に、`review=<周回数>`、`reject=`、`fixes=<件数>`、`verify=self <試した入力の件数>`、`validation=<GO | MANUAL_VERIFY_REQUIRED | NO-GO>`を残す。verifierを起動したときは、`verifier=PASS <n>, FAIL <n>, INCONCLUSIVE <n>` (最後の判定)を足す。
 
-判定が`GO`か`MANUAL_VERIFY_REQUIRED`で、`.mjun/verify/README.md`があれば、親が今回の機能を機能マップへ足す。ユーザーから見える振る舞いを、[機能ファイルの形](../../mjun-verify/templates/feature.md)で`.mjun/verify/features/<feature>.md`に書き、`features/README.md`の索引に足す。同じ機能のファイルが既にあれば、その小機能と操作を直す。書くのは、実物を操作して確かめたものだけである。検査のうち実物を操作するコマンド、`review.log`にある操作、verifierの結果のファイルと証拠が、これに当たる。
+判定が`GO`か`MANUAL_VERIFY_REQUIRED`で、`.mjun/verify/README.md`があれば、親が今回の機能を機能マップへ足す。ユーザーから見える振る舞いを、[機能ファイルの形](../templates/verify-feature.md)で`.mjun/verify/features/<feature>.md`に書き、`features/README.md`の索引に足す。同じ機能のファイルが既にあれば、その小機能と操作を直す。書くのは、実物を操作して確かめたものだけである。検査のうち実物を操作するコマンド、`review.log`にある操作、verifierの結果のファイルと証拠が、これに当たる。
 
 ### 指摘の分け方
 

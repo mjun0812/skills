@@ -139,7 +139,7 @@ apm update
 
 ### [mjun](skills/mjun)
 
-依頼の振り分けからbriefの作成、実装、検証までをつなぐ開発フローの一式。作業用の文書は、利用先repositoryの `.mjun/` に置く。互いのファイルを相対パスで読むため、7つをまとめてinstallする。
+依頼の振り分けからbriefの作成、実装、検証までをつなぐ開発フローの一式。作業用の文書は、利用先repositoryの`.mjun/`に置く。互いのファイルを相対パスで読むため、6つをまとめてinstallする。
 
 | skill                                                         | auto-invoke | 説明                                                                                                              |
 | ------------------------------------------------------------- | :---------: | ----------------------------------------------------------------------------------------------------------------- |
@@ -149,7 +149,6 @@ apm update
 | [mjun-orchestrate](skills/mjun/mjun-orchestrate/README_ja.md) |      ×      | HerdrかRexのpaneで複数のworker agentを動かし、ユーザーの代わりに依頼と応答を行う                                  |
 | [mjun-principles](skills/mjun/mjun-principles/README_ja.md)   |      ×      | mjun-*のskillが共有する、コードの書き方と作業の進め方の原則と索引。ほかのmjun-*のskillが読む                      |
 | [mjun-rule-lint](skills/mjun/mjun-rule-lint/README_ja.md)     |      ○      | 文章で書かれたコード規約を、repositoryに含めないlocalのlintに変換する                                             |
-| [mjun-verify](skills/mjun/mjun-verify/README_ja.md)           |      ○      | アプリをユーザーと同じように起動・操作して確かめる検証手順を、localの文書として作る                               |
 
 `mjun-implement` の `principles/` は、[cursor/plugins](https://github.com/cursor/plugins)のpstack(MIT License)のprincipleを元にしている。
 
@@ -215,10 +214,9 @@ flowchart LR
     github-pr-fix --> git-fix-conflict & github-fix-ci & github-resolve-pr-comment
     github-pr-review & self-review --> snapshot-review
     mjun-start --> mjun-implement & git-commit & github-pr-create
-    mjun-implement --> mjun-start & mjun-verify & mjun-rule-lint & git-commit & github-pr-create
+    mjun-implement --> mjun-start & mjun-rule-lint & git-commit & github-pr-create
     mjun-implement -.-> agent-browser
     mjun-orchestrate -.-> herdr & rex
-    mjun-verify --> agent-browser
     cognitive-rhythm-writing --> japanese-tech-writing
     exhtml -.-> japanese-writing & japanese-tech-writing & cognitive-rhythm-writing & stop-ai-slop-jp
 ```
@@ -245,11 +243,10 @@ flowchart LR
 | `self-review`               | `git`, `gh`, `jq`                                    | `hunk`, `herdr`                   |
 | `snapshot-review`           | `git`                                                | -                                 |
 | `mjun-start`                | `git`, `gh`, `zsh`                                   | -                                 |
-| `mjun-implement`            | `git`, `gh`, `zsh`, `shasum`                         | `gitleaks`                        |
+| `mjun-implement`            | `git`, `gh`, `zsh`, `shasum`                         | `gitleaks`, `curl`, `tmux`        |
 | `mjun-orchestrate`          | `herdr`か`rex`, `git`, `jq`, `zsh`                   | -                                 |
 | `mjun-principles`           | -                                                    | -                                 |
 | `mjun-rule-lint`            | `ast-grep`, `git`, `zsh`                             | -                                 |
-| `mjun-verify`               | `git`, `zsh`, `curl`                                 | `tmux`                            |
 | `writing-skills`            | -                                                    | `claude` CLI, `codex` CLI, `git`  |
 | `exhtml`                    | `python3`                                            | -                                 |
 | `duckdb`                    | `duckdb` CLI (1.5+)                                  | -                                 |

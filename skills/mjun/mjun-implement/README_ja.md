@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-[`mjun-start`](../mjun-start/README_ja.md)が書いたbriefや単発の設計docを起点に、実装、Acceptance Criteriaの照合、commit、選ばれた方法での配送(PR作成、local commit、base branchへのfast-forward merge)までを一気通貫で行う。メイン会話が検査、worktree、SubAgentへの受け渡し、結果の検証を担い、実装とレビューはSubAgentに任せる。brief・設計docのどちらも無い作業の依頼は、mjun-startが作業の種類へ振り分ける。
+[`mjun-start`](../mjun-start/README_ja.md)が書いたbriefや単発の設計docを起点に、実装、Acceptance Criteriaの照合、commit、選ばれた方法での配送(PR作成、local commit、base branchへのfast-forward merge)までを一気通貫で行う。メイン会話が検査、worktree、SubAgentへの受け渡し、レビュー、結果の検証を担い、実装はSubAgentに任せる。brief・設計docのどちらも無い作業の依頼は、mjun-startが作業の種類へ振り分ける。
 
 ## 使い方
 
@@ -35,17 +35,36 @@
 - 作業は次の順に進む。
 
   1. 内容の確認: 方針の判断に要る情報が欠けている場合は中止する。本文に残る要確認の論点とclosedのIssueは、ユーザーに確認する。`--pr` / `--no-pr` / `--merge`が未指定なら、worktreeを作る前に確認する。
-  2. worktreeの作成: base branchから`<type>/<slug>`(Issue番号があれば`<type>/<N>-<slug>`)のbranchを常に新規に作る。呼び出し元がこの作業のために用意したworktreeならそれを使う。Git管理外の`.mjun`へのsymlinkを張る。検証手順(`.mjun/verify/README.md`)が無ければ、実装と並行して作らせる。
+  2. worktreeの作成: base branchから`<type>/<slug>`(Issue番号があれば`<type>/<N>-<slug>`)のbranchを常に新規に作る。呼び出し元がこの作業のために用意したworktreeならそれを使う。Git管理外の`.mjun`へのsymlinkを張る。[検証手順](#検証手順)(`.mjun/verify/README.md`)が無ければ、実装と並行して作らせる。
   3. 実装: contractを先に分けず、全完了条件を1つのimplementer SubAgentに渡す。implementerが実装と検査を作り、メイン会話が検査(`scripts/run_checks.sh`)と機械的な確認(`scripts/check_mechanical.sh`)を実行して、通った変更をcommitする。implementerが1回で終えられなかったときだけ、そこまでをcommitして、残りの完了条件を新しいimplementerに渡す。実装したdecisionのうち、より単純な方法や既存の慣例を採らなかったものと、制約やtrade-offを受け入れたものは、理由をcommitの本文に書く。検査を通せないときは、debugger SubAgentが原因を分類する。それでも満たせない完了条件が残れば、満たした完了条件までをcommitして`PARTIAL`で終える。
   4. レビューと実物の確認: 実装の後に、メイン会話がbranch全体を1回レビューする。差分を読み、崩れそうだと見た入力を実物で試して、疑いは試してから判定する。画面の表示や操作を述べる完了条件のうち、検査が実物の画面を操作していないものがあるときだけ、verifier SubAgentがその完了条件を実物の操作で確かめる。指摘は、まとめて1回で直す。差し戻して確かめ直すのは、動作の誤り(完了条件の未達、回帰、範囲外の変更など)だけで、直した差分だけを見る(2周まで。収束しなければdebuggerが原因を分類する)。検査の不足、規約の違反、事実と違う文書は、直した後に検査を通して終え、レビューし直さない。引用できる規約の無い好みの指摘は出さない。動作の誤りを直すときは、指摘された入力だけでなく、崩れた前提を直し、入力の組み合わせを変更前の版と比べて、同じ原因の別の失敗を残さない。判定は`GO`、`MANUAL_VERIFY_REQUIRED`(人間が確かめることを結果に示す)、`NO-GO`(収束せずに中止)のどれかである。2回以上出た規約の指摘は、localのlintにする。
   5. 配送: 残りの変更をcommitし、base branchへ`git rebase`で再同期して検査をやり直す(conflictは自動で解決せず中止する)。`--pr`は、PRを作り、`Source: #N`があれば本文に`Closes #N`があることを確かめる。`--no-pr`は、commitで終える。`--merge`は、メインrepositoryがbase branchをcheckoutしていて未commit変更が無いときだけ`git merge --ff-only`で取り込み、pushはしない。配送を終えたbriefは`status: done`にし、以後の逆引きから外す。
   6. 結果と後片付け: `## 実装結果`として、`COMPLETE`か`PARTIAL`、PR、検査、実物で試した入力の件数、verifierを起動したときはAcceptance Criteriaの判定の件数と通らなかったもの、未達の完了条件、Follow-upsなどを示す。この実行で作ったworktreeは、成果を失わない範囲で片付ける。`--pr`と`--merge`で成功したときはworktreeとlocal branchを削除し、`--no-pr`ではworktreeだけを削除する。失敗や中止ではworktreeとbranchを残して報告する。
 
+## 検証手順
+
+検証手順は、agentがアプリをユーザーと同じように起動・操作して確かめるための文書である。Git管理外の`.mjun/verify/`に置き、repositoryに無いときに一度だけ、verify-author SubAgentが実装と並行して作る。メイン会話とverifierは実装した変更を実物で確かめるときに、[`mjun-start`](../mjun-start/README_ja.md)は小さな変更を動かして確かめるときに、この文書を読む。
+
+```text
+.mjun/verify/
+├── README.md           # 検証手順。起動、状態確認、操作、証拠、片付け、補助script
+├── features/
+│   ├── README.md       # 機能マップの索引と、全機能に共通の前提
+│   └── <feature>.md    # 1機能1ファイル
+└── scripts/            # 補助script。`zsh <script>`で呼ぶ
+```
+
+- verify-authorは、ユーザーが触る面、起動方法、操作の手段、取れる証拠、他のインスタンスと並べて動かすための隔離の5点を、コードと文書から調べる。checkoutが手を入れずにbuild・起動できなければ、何も書かずに原因を報告し、実装は検証手順なしで続く。
+- 検証手順と、主な機能3〜5件の機能ファイルを書いた後、書いた手順を自分で1回通しで実行する。残すのは、実際に動いたコマンドと、観察した結果だけである。期待と違う振る舞いは、不具合の疑いとして機能ファイルの「注意点」に書き、直さずに報告する。
+- ユーザーへは質問しない。外部サービスの認証情報のように、コードから観察できない前提が要る機能は、到達できない機能として報告する。
+- 実装の判定が`GO`か`MANUAL_VERIFY_REQUIRED`のときは、メイン会話が今回の機能を機能マップへ足す。書くのは、実物を操作して確かめたものだけである。
+- スクリーンショットや出力の記録などの証拠は、`.mjun/evidence/<branch名>/`に置く。repositoryの`.gitignore`は変えない。
+
 ## 依存
 
 - Skill: [`git-commit`](../../git/git-commit/README_ja.md)、[`github-pr-create`](../../github/github-pr-create/README_ja.md)、[`mjun-start`](../mjun-start/README_ja.md)
-- 相対パスで読む他のmjun-*のファイル: [`mjun-principles`](../mjun-principles/README_ja.md)の`SKILL.md`と`principles/`、[`mjun-verify`](../mjun-verify/README_ja.md)の`SKILL.md`と`templates/feature.md`、[`mjun-rule-lint`](../mjun-rule-lint/README_ja.md)の`SKILL.md`と`scripts/`。これらのskillも一緒にinstallされている必要がある
-- 任意: [`agent-browser`](https://github.com/vercel-labs/agent-browser)。メイン会話とverifierが、画面を持つ変更を実ブラウザで操作するときに使う
-- `git`、`gh`、`zsh`、`shasum`。任意で`gitleaks`(無ければsecretsの確認は`NOT_RUN`になる)
+- 相対パスで読む他のmjun-*のファイル: [`mjun-principles`](../mjun-principles/README_ja.md)の`SKILL.md`と`principles/`、[`mjun-rule-lint`](../mjun-rule-lint/README_ja.md)の`SKILL.md`と`scripts/`。これらのskillも一緒にinstallされている必要がある
+- 任意: [`agent-browser`](https://github.com/vercel-labs/agent-browser)。メイン会話とverifierが、画面を持つ変更を実ブラウザで操作するときに使う。verify-authorも、操作の仕組みが無いwebとElectronのアプリを動かすときに使う
+- `git`、`gh`、`zsh`、`shasum`。任意で`gitleaks`(無ければsecretsの確認は`NOT_RUN`になる)と、`curl`・`tmux`(verify-authorが、HTTPのserviceとCLI・TUIのアプリを動かす手段として使う)
 
 手順の詳細は[SKILL.md](SKILL.md)を参照。

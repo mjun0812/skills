@@ -139,7 +139,7 @@ Skills marked × in the `auto-invoke` column run only when the user names them.
 
 ### [mjun](skills/mjun)
 
-A development flow that connects routing a request, writing a brief, implementing it, and verifying it. Working documents live under `.mjun/` in the target repository. The skills read each other's files by relative path, so install all seven together.
+A development flow that connects routing a request, writing a brief, implementing it, and verifying it. Working documents live under `.mjun/` in the target repository. The skills read each other's files by relative path, so install all six together.
 
 | skill                                            | auto-invoke | Description                                                                                                                                     |
 | ------------------------------------------------ | :---------: | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -149,7 +149,6 @@ A development flow that connects routing a request, writing a brief, implementin
 | [mjun-orchestrate](skills/mjun/mjun-orchestrate) |      ×      | Drive several worker agents in Herdr or Rex panes, sending requests and answering on the user's behalf                                          |
 | [mjun-principles](skills/mjun/mjun-principles)   |      ×      | Hold the principles for writing code and running work that the mjun-* skills share, with their index; read by the other mjun-* skills           |
 | [mjun-rule-lint](skills/mjun/mjun-rule-lint)     |      ○      | Turn written code conventions into local lints that stay out of the repository                                                                  |
-| [mjun-verify](skills/mjun/mjun-verify)           |      ○      | Create the local procedure an agent uses to launch and drive the app the way a user does                                                        |
 
 The `principles/` of `mjun-implement` are based on the principles of pstack in [cursor/plugins](https://github.com/cursor/plugins) (MIT License).
 
@@ -215,10 +214,9 @@ flowchart LR
     github-pr-fix --> git-fix-conflict & github-fix-ci & github-resolve-pr-comment
     github-pr-review & self-review --> snapshot-review
     mjun-start --> mjun-implement & git-commit & github-pr-create
-    mjun-implement --> mjun-start & mjun-verify & mjun-rule-lint & git-commit & github-pr-create
+    mjun-implement --> mjun-start & mjun-rule-lint & git-commit & github-pr-create
     mjun-implement -.-> agent-browser
     mjun-orchestrate -.-> herdr & rex
-    mjun-verify --> agent-browser
     cognitive-rhythm-writing --> japanese-tech-writing
     exhtml -.-> japanese-writing & japanese-tech-writing & cognitive-rhythm-writing & stop-ai-slop-jp
 ```
@@ -245,11 +243,10 @@ External tools each skill depends on are listed below. Without an optional tool,
 | `self-review`               | `git`, `gh`, `jq`                                      | `hunk`, `herdr`                  |
 | `snapshot-review`           | `git`                                                  | -                                |
 | `mjun-start`                | `git`, `gh`, `zsh`                                     | -                                |
-| `mjun-implement`            | `git`, `gh`, `zsh`, `shasum`                           | `gitleaks`                       |
+| `mjun-implement`            | `git`, `gh`, `zsh`, `shasum`                           | `gitleaks`, `curl`, `tmux`       |
 | `mjun-orchestrate`          | `herdr` or `rex`, `git`, `jq`, `zsh`                   | -                                |
 | `mjun-principles`           | -                                                      | -                                |
 | `mjun-rule-lint`            | `ast-grep`, `git`, `zsh`                               | -                                |
-| `mjun-verify`               | `git`, `zsh`, `curl`                                   | `tmux`                           |
 | `writing-skills`            | -                                                      | `claude` CLI, `codex` CLI, `git` |
 | `exhtml`                    | `python3`                                              | -                                |
 | `duckdb`                    | `duckdb` CLI (1.5+)                                    | -                                |
