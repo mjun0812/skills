@@ -22,7 +22,7 @@ contractの全完了条件を1つのimplementerに渡し、全検査を通った
    - `READY_FOR_REVIEW`と`HANDOFF`: 次の順に確かめ、どこかで失敗したら同じimplementerを継続して直させる(原因がcontractの範囲の外にあれば`BLOCKED`で返させる)。回数を`precheck=`に残す。同じ項目で2回戻しても残るなら、`BLOCKED`と同じ原因調査へ進む。変更前から同じように失敗していた証拠がある項目と、Implementation Notesにある既知のflakyテストは除く
      1. `CHECKS`に、FAILのコマンド、完了しなかった実行(hang、timeout、途中で止めたもの)、実行しなかったコマンドが無い
      2. 全検査の終了コードが0か3である(`<name>`は`implement`)。変更と無関係に見えるテストだけが落ちたら、そのテストを単独で2回まで実行し直す。単独では通り、失敗が変更ファイルを通らないと示せれば、flakyとして`progress.md`のImplementation Notesに記録して先へ進む
-     3. 報告の内容を採用できる。`CHECK_FILES`は検査・fixture・テストヘルパーだけでproduction codeを含まない。全検査が挙げた「検査の行が無い完了条件」は、どれも`REVIEW_ONLY`か、`HANDOFF`の`REMAINING`にある。「採用済みの検査から消えた行」には、完了条件に基づく理由がある(変更前後と理由は、Phase 3.2でreviewerへ渡す)。バグ修正では`REPRODUCTION`に証拠の段階と修正前後の出力があり、testより下の段階なら、不具合の修正を確かめる完了条件を`REVIEW_ONLY`と同じに扱う。`kind: feature`のbriefでは、`REPRODUCTION`に、変更前の実行の出力のパス、失敗したテストの数、失敗の原因がある。Phase 3.2の差し戻しを直した報告では、`REWORK`に、動作の誤りごとの崩れた前提、選んだ方針、比べた入力と件数と、`FIXES`の番号ごとの結果がある。不足はimplementerに1回だけ補わせ、それでも足りなければ`BLOCKED`と同じ原因調査へ進む
+     3. 報告の内容を採用できる。`CHECK_FILES`は検査・fixture・テストヘルパーだけでproduction codeを含まない。全検査が挙げた「検査の行が無い完了条件」は、どれも`REVIEW_ONLY`か、`HANDOFF`の`REMAINING`にある。「採用済みの検査から消えた行」には、完了条件に基づく理由がある。バグ修正では`REPRODUCTION`に証拠の段階と修正前後の出力があり、testより下の段階なら、不具合の修正を確かめる完了条件を`REVIEW_ONLY`と同じに扱う。`kind: feature`のbriefでは、`REPRODUCTION`に、変更前の実行の出力のパス、失敗したテストの数、失敗の原因がある。Phase 3.2の差し戻しを直した報告では、`REWORK`に、動作の誤りごとの崩れた前提、選んだ方針、比べた入力と件数と、`FIXES`の番号ごとの結果がある。不足はimplementerに1回だけ補わせ、それでも足りなければ`BLOCKED`と同じ原因調査へ進む
 
      すべて通れば、手順3へ進む
 
@@ -32,4 +32,4 @@ contractの全完了条件を1つのimplementerに渡し、全検査を通った
    - implementerの`CONVENTION_FIXES`があれば、直した規約違反をcommitの本文に1行ずつ書く
    - 実装したdecision (briefの`## 決めたこと`や設計docに書かれた判断)のうち、より単純な方法や既存の慣例を採らなかったものと、制約やtrade-offを受け入れたものは、採った方法、採らなかった案、理由をcommitの本文に文章で書く。理由はコードに残らず、briefや設計docはrepositoryに入らないので、後から理由を辿れる場所はcommitだけになる
 4. `HANDOFF`だったときは、残りの完了条件を新しいimplementerへ渡す。`progress.md`の完了条件の一覧で、`REMAINING`に無い完了条件を満たしたものとし、`HANDOFF_NOTES`をImplementation Notesに足してから、新しいimplementerを起動して手順2から続ける。前のimplementerは継続しない。回数を`handoff=`に残す。前のcommitから、満たした完了条件が1件も増えていなければ、引き継がずにPhase 3.1'のdebuggerへ進む。引き継いでも同じところで止まるからである
-5. `READY_FOR_REVIEW`だったときは、Run Logに結果を残してPhase 3.2へ進む。review-onlyの完了条件があれば`review-only=<件数>`を足す。Status Reportは、Phase 3.2でreviewerに渡すために`progress.md`に足す
+5. `READY_FOR_REVIEW`だったときは、Run Logに結果を残してPhase 3.2へ進む。review-onlyの完了条件があれば`review-only=<件数>`を足す

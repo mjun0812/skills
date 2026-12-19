@@ -1,14 +1,15 @@
 #!/usr/bin/env zsh
-# verifierの結果のファイルを、完了条件の一覧と照らす。
-# usage: check_verification.sh <worktree> <run-dir>
+# verifierの結果のファイルを、verifierに渡した完了条件と照らす。
+# usage: check_verification.sh <worktree> <run-dir> <番号,...>
+#   <番号,...>: verifierに渡した完了条件の番号。コンマ区切り
 #   結果のファイル: <run-dir>/verify.md の「結果のファイル」にあるパス。1行に1件で、タブ区切りの
 #     <完了条件の番号> <PASS | FAIL | INCONCLUSIVE> <証拠のファイル> <確かめ方と結果の要点>
 #   出力: 判定ごとの件数、PASSでない行、結果の無い完了条件、証拠のファイルが無いPASS、worktreeに残った未commitのファイル
-# exit: 0 = 全完了条件がPASSで証拠がある、1 = それ以外、2 = 使い方の誤り
+# exit: 0 = 渡した完了条件がすべてPASSで証拠がある、1 = それ以外、2 = 使い方の誤り
 set -uo pipefail
 
-(($# == 2)) || {
-    print -u2 "usage: ${0:t} <worktree> <run-dir>"
+(($# == 3)) || {
+    print -u2 "usage: ${0:t} <worktree> <run-dir> <番号,...>"
     exit 2
 }
 worktree=${1:A}
@@ -25,7 +26,7 @@ for verdict in PASS FAIL INCONCLUSIVE; do
 done
 print
 notpass=$(awk -F '\t' '$2 != "PASS"' "$results")
-missing=$(grep -oE '^[0-9]+\. ' "$run/verify.md" | tr -d '. ' | sort -u | comm -23 - <(cut -f 1 "$results" | sort -u) | sort -n)
+missing=$(print -rl -- ${(s:,:)3// /} | sort -u | comm -23 - <(cut -f 1 "$results" | sort -u) | sort -n)
 noevidence=$(awk -F '\t' '$2 == "PASS" { print $1 "\t" $3 }' "$results" | while IFS=$'\t' read -r n file; do
     [[ -n $file && -f $file ]] || print -r -- "$n ($file)"
 done)

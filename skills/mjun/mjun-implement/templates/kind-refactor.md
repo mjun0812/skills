@@ -9,7 +9,7 @@
 - 小さな段階で進め、段階ごとに関係する検査を通す
 - 整理の向かう先は、briefの目的に加えて、読み手の負担を減らすことである (`principles/minimize-reader-load.md`)。消せるものを先に消し (`principles/subtract-before-you-add.md`)、APIを置き換えるなら呼び出し元を移して古いものを消す (`principles/migrate-callers-then-delete-legacy-apis.md`)
 
-## reviewer
+## レビュー
 
 次のどれかに反していれば、振る舞いが変わったものとして `FINDINGS` に挙げる。
 

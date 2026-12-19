@@ -9,7 +9,7 @@
 #     common.md、contract.md (<source>のfrontmatterより後)、kind-<kind>.md、principles/
 #     checks.txt、checks.adopted.txt   検証コマンド。1行に1コマンド
 #     progress.md   実装方針、番号を振った完了条件、検査のファイルと実行コマンド
-#     verify.md     verifierに渡す完了条件と置き場所
+#     verify.md     verifierに渡す完了条件と置き場所 (確かめる番号は、親が起動promptで指定する)
 # exit: 0 = 作成した、2 = 使い方の誤り
 set -euo pipefail
 
@@ -32,20 +32,16 @@ principles=$skill/../mjun-principles
 branch=$(git -C "$worktree" branch --show-current)
 run=$repo/.mjun/runs/$branch
 evidence=$repo/.mjun/evidence/$branch
-mkdir -p "$run"/{principles,implementer,reviewer,verifier,debugger} "$evidence"
+mkdir -p "$run"/{principles,implementer,review,verifier,debugger} "$evidence"
 
 kind=$(awk 'NR == 1 && $0 != "---" { exit } NR > 1 && $0 == "---" { exit } $1 == "kind:" { print $2 }' "$source")
 awk 'NR == 1 && $0 == "---" { skip = 1; next } skip && $0 == "---" { skip = 0; next } !skip' "$source" >"$run/contract.md"
 
 # implementerには索引を渡す。どの原則が当てはまるかは作業ごとに違い、全部の本文をつなげても実装の結果は変わらなかった。
-# reviewerには、動作の誤りを見つけるのに使う原則だけを渡す。構造や書き方の原則を渡すと、動作に関わらない指摘が増える。
 typeset -A role_principles=(
-    reviewer "boundary-discipline make-operations-idempotent separate-before-serializing-shared-state test-behavior-not-implementation fix-root-causes"
     verifier "prove-it-works"
     debugger "redesign-from-first-principles fix-root-causes attack-the-premise"
 )
-# 計測値を扱わない作業には関係しない
-[[ $kind == perf ]] && role_principles[reviewer]+=" explain-the-number"
 {
     cat "$skill/templates/implementer-prompt.md"
     sed '1,/^---$/d' "$principles/SKILL.md"

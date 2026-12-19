@@ -1,5 +1,5 @@
 #!/usr/bin/env zsh
-# worktreeの変更を、判断の要らない項目で確かめる。reviewerと親が同じ結果を読むので、毎回同じ答えが出るものだけをここに置く。
+# worktreeの変更を、判断の要らない項目で確かめる。親がレビューのたびに同じ結果を読むので、毎回同じ答えが出るものだけをここに置く。
 # 見るもの: 足した行のTODO類、内部の識別子、secrets。
 # usage:
 #   check_mechanical.sh <worktree> <base> [--out <file>]
