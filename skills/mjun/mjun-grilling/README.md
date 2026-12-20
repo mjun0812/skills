@@ -30,7 +30,7 @@ Use [`grill-self`](../../planning/grill-self/README.md) when the agent should de
 - It covers the plan or design in the conversation.
   - The topics are held as a design tree (a tree of decisions derived from a single decision). The frontier, the set of topics whose prerequisite decisions are all resolved and can be asked now, is asked together in one round. The answers update the tree, and the next round is built from the topics that became askable.
   - Topics that need research on files, code, or external specifications are delegated to a SubAgent, and the rest of the frontier is asked without waiting for the result. When the result arrives, its downstream topics join the frontier.
-  - The skill ends when the frontier is empty, and does not propose ending before then. If the user asks to continue, the skill starts over from identifying topics.
+  - The skill ends when the frontier is empty and no research is still pending, and does not propose ending before then. While research is pending, it waits for the result even if the frontier is empty. If the user asks to continue, the skill starts over from identifying topics.
   - At the end, the answer history is summarized so that each question maps to its answer, and no topic is left assumed without confirming with the user. The skill does not move on to carrying out the decisions (implementation or document updates) until the user confirms a shared understanding.
 
 ## Dependencies
