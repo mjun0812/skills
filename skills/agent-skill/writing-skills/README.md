@@ -29,7 +29,7 @@ The kind of change decides the tests. A test whose result cannot change is not r
 | Body text that changes what an agent does is written or changed                    | Scenario test (`playbooks/scenario-test.md`) |
 | The change cannot change what an agent does (typo, formatting, fixed link or path) | None                                         |
 
-- **Trigger test**: drafts about ten scenes, half that should trigger the skill and half that are confusingly adjacent, confirms them with the user, and has five subagents, given only the list of skill names and descriptions, each answer which skill they would load. It repeats the same prompt five times with the CLI of the other client (`codex exec` from Claude Code, `claude -p` from Codex) and skips that part if the CLI is missing. A scene that matched the expected skill in three or fewer of five runs is a problem.
+- **Trigger test**: drafts about ten scenes, half that should trigger the skill and half that are confusingly adjacent, confirms them with the user, and has five subagents, given only the list of skill names and descriptions, each answer which skill they would load. It repeats the same prompt five times with the CLI of the other client (`codex exec` from Claude Code, `claude -p` from Codex) and skips that part if the CLI is missing. A scene that matched the expected skill in three or fewer of five runs is a problem. Up to here it is a simulated selection: the names and descriptions are shown and the agent answers. When the entry of a skill (`name`, `description`, how it is called) changes, requests worded the way a user writes them are also given one at a time to a real session (`claude -p`, `codex exec`) in a sample repository, and the first skill loaded and the outcome of the request are scored separately. It starts with one run each, and only the requests that differed from the expectation or from the version before the change are run five times each.
 - **Scenario test**: has subagents run the same scenario without and with the skill, inside a temporary directory, and compares the results. Steps that write externally (push, creating a PR or an issue, posting) are not run.
 - For a skill under git, `scripts/description-changed.sh` decides whether the description changed.
 
@@ -47,7 +47,7 @@ There are six principles.
 ## Dependencies
 
 - Subagents, used for the scenario test and the trigger test.
-- Optional: `codex` and `claude`, used for the trigger test with the other client. That part is skipped when they are missing.
+- Optional: `codex` and `claude`, used for the trigger test with the other client and for checking the load in a real session. That part is skipped when they are missing.
 - Optional: `git`, used by `scripts/description-changed.sh` to decide whether the description changed.
 
 The full procedure lives in [SKILL.md](SKILL.md).
