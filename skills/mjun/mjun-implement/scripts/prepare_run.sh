@@ -32,7 +32,7 @@ principles=$skill/../mjun-principles
 branch=$(git -C "$worktree" branch --show-current)
 run=$repo/.mjun/runs/$branch
 evidence=$repo/.mjun/evidence/$branch
-mkdir -p "$run"/{principles,implementer,review,verifier,debugger} "$evidence"
+mkdir -p "$run"/{principles,implementer,review,verifier,debugger,lint-author} "$evidence"
 
 kind=$(awk 'NR == 1 && $0 != "---" { exit } NR > 1 && $0 == "---" { exit } $1 == "kind:" { print $2 }' "$source")
 awk 'NR == 1 && $0 == "---" { skip = 1; next } skip && $0 == "---" { skip = 0; next } !skip' "$source" >"$run/contract.md"
