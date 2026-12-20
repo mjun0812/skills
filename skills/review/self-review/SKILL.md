@@ -16,6 +16,8 @@ PRがあってもレビューやcommentは投稿しない。GitHubからはPRの
 
 - `commit`: reviewするcommit-ish。指定時は対象を提案せず、そのcommitだけをレビューする
 - `--base <ref>`: branchの変更の起点にするref。指定時は対象を提案せず、このbaseからのbranchの変更をレビューする。省略時は現在のbranchのopen PRのbase branch、PRが無ければ`gh`が解決するrepositoryのdefault branchを使う。`commit`指定時は使わない
+- `--spec <path>`: 変更が満たすべき完了条件を書いた仕様のファイル (briefや設計doc)。指定時は、Claimが完了条件を実行して確かめる
+- `--prior <path>`: 以前のレビューの指摘と、指摘ごとの対応 (`修正済み`、または`見送り`とその理由) を書いたファイル。指定時は、見送りで決着した指摘を繰り返さず、修正済みとされた指摘は修正が足りているかを確かめる。直した差分だけを見直すときは、`--base`に前回レビューしたcommitを指定する
 
 ## 対象
 
@@ -33,7 +35,7 @@ branchの変更は、PRの作成前と作成後のどちらでも、PRに載る�
 
 ### Phase 1: 対象の決定とsnapshotの作成
 
-1. 現在位置からrepository rootを特定する。Git repositoryでなければ終了する。
+1. 現在位置からrepository rootを特定する。Git repositoryでなければ終了する。`--spec`と`--prior`のパスは絶対パスにして保持する。レビューはsnapshotの中で行うので、相対パスでは届かない。ファイルが無ければ、そのことを報告して終了する。
 2. `commit`指定時は手順4へ進む。それ以外は`scripts/self_review_target.sh`でbase、現在のbranchのopen PR、候補ごとの変更量を集計する。`--base`を指定された場合はそのまま渡す。scriptはbaseを指定されなければ、PRのbase repository(PRが無ければ`gh`が解決するrepository)を指すremoteからbase branchをfetchし、その`<remote>/<branch>`をbaseとする。fork構成で古い`origin/main`をbaseにしないためである。
    - 標準出力のJSONの`base`をbaseとして保持する
    - 以下のPRの情報は、`--base`を省略したか、PRのbase(`origin/<baseRefName>`のような`base`の値)と同じ値を指定したときだけ使う。別のbaseを指定した範囲はPR全体と一致しないためである
@@ -78,26 +80,28 @@ metadata_path=$(bash "<skill-dir>/scripts/self_review_snapshot.sh" create-commit
 scriptが対象差分なし、baseの解決失敗(終了コード10)、commitの解決失敗またはroot commit(終了コード12)、作成中のworking tree変更、またはsnapshot作成失敗を報告した場合はレビューを開始しない。終了コード10の場合は`--base`の指定をユーザーに求める。それ以外はscriptのメッセージを報告して終了する。
 
 ただし、`--base`を指定せずに`self_review_target.sh`が終了コード10を返した場合は、`git -C <repo-root> status --porcelain`を確かめる。出力があれば未commit変更のみを対象にして手順4へ進み、baseを解決できなかった理由をPhase 5の出力に添える。remoteが無いrepositoryやofflineの環境でも、未commit変更はbaseなしでレビューできるためである。出力が無ければ`--base`の指定をユーザーに求める。
-Phase 2以降では、Phase 4のhunk表示を除いて元のrepositoryを読まず、対象ファイルとコマンド実行をすべてsnapshot内に限定する。
+Phase 2以降では、`--spec`と`--prior`のファイルとPhase 4のhunk表示を除いて元のrepositoryを読まず、対象ファイルとコマンド実行をすべてsnapshot内に限定する。
 
 ### Phase 2: レビューの実行
 
 Skill toolで `snapshot-review` を呼び、次の入力を渡す。
 
-| 入力                   | 値                                                                                                                                                                          |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `<target-kind>`        | branch modeでは`Local branch changes`。未commit変更のみを選んだ場合は`Local uncommitted changes`。commit modeでは`Local commit`                                             |
-| `<change-description>` | branch modeでは、ユーザー指定の目的、PRのタイトルと本文(対象がbranchの変更の場合のみ)、「`<baseRef>`からの変更」の順に、最初に得られたもの。commit modeではcommit message   |
-| `<changed-files-file>` | metadataの`changedFilesFile`                                                                                                                                                |
-| `<diff-file>`          | metadataの`diffFile`                                                                                                                                                        |
-| `<change-history>`     | `commitsFile`のパス。branch modeで`hasUncommitted`がtrueなら「未commit変更を含む」と添える                                                                                  |
-| `<snapshot-path>`      | metadataの`worktree`                                                                                                                                                        |
-| `<baseline-id>`        | metadataの`baselineSha`                                                                                                                                                     |
-| `<head-id>`            | commit modeでは`headSha`。branch modeでは「HEAD `<headSha>`に未commit変更を重ねたsnapshotのindex。baselineとの比較にはsnapshot内で`git diff --cached <baselineSha>`を使う」 |
+| 入力                    | 値                                                                                                                                                                          |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `<target-kind>`         | branch modeでは`Local branch changes`。未commit変更のみを選んだ場合は`Local uncommitted changes`。commit modeでは`Local commit`                                             |
+| `<change-description>`  | branch modeでは、ユーザー指定の目的、PRのタイトルと本文(対象がbranchの変更の場合のみ)、「`<baseRef>`からの変更」の順に、最初に得られたもの。commit modeではcommit message   |
+| `<changed-files-file>`  | metadataの`changedFilesFile`                                                                                                                                                |
+| `<diff-file>`           | metadataの`diffFile`                                                                                                                                                        |
+| `<change-history>`      | `commitsFile`のパス。branch modeで`hasUncommitted`がtrueなら「未commit変更を含む」と添える                                                                                  |
+| `<snapshot-path>`       | metadataの`worktree`                                                                                                                                                        |
+| `<baseline-id>`         | metadataの`baselineSha`                                                                                                                                                     |
+| `<head-id>`             | commit modeでは`headSha`。branch modeでは「HEAD `<headSha>`に未commit変更を重ねたsnapshotのindex。baselineとの比較にはsnapshot内で`git diff --cached <baselineSha>`を使う」 |
+| `<spec-file>`           | `--spec`のファイルの絶対パス。指定されなければ渡さない                                                                                                                      |
+| `<prior-findings-file>` | `--prior`のファイルの絶対パス。指定されなければ渡さない                                                                                                                     |
 
 branch modeの変更はsnapshotのindexにだけあり、`headSha`と比べると未commit変更が抜けるため、`<head-id>`にはこの説明を渡す。
 
-Claimは、PRのタイトルと本文を`<change-description>`に使う場合だけ起動させる。PRの本文を使わない場合は、確かめる主張が無いのでClaimを起動させず、その旨をPhase 5の出力に含める。
+Claimは、PRのタイトルと本文を`<change-description>`に使う場合と、`--spec`を指定された場合に起動させる。どちらでもなければ、確かめる主張が無いのでClaimを起動させず、その旨をPhase 5の出力に含める。
 
 `snapshot-review`が確定指摘、変更全体の影響、件数を返したら、Phase 3へ進む。レビューできなかったと返した場合は、Phase 6のcleanupを実行し、レビューできなかったことと原因だけを報告して終了する。
 
@@ -137,11 +141,11 @@ bash "<skill-dir>/scripts/self_review_hunk.sh" show --metadata "$metadata_path" 
 
 冒頭にVerdict、対象範囲、言い直した変更の意図、指摘件数、hunkへの表示結果、レビュワー名と実行中のmodelの名前を記載する。対象範囲はbaseline SHAとhead SHAの先頭7文字で示し、branch modeではbaseのref、PRがあればPR番号、`hasUncommitted`がtrueなら未commit変更を含むことを添える。レビュワー名は実行中のagentの名前で、Claude Codeでは`Claude`と書く。modelの名前は、system promptにある表記をそのまま書く。
 指摘は、影響の高い順、同じ影響なら再現が先、さらに同じならFinder由来が先に並べ、その順に1から連番を付けて、1つの一覧表にする。表の列は、順に`#`、場所、指摘、影響、確信度とする。影響の値は`高`、`中`、`低`、確信度の値はVerifierの`証明`が`再現`の指摘を`高`、`追跡`の指摘を`中`とする。指摘が0件なら、表の代わりに`なし`と書く。
-表の後に、指摘ごとの詳細を下の形式で連番の順に並べ、項目をすべて埋める。詳細は、場所の次に`影響: <値> / 確信度: <値>`の行を持つ。確信度が高の指摘では、再現にVerifierが実行したコマンド列と出力を書く。Claim由来の指摘では、`発生経路`の代わりに`根拠`として、説明の該当記述の引用を書く。確信度が中の指摘では、`再現`の代わりに`再現できなかった理由`として、実行で確かめられなかった理由を書く。
+表の後に、指摘ごとの詳細を下の形式で連番の順に並べ、項目をすべて埋める。詳細は、場所の次に`影響: <値> / 確信度: <値>`の行を持つ。確信度が高の指摘では、再現にVerifierが実行したコマンド列と出力を書く。Claim由来の指摘では、`発生経路`の代わりに`根拠`として、説明か仕様の該当記述の引用を書く。確信度が中の指摘では、`再現`の代わりに`再現できなかった理由`として、実行で確かめられなかった理由を書く。
 変更全体の影響は、冒頭の後、`## 指摘事項`の前に、見出し`## 変更の影響`の節として出力する。本文は`<段階>: <段落>`の1段落で、段階は`高`、`中`、`低`のどれかとする。この節はVerdictを変えない。`snapshot-review`が変更全体の影響を返さなかった場合は、この節を出力しない。
-Claimを起動させなかった場合は、件数の代わりにその旨を記載する。起動した場合は、説明の主張のうち実行して一致した件数と、実行できなかった件数を添える。
+Claimを起動させなかった場合は、件数の代わりにその旨を記載する。起動した場合は、説明と仕様の主張のうち実行して一致した件数と、実行できなかった件数を添える。
 hunkへの表示をスキップした場合はその理由を、hunk外のため表示できなかった指摘があればその件数を、返信が付いているため残した以前のnoteがあればその件数を記載する。
-Verifierが破棄した候補は、`refuted`と`uncertain`の件数だけを記載する。Verifierの検証過程、破棄した候補の内容、内部証拠は出力しない。
+Verifierが破棄した候補は、`refuted`と`uncertain`の件数だけを記載する。`--prior`を指定された場合だけ、以前の判断と同じ根本原因として破棄した候補の件数を、`Dropped`の末尾に`, prior <n>`として足す。Verifierの検証過程、破棄した候補の内容、内部証拠は出力しない。
 
 ````markdown
 Verdict: CHANGES_REQUIRED

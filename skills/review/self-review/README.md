@@ -16,14 +16,17 @@ Even when a PR exists, nothing is posted to GitHub as a review or comment. To re
 /self-review
 /self-review --base origin/feat/parent
 /self-review HEAD~1
+/self-review --spec .mjun/briefs/add-export.md
 ```
 
 ## Arguments
 
-| Argument       | Effect                                                                                                                                                                                                                                            |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `commit`       | Commit to review. No target is proposed when given.                                                                                                                                                                                               |
-| `--base <ref>` | Starting point of the branch's changes. When given, no target is proposed and the branch's changes are reviewed. Defaults to the base branch of the current branch's open PR, or the default branch of the repository `gh` resolves without a PR. |
+| Argument         | Effect                                                                                                                                                                                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `commit`         | Commit to review. No target is proposed when given.                                                                                                                                                                                               |
+| `--base <ref>`   | Starting point of the branch's changes. When given, no target is proposed and the branch's changes are reviewed. Defaults to the base branch of the current branch's open PR, or the default branch of the repository `gh` resolves without a PR. |
+| `--spec <path>`  | A specification file (a brief or design doc) that states the completion conditions the change must meet. When given, Claim runs the completion conditions to check them.                                                                          |
+| `--prior <path>` | A file listing the findings of earlier reviews and what was done about each (fixed, or declined with the reason). When given, findings settled as declined are not raised again, and findings marked fixed are checked for an incomplete fix.     |
 
 ## Behavior
 
@@ -42,7 +45,7 @@ Even when a PR exists, nothing is posted to GitHub as a review or comment. To re
 - Without a commit, the commits from the merge-base of the base and HEAD up to HEAD are reviewed together with uncommitted changes. Without `--base`, the base branch is fetched from the remote that points to the PR's base repository, so a stale `origin/main` in a fork is not used as the base. In a fork with no PR yet and no `upstream` remote, however, `gh` resolves the fork itself and `origin/main` becomes the base. When the target is the branch's changes, an open PR exists, and `--base` is omitted or equals the PR's base, its title and body are passed to `snapshot-review` as the purpose of the change. If the base cannot be resolved, for example with no remote or offline, only uncommitted changes are reviewed when they exist; otherwise `--base` is requested.
 - With a commit, only the diff between that commit and its first parent is reviewed. Root commits and branches or PRs that are not checked out are out of scope.
 - `scripts/self_review_snapshot.sh` creates the snapshot worktree under `/tmp/self-review.*`. The review reads only this snapshot and never changes your working tree.
-- The review itself is done by the [`snapshot-review`](../snapshot-review/README.md) skill. This skill passes the description, the change history, the diff, and the snapshot, and receives the confirmed findings and the impact of the whole change. Claim is launched only when the PR title and body are used as the purpose of the change. Confidence is "High" for findings Verifier reproduced and "Medium" for those it only traced through the code.
+- The review itself is done by the [`snapshot-review`](../snapshot-review/README.md) skill. This skill passes the description, the change history, the diff, and the snapshot, and receives the confirmed findings and the impact of the whole change. Claim is launched when the PR title and body are used as the purpose of the change, and when `--spec` is given. The `--spec` specification and the `--prior` findings are passed through as they are. To re-review only a fix, pass the commit reviewed last time as `--base` and the earlier findings with what was done about them as `--prior`. Confidence is "High" for findings Verifier reproduced and "Medium" for those it only traced through the code.
 - The impact of the whole change appears in the output as a `## 変更の影響` section (the impact of the whole change) placed before `## 指摘事項` (the findings). If `snapshot-review` returns none, the section is omitted. The impact of the whole change does not change the verdict.
 - If `snapshot-review` could not run the review, the skill stops and reports the cause.
 - Before reporting, it checks that no agent changed the snapshot. When the branch's changes or only uncommitted changes are reviewed, it also checks that the original repository's HEAD and working tree are unchanged since the snapshot was created. If either changed, the results are discarded and only the need for a re-review is reported.
