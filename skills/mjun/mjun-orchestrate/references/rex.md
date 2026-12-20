@@ -9,6 +9,7 @@ SKILL.mdの手順は、Herdrのコマンドで書いてある。Rexの中で動�
 - **workerはworker用のsessionに置く**: worker用のworkspaceの代わりに、orchestratorごとにsessionを1つ作り、その中の1つのwindowにworkerをblockで並べる。kind `tab` と kind `worktree` のどちらのworkerも、このsessionに置く。Rexのsidebarに並ぶのはsessionとwindowなので、workerが増えても行は増えない。アプリが表示していないsessionのblockは、いくつに分割しても80桁24行のままである。boardの `Worker workspace` には、このsessionのIDを書く
 - **worker用のsessionは表示させない**: アプリがこのsessionを一度表示すると、blockが分割どおりの大きさに縮み、ほかのsessionへ戻っても元の大きさに戻らない。orchestratorは `session.select` などで表示を切り替えず、ユーザーにも開くよう勧めない。workerへの回答と追加の指示は、orchestratorが受けて渡す
 - **workerのlabelはblockに付ける**: tabのlabelの代わりに、workerのblockのlabelを変える
+- **常駐workerもblockに置く**: kind `tab` のworkerと同じく、worker用のsessionのblockを使う。`persistent.sh` と `dispatch.sh` の `<pane-id>` には、そのblockのIDを渡す
 - **状態はagentの報告で分かる**: `zsh <skill-dir>/scripts/rex.sh state <block-id>` が、agentが端末へ報告した状態を返す。`idle`・`working`・`blocked`・`done` の意味はHerdrと同じである。`error` はagentが失敗して止まった状態で、`idle` と同じに扱う。`none` はagentが動いていない(shellに戻った、またはblockが無い)ことを示し、Herdrの「`unknown` が続く、またはpaneがshellに戻っている」と同じに扱う
 - **workerにできるagent種別**: `claude`・`codex`・`opencode` の3種類。agyはworkerに使えない
 - **worktreeの場所**: SKILL.mdのPhase 3で特定した `<checkout_path>` をblockの作業dirにする。
