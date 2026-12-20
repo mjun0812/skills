@@ -1,11 +1,10 @@
 ---
 name: mjun-implement
 description: >-
-  mjun-startが書いたbrief (`.mjun/briefs/`、またはそれを指すGitHub Issue番号) や単発の設計docを起点に、実装からAcceptance Criteriaの照合、commit、必要ならPR作成までを一気通貫で行うSkill。
-  ユーザーが「#Nを実装して」「このbriefを実装して」「実装してPRまで」のように依頼したら使うこと。
-  briefの作成や、briefの無いIssueの取り込みには使わない。
-  brief・設計docのどちらも無い作業の依頼にも使わない (mjun-startが作業の種類を振り分ける)。
-  呼び出し元から作業指示を渡された実装担当 (SubAgentやorchestratorのworker) は、指示がこのSkillの実行を明示しているときだけ使い、それ以外はその指示に従う。
+  mjun-startが書いたbrief (`.mjun/briefs/` や対応するIssue番号) または設計docを起点に実装して届けるSkill。
+  ユーザーが「#Nを実装して」「このbriefを実装して」「実装してPRまで」のように依頼したときに使うこと。
+  briefや設計docが無い作業依頼やbrief作成には使わない (mjun-startが扱う)。
+  SubAgentやworkerは、呼び出し元の指示が明示したときだけ使うこと。
 allowed-tools: Task, Read, Write, Edit, Glob, Grep, Bash(gh:*), Bash(git:*), Bash(jq:*), Bash(cd:*), Bash(cat:*), Bash(ls:*), Bash(shasum:*), Bash(zsh:*), AskUserQuestion, Skill(git-commit), Skill(github-pr-create), Skill(mjun-start)
 ---
 

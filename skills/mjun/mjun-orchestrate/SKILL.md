@@ -1,10 +1,9 @@
 ---
 name: mjun-orchestrate
 description: >-
-  呼び出した会話セッションを、HerdrかRexの上でorchestration modeへ切り替え、人間の代わりに複数の作業agent(claude / codex / opencode)を並列に操作するSkill。
-  ユーザーが「mjun-orchestrateで」「orchestration modeに入って」のように明示的に依頼したときだけ使うこと。
-  agent自身の判断で使わない。1 taskをその場で実装する依頼や、HerdrやRexの単一paneの操作だけの依頼には使わない。
-  `HERDR_ENV=1` (Herdr) か `REX_BLOCK` (Rex) のある会話セッションでのみ動く。
+  HerdrかRex上で複数の作業agent (claude / codex / opencode) を並列に操作するorchestration modeへ切り替えるSkill。
+  ユーザーが「mjun-orchestrateで」「orchestration modeに入って」と明示したときだけ使うこと。
+  単一taskの実装や単一pane操作には使わない。
 allowed-tools: Read, Glob, Grep, Bash(herdr:*), Bash(rex:*), Bash(git:*), Bash(jq:*), Bash(cd:*), Bash(cat:*), Bash(ls:*), Bash(mkdir:*), Bash(date:*), Bash(printf:*), Bash(sleep:*), Bash(test:*), Bash(grep:*), Bash(zsh:*), Write(.mjun/orchestrate/**), Edit(.mjun/orchestrate/**), AskUserQuestion, Skill(herdr), Skill(rex)
 disable-model-invocation: true
 ---

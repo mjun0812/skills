@@ -1,8 +1,8 @@
 ---
 name: github-pr-create
 description: >-
-  Pull Requestを作成するSkill。現在のbranchからpull requestを作成する。言語指定可能。
-  ユーザーが「PR作って」「pull request作成して」のように依頼したら使うこと。
+  現在のbranchからPull Requestを作成するSkill。
+  ユーザーが「PR作って」「pull request作成して」のように依頼したときに使うこと。
 allowed-tools: Read, Write, Task, AskUserQuestion, Skill(git-commit), Bash(git:*), Bash(gh:*), Bash(cat:*), Bash(ls:*), Bash(bat:*), Bash(eza:*), Bash(grep:*), Bash(head:*), Bash(tail:*), Bash(mktemp:*)
 ---
 

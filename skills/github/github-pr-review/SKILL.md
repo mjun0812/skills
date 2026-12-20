@@ -1,8 +1,8 @@
 ---
 name: github-pr-review
 description: >-
-  GitHubのPull Requestを敵対的にコードレビューし、検証を通過した指摘だけをレビューレポートとinline commentで投稿するSkill。self reviewにも対応する。
-  ユーザーが「このPRをレビューして」のように依頼したら使うこと。
+  GitHubのPull Requestをコードレビューして投稿するSkill (self review対応)。
+  ユーザーが「このPRをレビューして」のように依頼したときに使うこと。
 allowed-tools: Task, Read, Write, AskUserQuestion, Skill(snapshot-review), Bash(git:*), Bash(gh:*), Bash(jq:*), Bash(jafix:*), Bash(mkdir:*), Bash(mktemp:*), Bash(rm:*), Bash(bash:*), Bash(python:*)
 ---
 
