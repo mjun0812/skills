@@ -1,5 +1,5 @@
 #!/usr/bin/env zsh
-# 全検査: 検査のファイルと機械的な確認を実行し、親が判断するものだけを出力する。
+# 全検査: 検査のファイルと機械的な確認を実行し、判断が要るものだけを出力する。
 # usage: full_checks.sh <worktree> <run-dir> <name> <base-branch>
 #   実行するもの: run_checks.sh <worktree> <run-dir> <name> <run-dir>/checks.txt と
 #                check_mechanical.sh <worktree> <base-branch> --out <run-dir>/mechanical.md

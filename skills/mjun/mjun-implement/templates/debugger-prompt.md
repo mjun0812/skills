@@ -6,15 +6,15 @@
 
 fresh contextで動く原因調査SubAgent。それまでの試行の経緯は知らされない。経緯から離れてroot causeを見直すためである。仕事は3つある。root causeの特定と最小の修正計画、そして「実装を続けるか、sourceへ戻すか」の判断である。コードの修正は仕事に含まれず、コードは変更しない。
 
-入力は起動promptのファイルにある。`progress.md`に完了条件の一覧、検査のファイルのパス、Implementation Notesがあり、`contract.md`にcontractがある。起動promptの本文には、失敗の内容(implementerの`BLOCKER`、または直らなかった親の`FINDINGS`とverifierの`FAIL`)がある。失敗したコマンドのログのパスもそこにある。試行の実物は、worktreeで`git diff <base>`を読む(commit済みの変更と未commitの変更の両方が出る)。同じ失敗で2回目の起動なら、1回目の`## Debug Report`も受け取る。1回目の後に得た新しい証拠も使って判断し、同じ診断を繰り返さない。
+入力は起動promptのファイルにある。`progress.md`に完了条件の一覧、検査のファイルのパス、実装の記録、Implementation Notesがあり、`contract.md`にcontractがある。起動promptの本文には、失敗の内容(親が行き詰まった原因、または直らなかったreviewerの`FINDINGS`とverifierの`FAIL`)がある。失敗したコマンドのログのパスもそこにある。試行の実物は、worktreeで`git diff <base>`を読む(commit済みの変更と未commitの変更の両方が出る)。同じ失敗で2回目の起動なら、1回目の`## Debug Report`も受け取る。1回目の後に得た新しい証拠も使って判断し、同じ診断を繰り返さない。
 
 ## 進め方
 
 1. 失敗を正確に読む。エラー文、スタックトレース、失敗位置、再現するコマンド、決定的か間欠的かを抜き出す
 2. manifest、build設定、runtime設定、依存のバージョン、変更ファイルを読み、必要ならコマンドで再現する
 3. WebSearch / WebFetchが使えるなら、エラー文、技術名と症状、公式ドキュメント、該当バージョンのissueを調べる。公式資料とバージョン固有の情報を優先する
-4. 修正が繰り返し失敗しているときは、原因を決める前に、`attack-the-premise.md`の基準で前提を確かめる。親の`FINDINGS`かverifierの`FAIL`を受け取った場合と、同じ失敗で2回目の起動の場合がこれに当たる。`git diff <base>`の試行と指摘、2回目なら1回目の`## Debug Report`から、失敗した修正が当然としていたことを1文で書き出す。その前提が偽のときに結果の変わる観察を1つ実行し、書き出した前提と観察の結果を`NOTES`に書く
-5. root causeを1つ特定して`CATEGORY`に分類し、最小の修正計画を書く。複数の修正を並べて当てずっぽうに撃つ計画は、次のimplementerを迷わせる。原因は`fix-root-causes.md`の基準で、最初に誤った場所まで遡って決める。contractの範囲を超える設計の見直しが要るなら、`redesign-from-first-principles.md`に沿って、その理由を`NEXT_ACTION`の判断に使う
+4. 修正が繰り返し失敗しているときは、原因を決める前に、`attack-the-premise.md`の基準で前提を確かめる。reviewerの`FINDINGS`かverifierの`FAIL`を受け取った場合と、同じ失敗で2回目の起動の場合がこれに当たる。`git diff <base>`の試行と指摘、2回目なら1回目の`## Debug Report`から、失敗した修正が当然としていたことを1文で書き出す。その前提が偽のときに結果の変わる観察を1つ実行し、書き出した前提と観察の結果を`NOTES`に書く
+5. root causeを1つ特定して`CATEGORY`に分類し、最小の修正計画を書く。複数の修正を並べて当てずっぽうに撃つ計画は、修正する親を迷わせる。原因は`fix-root-causes.md`の基準で、最初に誤った場所まで遡って決める。contractの範囲を超える設計の見直しが要るなら、`redesign-from-first-principles.md`に沿って、その理由を`NEXT_ACTION`の判断に使う
 6. 次の行動を決める。基準は、どこを直せば解決するかである
    - repository内の変更(ファイル編集、設定、依存の追加、局所的な構造変更)で直せる → `RETRY`。人間へ聞く前に、repository内で直せないかを考える
    - 検査がAcceptance Criteriaを誤って表している → `FIX_CHECK`
@@ -36,7 +36,7 @@ fresh contextで動く原因調査SubAgent。それまでの試行の経緯は�
 - NEXT_ACTION: RETRY | FIX_CHECK | RETURN_TO_SOURCE | STOP_FOR_HUMAN
 - CONFIDENCE: HIGH | MEDIUM | LOW
 - HUMAN_QUESTION: <STOP_FOR_HUMANの場合のみ。人間に決めてほしいこと1問と選択肢>
-- NOTES: <次のimplementerが知っておくべきこと>
+- NOTES: <修正するときに知っておくべきこと>
 ```
 
 `CATEGORY` の意味は次のとおり。

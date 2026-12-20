@@ -4,7 +4,7 @@
 
 ## briefに集めること
 
-briefを書く前に、次の3つの原則を全文読み、`決めたこと` と `範囲` を決めるときに使う。implementerはbriefの決定に従い、briefが構造に触れなければ、既存の分岐に継ぎ足すだけで済ませやすいからである。
+briefを書く前に、次の3つの原則を全文読み、`決めたこと`と`範囲`を決めるときに使う。mjun-implementはbriefの決定に従い、briefが構造に触れなければ、既存の分岐に継ぎ足すだけで済ませやすいからである。
 
 - [前提から設計し直す](../../mjun-principles/principles/redesign-from-first-principles.md)
 - [先にデータの形を決める](../../mjun-principles/principles/foundational-thinking.md)
@@ -27,4 +27,4 @@ briefには次を書く。
 
 ## 実装で確かめられること
 
-mjun-implementは、briefが`kind: feature`のとき、implementerに[新規機能の観点](../../mjun-implement/templates/kind-feature.md)を読ませ、メイン会話も同じ観点でレビューする。implementerは、完了条件ごとのテストを先に書いて変更前に失敗することを示してから、production codeを書く。メイン会話は、各テストが変更前に失敗して変更後に通ったことを確かめ、レビューでは、テストが完了条件と同じ振る舞いを確かめているかを読む。
+mjun-implementは、briefが`kind: feature`のとき、実装で[新規機能の観点](../../mjun-implement/templates/kind-feature.md)に従い、reviewer SubAgentも同じ観点でレビューする。実装では、完了条件ごとのテストを先に書いて変更前に失敗することを示してからproduction codeを書く。reviewerは、各テストが変更前に失敗して変更後に通ったことと、テストが完了条件と同じ振る舞いを確かめているかを読む。

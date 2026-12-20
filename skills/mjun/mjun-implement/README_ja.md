@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-[`mjun-start`](../mjun-start/README_ja.md)が書いたbriefや単発の設計docを起点に、実装、Acceptance Criteriaの照合、commit、選ばれた方法での配送(PR作成、local commit、base branchへのfast-forward merge)までを一気通貫で行う。メイン会話が検査、worktree、SubAgentへの受け渡し、レビュー、結果の検証を担い、実装はSubAgentに任せる。brief・設計docのどちらも無い作業の依頼は、mjun-startが作業の種類へ振り分ける。
+[`mjun-start`](../mjun-start/README_ja.md)が書いたbriefや単発の設計docを起点に、実装、Acceptance Criteriaの照合、commit、選ばれた方法での配送(PR作成、local commit、base branchへのfast-forward merge)までを一気通貫で行う。メイン会話が内容の確認、worktree、実装と検査、commit、指摘の修正を担い、レビューと独立検証・原因調査は実装に関わっていないfresh contextのSubAgentに任せる。brief・設計docのどちらも無い作業の依頼は、mjun-startが作業の種類へ振り分ける。
 
 ## 使い方
 
@@ -24,27 +24,27 @@
 | `--pr`              | 実装をPRとして届ける。                                                                                     |
 | `--no-pr`           | PRを作らず、local commitまでで終える。base branchへのmergeはしない。                                       |
 | `--merge`           | base branchへfast-forward mergeして届ける。pushはしない。                                                  |
-| `--external-review` | 実物を試す確認を、別のagentのレビューに任せる。依頼が同じことを文で求めているときも有効になる。            |
+| `--external-review` | `reviewer` SubAgentの代わりに別のagentへレビューを任せる。依頼が同じことを文で求めているときも有効になる。 |
 
 ## 動作
 
-- sourceはどれもMarkdownの文書で、その本文をcontractとして進める(doc mode)。briefのfrontmatterの`kind`(`bug` / `refactor` / `perf` / `feature`)は、implementerに渡す観点と、メイン会話がレビューで確かめる観点を変える。
+- sourceはどれもMarkdownの文書で、その本文をcontractとして進める(doc mode)。briefのfrontmatterの`kind`(`bug` / `refactor` / `perf` / `feature`)は、実装で従う観点と、`reviewer` SubAgentがレビューで確かめる観点を変える。
 - Issue番号は、`.mjun/briefs/`から`status: active`で`Source: #<番号>`を持つbriefを探して進める。無ければIssue番号を添えてmjun-startへ渡して終了する。brief・設計docのどちらも無い依頼も、依頼内容を添えてmjun-startへ渡して終了する。
-- 実装はcontractに書かれた範囲の外へ広げない。contractに無い追加要求は、implementerの変更をcommitした時点で止め、sourceの書き直しが先に必要であることを案内する。
+- 実装はcontractに書かれた範囲の外へ広げない。contractに無い追加要求は、そこまでの変更をcommitした時点で止め、sourceの書き直しが先に必要であることを案内する。
 - repositoryに残るものとGitHubへ出すものに、`.mjun/`のパスなど、作業の内部の識別子を書かない。`scripts/check_internal_ids.sh`で機械的に確かめ、検出されたら書き換える。
-- SubAgentの完了主張は検証の代わりにしない。判定は、メイン会話が`scripts/run_checks.sh`で実行した検査、メイン会話自身のレビューと実物の確認、verifierの判定だけで行う。
+- 完了の判定を自己評価だけに頼らない。判定は、メイン会話が`scripts/full_checks.sh`で実行した検査、実装に関わっていない`reviewer` SubAgent(または`--external-review`)の判定、`verifier`の判定で行う。
 - 作業は次の順に進む。
 
   1. 内容の確認: 方針の判断に要る情報が欠けている場合は中止する。本文に残る要確認の論点とclosedのIssueは、ユーザーに確認する。`--pr` / `--no-pr` / `--merge`が未指定なら、worktreeを作る前に確認する。
   2. worktreeの作成: base branchから`<type>/<slug>`(Issue番号があれば`<type>/<N>-<slug>`)のbranchを常に新規に作る。呼び出し元がこの作業のために用意したworktreeならそれを使う。Git管理外の`.mjun`へのsymlinkを張る。[検証手順](#検証手順)(`.mjun/verify/README.md`)が無ければ、実装と並行して作らせる。
-  3. 実装: contractを先に分けず、全完了条件を1つのimplementer SubAgentに渡す。implementerが実装と検査を作り、メイン会話が検査(`scripts/run_checks.sh`)と機械的な確認(`scripts/check_mechanical.sh`)を実行して、通った変更をcommitする。完了条件に検査があるとみなすのは、検査のファイルに番号だけの行(`# 3`)があり、すぐ次の行がコマンドである場合だけである。implementerが1回で終えられなかったときだけ、そこまでをcommitして、残りの完了条件を新しいimplementerに渡す。実装したdecisionのうち、より単純な方法や既存の慣例を採らなかったものと、制約やtrade-offを受け入れたものは、理由をcommitの本文に書く。検査を通せないときは、debugger SubAgentが原因を分類する。それでも満たせない完了条件が残れば、満たした完了条件までをcommitして`PARTIAL`で終える。
-  4. レビューと実物の確認: 実装の後に、メイン会話がbranch全体を1回レビューする。差分を読み、崩れそうだと見た入力を実物で試して、疑いは試してから判定する。検査を弱める変更(skip、assertの削除、警告の抑制、閾値の緩和)は、機械的な確認が挙げた候補と差分から拾い、確かめられなくなった振る舞いに完了条件上の理由があるかを判断する。候補は検査の移動や統合でも挙がるので、挙がっただけでは指摘にしない。検査の検出力が疑わしいときだけ、コピーの実装を書き換えてその検査が落ちるかを確かめる。画面の表示や操作を述べる完了条件のうち、検査が実物の画面を操作していないものがあるときだけ、verifier SubAgentがその完了条件を実物の操作で確かめる。指摘は、まとめて1回で直す。差し戻して確かめ直すのは、動作の誤り(完了条件の未達、回帰、範囲外の変更など)だけで、直した差分だけを見る(2周まで。収束しなければdebuggerが原因を分類する)。検査の不足、規約の違反、事実と違う文書は、直した後に検査を通して終え、レビューし直さない。引用できる規約の無い好みの指摘は出さない。動作の誤りを直すときは、指摘された入力だけでなく、崩れた前提を直し、入力の組み合わせを変更前の版と比べて、同じ原因の別の失敗を残さない。判定は`GO`、`MANUAL_VERIFY_REQUIRED`(人間が確かめることを結果に示す)、`NO-GO`(収束せずに中止)のどれかである。2回以上出た規約の指摘は、localのlintにする。`--external-review`では、メイン会話は実物を試さず、contractを仕様として渡した[`self-review`](../../review/self-review/README_ja.md)を別のagentに頼む。依頼の出し方は呼び出し元の指示に従い、無ければ依頼文をユーザーに示して結果を待つ。要修正の指摘は動作の誤りとして同じimplementerに直させ、直した差分と指摘への対応だけを再レビューに出す(レビューは合わせて3回まで)。範囲、decision、検査の妥当性、画面の確認は、この場合もメイン会話が行う。
+  3. 実装: メイン会話がcontractの全完了条件を実装して検査を作り、`scripts/full_checks.sh`で検査(`scripts/run_checks.sh`)と機械的な確認(`scripts/check_mechanical.sh`)を通してから`scripts/commit_checked.sh`でcommitする。完了条件に検査があるとみなすのは、検査のファイルに番号だけの行(`# 3`)があり、すぐ次の行がコマンドである場合だけである。実装したdecisionのうち、より単純な方法や既存の慣例を採らなかったものと、制約やtrade-offを受け入れたものは、理由をcommitの本文に書く。同じ原因で2回直しても検査を通せないときや完了条件を満たせないときは、fresh contextの`debugger` SubAgentが原因を分類する。それでも満たせない完了条件が残れば、満たした完了条件までをcommitして`PARTIAL`で終える。
+  4. レビューと実物の確認: 実装の後に、実装に関わっていないfresh contextの`reviewer` SubAgentがbranch全体を1回レビューする。差分を読み、崩れそうだと見た入力を実物で試して、疑いは試してから判定する。検査を弱める変更(skip、assertの削除、警告の抑制、閾値の緩和)は、機械的な確認が挙げた候補と差分から拾い、確かめられなくなった振る舞いに完了条件上の理由があるかを判断する。候補は検査の移動や統合でも挙がるので、挙がっただけでは指摘にしない。検査の検出力が疑わしいときだけ、コピーの実装を書き換えてその検査が落ちるかを確かめる。画面の表示や操作を述べる完了条件のうち、検査が実物の画面を操作していないものがあるときだけ、`verifier` SubAgentがその完了条件を実物の操作で確かめる。指摘は、メイン会話がまとめて1回で直接直す。差し戻して確かめ直すのは、動作の誤り(完了条件の未達、回帰、範囲外の変更など)だけで、直した差分だけを見る(2周まで。収束しなければ`debugger`が原因を分類する)。検査の不足、規約の違反、事実と違う文書は、直した後に全検査を通して終え、レビューし直さない。引用できる規約の無い好みの指摘は出さない。動作の誤りを直すときは、指摘された入力だけでなく、崩れた前提を直し、入力の組み合わせを変更前の版と比べて、同じ原因の別の失敗を残さない。判定は`GO`、`MANUAL_VERIFY_REQUIRED`(人間が確かめることを結果に示す)、`NO-GO`(収束せずに中止)のどれかである。2回以上出た規約の指摘は、localのlintにする。`--external-review`では、`reviewer` SubAgentを起動せず、contractを仕様として渡した[`self-review`](../../review/self-review/README_ja.md)を別のagentに頼む。依頼の出し方は呼び出し元の指示に従い、無ければ依頼文をユーザーに示して結果を待つ。要修正の指摘は動作の誤りとしてメイン会話が直し、直した差分と指摘への対応だけを再レビューに出す(レビューは合わせて3回まで)。検査を弱める候補の確認と画面の確認は、メイン会話と`verifier`が行う。
   5. 配送: 残りの変更をcommitし、base branchへ`git rebase`で再同期して検査をやり直す(conflictは自動で解決せず中止する)。`--pr`は、PRを作り、`Source: #N`があれば本文に`Closes #N`があることを確かめる。`--no-pr`は、commitで終える。`--merge`は、メインrepositoryがbase branchをcheckoutしていて未commit変更が無いときだけ`git merge --ff-only`で取り込み、pushはしない。配送を終えたbriefは`status: done`にし、以後の逆引きから外す。
-  6. 結果と後片付け: `## 実装結果`として、`COMPLETE`か`PARTIAL`、PR、検査、実物で試した入力の件数、verifierを起動したときはAcceptance Criteriaの判定の件数と通らなかったもの、未達の完了条件、Follow-upsなどを示す。この実行で作ったworktreeは、成果を失わない範囲で片付ける。`--pr`と`--merge`で成功したときはworktreeとlocal branchを削除し、`--no-pr`ではworktreeだけを削除する。失敗や中止ではworktreeとbranchを残して報告する。
+  6. 結果と後片付け: `## 実装結果`として、`COMPLETE`か`PARTIAL`、PR、検査、`reviewer`が実物で試した入力の件数、`verifier`を起動したときはAcceptance Criteriaの判定の件数と通らなかったもの、未達の完了条件、Follow-upsなどを示す。この実行で作ったworktreeは、成果を失わない範囲で片付ける。`--pr`と`--merge`で成功したときはworktreeとlocal branchを削除し、`--no-pr`ではworktreeだけを削除する。失敗や中止ではworktreeとbranchを残して報告する。
 
 ## 検証手順
 
-検証手順は、agentがアプリをユーザーと同じように起動・操作して確かめるための文書である。Git管理外の`.mjun/verify/`に置き、repositoryに無いときに一度だけ、verify-author SubAgentが実装と並行して作る。メイン会話とverifierは実装した変更を実物で確かめるときに、[`mjun-start`](../mjun-start/README_ja.md)は小さな変更を動かして確かめるときに、この文書を読む。
+検証手順は、agentがアプリをユーザーと同じように起動・操作して確かめるための文書である。Git管理外の`.mjun/verify/`に置き、repositoryに無いときに一度だけ、verify-author SubAgentが実装と並行して作る。`reviewer`と`verifier`は実装した変更を実物で確かめるときに、[`mjun-start`](../mjun-start/README_ja.md)は小さな変更を動かして確かめるときに、この文書を読む。
 
 ```text
 .mjun/verify/
@@ -66,7 +66,7 @@
 - Skill: [`git-commit`](../../git/git-commit/README_ja.md)、[`github-pr-create`](../../github/github-pr-create/README_ja.md)、[`mjun-start`](../mjun-start/README_ja.md)
 - 相対パスで読む他のmjun-*のファイル: [`mjun-principles`](../mjun-principles/README_ja.md)の`SKILL.md`と`principles/`、[`mjun-rule-lint`](../mjun-rule-lint/README_ja.md)の`SKILL.md`と`scripts/`。これらのskillも一緒にinstallされている必要がある
 - 任意: [`self-review`](../../review/self-review/README_ja.md)。`--external-review`でレビューを受けるagentが使う
-- 任意: [`agent-browser`](https://github.com/vercel-labs/agent-browser)。メイン会話とverifierが、画面を持つ変更を実ブラウザで操作するときに使う。verify-authorも、操作の仕組みが無いwebとElectronのアプリを動かすときに使う
+- 任意: [`agent-browser`](https://github.com/vercel-labs/agent-browser)。`reviewer`と`verifier`が、画面を持つ変更を実ブラウザで操作するときに使う。verify-authorも、操作の仕組みが無いwebとElectronのアプリを動かすときに使う
 - `git`、`gh`、`zsh`、`shasum`。任意で`gitleaks`(無ければsecretsの確認は`NOT_RUN`になる)と、`curl`・`tmux`(verify-authorが、HTTPのserviceとCLI・TUIのアプリを動かす手段として使う)
 
 手順の詳細は[SKILL.md](SKILL.md)を参照。
