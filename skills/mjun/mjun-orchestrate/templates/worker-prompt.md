@@ -5,6 +5,8 @@
 
 `## ` の見出しと、その下で最初に現れるcode blockは `scripts/dispatch.sh` が読む。見出しの文字列を変えるときはscriptも直す。
 
+報告の `## Request` の見出しより後ろは、`scripts/relay.sh` が依頼先への依頼文としてファイルの終わりまで読む。この見出しを変えるときはscriptも直す。
+
 bodyの `Write your report to {{report_path}} when you finish` の文は、`scripts/last.sh` と、workerの通知を止めるhook (`hooks/orch-worker-report.sh`) が、workerの会話を見分けるために探す。この文を変えるときは両方を直す。
 
 ## Placeholder一覧
@@ -42,7 +44,7 @@ Write your report to {{report_path}} when you finish, and whenever you stop to w
     ## Next
     One recommended next action per line, or nothing if there is none.
     ## Request
-    Only with NEEDS_AGENT: the message for the other agent.
+    Only with NEEDS_AGENT: the message for the other agent. Keep this the last section.
 
 Status values:
 

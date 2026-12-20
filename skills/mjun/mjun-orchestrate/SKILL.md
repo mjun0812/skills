@@ -112,7 +112,7 @@ paneを閉じる前に、workerのagentを自分の終了コマンドで終わ�
 
 workerは結果を `<run-dir>/reports/<slug>.md` に書く。`<run-dir>` はPhase 1で作る `<repo-root>/.mjun/orchestrate/<orch名>-<開始時刻>/`。paneを閉じた後もorchestratorがcontextを失った後も結果が残るよう、transcriptではなくファイルを正にしている。書式(`Status:` / `PR:` / `Branch:` / `## Result` / `## Verification` / `## Next` / `## Request`)は [templates/worker-prompt.md](templates/worker-prompt.md) で指定する。
 
-orchestratorは、workerが止まったことを、Phase 4で張る `watch.sh` が返す状態の変化で知り、報告ファイルの `Status:` で止まった理由を判断する。依頼文で、orchestratorのpaneへ知らせを送るようworkerに頼まない。paneへ送った文字はユーザーの発言として届き、ユーザーが入力欄に書きかけていた文とつながって送信される。
+orchestratorは、workerが止まったことを、Phase 4で張る `watch.sh` が返す状態の変化で知り、`zsh <skill-dir>/scripts/report.sh <run-dir> <slug>` が出力する報告ファイルの `Status:` で止まった理由を判断する。依頼文で、orchestratorのpaneへ知らせを送るようworkerに頼まない。paneへ送った文字はユーザーの発言として届き、ユーザーが入力欄に書きかけていた文とつながって送信される。
 
 `Status:` は、workerが終えたか止まったかとその理由を5つの値で示し、orchestratorが次の行動を報告ファイルから決められるようにする。`## Verification` には、workerが結果を確かめたコマンドとその出力を書かせる。完了を主張ではなく証拠で受け取り、確かめていない部分をユーザーが判断できるようにするためである。
 
@@ -120,16 +120,28 @@ orchestratorは、workerが止まったことを、Phase 4で張る `watch.sh` �
 
 workerが、作業の途中で別のagentの結果を使うことがある。実装したworkerが、別のagentのレビューを受けて自分で直す場合がこれに当たる。結果を受けて続ける作業を別のtaskに分けると、経緯を知らないworkerに渡る。そこで、頼んだworker (依頼元) を残したまま、依頼を別のworker (依頼先) に渡し、結果を依頼元へ返す。orchestratorが持つのは渡す仕組みだけで、何を頼むかと、結果を受けて何をするかは、依頼元とそのskillが決める。
 
-依頼元は、報告ファイルを `Status: NEEDS_AGENT` にして止まり、依頼先への依頼文を `## Request` に書く。中継するのは、次の両方を満たすときだけである。満たさなければ、依頼元を `needs-user` にして、依頼の要旨を伝える。ユーザーが渡すよう指示したら渡す。
+依頼元は、報告ファイルを `Status: NEEDS_AGENT` にして止まり、依頼先への依頼文を `## Request` に書く。中継するのは、次のすべてを満たすときだけである。満たさなければ、依頼元を `needs-user` にして、依頼の要旨を伝える。ユーザーが渡すよう指示したら渡す。
 
 - 依頼元のtaskの依頼文が、その作業を別のagentに任せることを求めている。workerの判断だけで、ユーザーが頼んでいないagentを増やさないためである
 - `## Request` が、ファイルの変更、commit、push、merge、外部への投稿を求めていない。依頼先は依頼元のcheckoutで動くので、書き換えると依頼元の作業と衝突する
+- 依頼元のtaskに `For` が無い。依頼先の依頼をさらに渡すと、渡してよいかの根拠が、ユーザーの依頼ではなくworkerの書いた依頼文になる
+
+依頼文は、コマンドに書き写さない。依頼文はworkerの出力であり、`herdr agent prompt "<文>"` のようにコマンドへ書くと、文の中の引用符や `$()` がorchestratorのshellで評価される。`scripts/relay.sh` が、報告ファイルからboardへ直接渡す。
+
+```sh
+# 依頼元の報告の ## Request を、依頼先のtaskの依頼文にする。依頼先のtaskが無ければ Kind=tab と For を付けて足し、あれば依頼文を置き換える。
+# 依頼元のcheckoutの今の状態 (HEADと未commit変更) も、boardに控える
+zsh <skill-dir>/scripts/relay.sh request <run-dir> <依頼元のslug> <依頼先のslug> <依頼元のcheckout> ['Agent=<agent種別>:<モデル>' ...]
+
+# 依頼元のcheckoutが、控えたときから変わっていないかを確かめる。unchanged か changed を出力する
+zsh <skill-dir>/scripts/relay.sh check <run-dir> <依頼先のslug> <依頼元のcheckout>
+```
 
 中継は次のように行う。
 
-- **最初の依頼**: `## Request` の文をそのまま依頼文にして、kind `tab` のtaskを `board.sh add` で足し、`For=<依頼元のslug>` を付ける。依存は付けない。paneはPhase 3のkind `tab` の手順で、`--cwd` を依頼元のcheckoutにして作り、Phase 4で起動してdispatchする。依頼先は依頼元の作業を読むからである
-- **結果を返す**: 依頼先が `DONE` か `DONE_WITH_CONCERNS` で止まったら、Phase 6へ進まず、依頼元に `herdr agent prompt <依頼元のworker> "Task <依頼先のslug> finished. Its report is at <依頼先の報告ファイルの絶対パス>."` を送り、`board.sh set <run-dir> <依頼元のslug> Status=running` を実行する。依頼先のworkerは閉じず、boardも `running` のままにする。次の依頼を、前の経緯を知っている同じworkerが受けるためである。依頼先がほかの値で止まったときは、ほかのtaskと同じに扱う
-- **2回目からの依頼**: 依頼元がもう一度 `NEEDS_AGENT` で止まったら、taskを足さず、同じ依頼先に `herdr agent prompt <依頼先のworker> "<## Requestの文> Rewrite your report at <依頼先の報告ファイルの絶対パス> when you finish."` を送り、`board.sh set <run-dir> <依頼先のslug> Status=running` を実行する
+- **最初の依頼**: 依頼先のslugを決め、`relay.sh request` でtaskを足す。依存は付けない。paneはPhase 3のkind `tab` の手順で、`--cwd` を依頼元のcheckoutにして作り、Phase 4で起動してdispatchする。依頼先は依頼元の作業を読むからである
+- **結果を返す**: 依頼先が `DONE` か `DONE_WITH_CONCERNS` で止まったら、Phase 6へ進まず、`relay.sh check` を実行する。`unchanged` なら、依頼元に `herdr agent prompt <依頼元のworker> "Task <依頼先のslug> finished. Its report is at <依頼先の報告ファイルの絶対パス>."` を送り、`board.sh set <run-dir> <依頼元のslug> Status=running` を実行する。`changed` なら、依頼先が依頼元の作業を変えている。依頼元は自分が止まったときの状態を前提に再開するので、結果を返さず、依頼元を `needs-user` にして、`git -C <依頼元のcheckout> status --short` の出力と今のHEADを伝える。どちらの場合も、依頼先のworkerは閉じず、boardも `running` のままにする。次の依頼を、前の経緯を知っている同じworkerが受けるためである。依頼先がほかの値で止まったときは、ほかのtaskと同じに扱う
+- **2回目からの依頼**: 依頼元がもう一度 `NEEDS_AGENT` で止まったら、同じ依頼先のslugで `relay.sh request` を実行して依頼文を置き換え、`zsh <skill-dir>/scripts/dispatch.sh <run-dir> <依頼先のslug>` で同じworkerへ送る
 - **回数の上限**: 依頼先の `Run` が3になっていたら、次の依頼は渡さず、依頼元を `needs-user` にして、依頼の要旨と、すでに3回渡したことを伝える。往復が収束しない原因は、たいてい依頼の前提にあり、続けても解けない。ここでも、ユーザーが続けるよう指示したら渡す
 - **片付け**: 依頼元が `DONE` か `DONE_WITH_CONCERNS` で終わったら、`For` が依頼元のslugであるtaskを、依頼元より先にPhase 6で片付ける
 
@@ -191,8 +203,10 @@ contextを失ったら、まずboardを読む。run dirのパスも失ってい�
 - Base: <worktreeのbaseにしたbranch>
 - Blocked by: <slug>, ... | none
 - For: <依頼元のslug。「別のagentへの中継」で足したtaskだけに書く>
+- Requester state: <relay.shが控えた、依頼元のcheckoutの状態。Forのあるtaskだけに書く>
 - Worker: <worker名> / pane <pane-id> / workspace <workspace-id>
 - Run: <board.shがStatus=runningを設定するたびに増やす受領回数>
+- Report: <report.shが最後に読んだ報告の内容の値。board.shがStatus=runningを設定するたびに写し、report.shが今の報告と比べる>
 - Started: <workerが依頼を受領した時刻>
 - Finished: <doneにした時刻>
 - Stops: <workerが途中で止まった回数>
@@ -311,7 +325,9 @@ orchestratorの画面にworkerの状態を並べるprogram (status lineやplugin
 
 続けて、出力されたtaskのうち、すでにboardで `done` のものを除き、taskごとに `herdr agent get <worker>` でstateを確かめ、読むものをstateで決める。workerが増えると、毎回画面を読むだけでorchestratorのcontextが尽きるためである。stateが `working` に戻っていれば、何もしない。
 
-- `idle` か `done`: 画面は読まない。報告ファイルの `Status:` で止まった理由を判断する。報告ファイルか `Status:` が無ければ、次の項の `last.sh` の出力 (何も出なければ画面) から、下のどれに当たるかを判断する
+- `idle` か `done`: 画面は読まない。`zsh <skill-dir>/scripts/report.sh <run-dir> <slug>` の出力で止まった理由を判断する。出力は報告ファイルの `Status:` の値である。報告ファイルを直接読んで判断しない。workerは、回答や次の依頼を受けた後に報告を書き直さずに止まることがあり、そのまま読むと、前に止まったときの質問や依頼をもう一度処理してしまう
+  - `missing`: 報告ファイルか `Status:` が無い。次の項の `last.sh` の出力 (何も出なければ画面) から、下のどれに当たるかを判断する
+  - `stale`: 報告が、workerが最後に依頼か回答を受領したときから書き換わっていない。報告は読まず、`herdr agent prompt <worker> "Rewrite your report at <報告ファイルの絶対パス> so that it describes the current state."` を送って `board.sh set <run-dir> <slug> Status=running` を実行する。次に止まったときも `stale` なら、`missing` と同じに扱う
   - `DONE` か `DONE_WITH_CONCERNS`: 完了としてPhase 6へ進む。boardに `For` のあるtaskは、「別のagentへの中継」に従って結果を返す
   - `NEEDS_CONTEXT`: workerは、自分では得られない情報か判断を待っている。ユーザーの依頼と会話から答えが決まるなら、その情報を添えて続きを頼む。決まらなければ `needs-user` にする
   - `NEEDS_AGENT`: workerは、作業の一部を別のagentに任せ、その結果を待っている。「別のagentへの中継」に従う
