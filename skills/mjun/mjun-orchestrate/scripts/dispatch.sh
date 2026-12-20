@@ -4,15 +4,16 @@
 # orchestratorが毎回全文を書き出すと、出力が増え、写し間違いも起きる。
 # Herdrでは、workerは `<orch名>-<slug>` の名前で起動済みであること。
 # Rexにはagentの名前が無いので、workerが動いているblockのIDを渡す。Rexかどうかは、boardのOrchestratorのpane IDで見分ける。
-# usage: dispatch.sh <run-dir> <slug>            (Herdr)
-#        dispatch.sh <run-dir> <slug> <block-id> (Rex)
+# 3つ目の引数がboardの `Persistent worker` のpaneなら、常駐workerへ送る (persistent.sh)。
+# usage: dispatch.sh <run-dir> <slug> [<pane-id>] (Herdr)
+#        dispatch.sh <run-dir> <slug> <block-id>  (Rex)
 # stdout: `received` か `not-received`
 # exit: 0 = 受領した、1 = 送れなかった・受領を確かめられなかった (boardは変えない)、2 = 使い方の誤り、その他 = herdr・rex・jqの失敗
 set -euo pipefail
 
 me=${0:t}
 usage() {
-    print -u2 "usage: $me <run-dir> <slug> [<block-id>]"
+    print -u2 "usage: $me <run-dir> <slug> [<pane-id|block-id>]"
     exit 2
 }
 (($# == 2 || $# == 3)) && [[ -f $1/board.md ]] || usage
@@ -55,6 +56,8 @@ fi
     exit 2
 }
 worker=$match[1]-$slug orch_pane=$match[2]
+persistent=("${(@s: / :)field[Persistent worker]:-}")
+[[ -n $worker_block && ${${persistent[2]:-}#pane } == $worker_block ]] && worker=$persistent[1]
 [[ ${field[Repository]:-} =~ 'default branch ([^)]+)' ]] && default_branch=$match[1] || default_branch=
 
 rex=0
@@ -68,7 +71,6 @@ if ((rex)); then
     }
     checkout=$(rex block call -s $worker_block -b $worker_block process | jq -r '.foreground.cwd')
 else
-    [[ -z $worker_block ]] || usage
     info=$(herdr agent get $worker)
     agent=$(jq -r '.result.agent.agent // ""' <<<$info)
     [[ -n $agent ]] || {

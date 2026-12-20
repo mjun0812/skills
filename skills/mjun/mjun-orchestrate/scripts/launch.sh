@@ -1,5 +1,6 @@
 #!/usr/bin/env zsh
 # boardに記録したagent、モデル、effortでworkerを起動する。
+# slugが `-` なら、boardの先頭の `Persistent worker` に記録した設定で常駐workerを起動する (persistent.sh)。
 set -euo pipefail
 
 if (($# != 4)) || [[ ! -f $1/board.md ]]; then
@@ -9,11 +10,15 @@ fi
 run_dir=$1 task=$2 worker=$3 pane=$4
 source ${0:A:h}/tasks.sh
 
-agent=${field[$task,Agent]:-}
+if [[ $task == - ]]; then
+    record=("${(@s: / :)$(sed -n 's/^- Persistent worker: //p' $run_dir/board.md)}")
+    agent=${record[3]:-} effort=${${record[4]:-}:#-}
+else
+    agent=${field[$task,Agent]:-} effort=${field[$task,Effort]:-}
+fi
 model=
 [[ $agent == *:* ]] && model=${agent#*:}
 agent=${agent%%:*}
-effort=${field[$task,Effort]:-}
 
 typeset -a args
 case $agent in

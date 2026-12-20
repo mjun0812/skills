@@ -90,8 +90,8 @@ task固有の指定が無ければ `Workers` を使う。Autoなら依頼の内�
 - orchestrator自身のHerdrのagent名は変えない。サイドバーのagent欄に出るagentの種類(claude・codexなど)が名前で隠れるためである。workerからの報告の宛先には、agent名の代わりに自分のpane ID (`$HERDR_PANE_ID`)を使う
 - worker用のworkspace: orchestratorごとに1つ作り、labelを `<作業中の印> workers` にする。kind `tab` のtaskのworkerは、この中にtaskごとのtabを作って置く。ユーザーはworkerの画面を見なくて済むので、orchestratorのworkspaceにtabを増やさないよう、workspaceを分ける。paneを分割せずにtabを分けるのは、分割するとtabの領域を分け合い、8つに分けると端末が数桁まで縮むためである。同時に動かすworker数に上限は設けない
 - worktree用のworkspace (kind `worktree` のtask): taskごとに1つ作り、branch名をlabelにする
-- workerのagent名: `<orch名>-<slug>`。32文字以内、`[a-z][a-z0-9_-]*`
-- workerのlabel: workerのいるtabのlabelで、`herdr tab rename <tab-id> "<label>"` で付ける。作業中は `<作業中の印> <slug>` にする。ユーザーの判断待ちか止まっているときは、`<判断待ちの印> <slug> <次の行動>` にする。ユーザーの判断が要るかはHerdrのサイドバーに出ないので、印を変えて画面で見つけられるようにする。tabのIDは、tabやworkspaceを作ったときの応答の `.result.tab.tab_id` で、後からは `herdr pane get <pane-id>` の `.result.pane.tab_id` で分かる
+- workerのagent名: `<orch名>-<slug>`。32文字以内、`[a-z][a-z0-9_-]*`。「常駐worker」は `<orch名>-persistent`
+- workerのlabel: workerのいるtabのlabelで、`herdr tab rename <tab-id> "<label>"` で付ける。作業中は `<作業中の印> <slug>` にする。ユーザーの判断待ちか止まっているときは、`<判断待ちの印> <slug> <次の行動>` にする。ユーザーの判断が要るかはHerdrのサイドバーに出ないので、印を変えて画面で見つけられるようにする。tabのIDは、tabやworkspaceを作ったときの応答の `.result.tab.tab_id` で、後からは `herdr pane get <pane-id>` の `.result.pane.tab_id` で分かる。常駐workerのtabは、作業中のlabelを `<作業中の印> persistent` のままにし、taskごとには変えない
 - labelの印: Nerd Fontのglyphを使い、絵文字は使わない。glyphは文字なので、labelと同じ文字色で表示される。コマンドにglyphをそのまま書くと抜け落ちることがあるので、下の `printf` で作る
   - `<orchの印>`: `` (`nf-fa-sitemap`、U+F0E8)。`$(printf '\xef\x83\xa8')`
   - `<作業中の印>`: `` (`nf-fa-gear`、U+F013)。`$(printf '\xef\x80\x93')`
@@ -145,9 +145,47 @@ zsh <skill-dir>/scripts/relay.sh check <run-dir> <依頼先のslug> <依頼元�
 - **回数の上限**: 依頼先の `Run` が3になっていたら、次の依頼は渡さず、依頼元を `needs-user` にして、依頼の要旨と、すでに3回渡したことを伝える。往復が収束しない原因は、たいてい依頼の前提にあり、続けても解けない。ここでも、ユーザーが続けるよう指示したら渡す
 - **片付け**: 依頼元が `DONE` か `DONE_WITH_CONCERNS` で終わったら、`For` が依頼元のslugであるtaskを、依頼元より先にPhase 6で片付ける
 
+## 常駐worker
+
+orchestratorは、自分のcontextを調整 (依頼の分解、workerへの対応、ユーザーへの報告) に使う。作業の対象を自分で見たり動かしたりすると、ファイルの中身やコマンドの出力がcontextに入り、調整に使える分が減る。一方で、コマンド数個で済む用事のたびにpaneを作ってworkerを起動すると、段取りが用事そのものより長くかかる。常駐workerは、こうした用事を受けるために、起動したまま待っているworker 1体である。taskが終わるたびに `/clear` で会話を消して、次のtaskを受ける。
+
+常駐workerに渡すのは、kind `tab` のtaskのうち、次の2つがどちらも言えるもの (用事) である。どちらかが言えないtaskは、小さくても、taskごとにworkerを起動する。
+
+- **手順と結果が、依頼の時点で決まっている**。workerが方針を決めたり、良し悪しを評価したりする余地が無い。「どうなっているか」を答える作業と、決まった操作を行う作業がこれに当たる。「なぜそうなっているか」「どうすべきか」を答える作業 (原因の調査、比較検討、レビュー) は、どこまで見るかと何を結論にするかをworkerが決めるので、当たらない。そうした作業には、難易度に合うモデルのworkerを充てる。常駐workerは1体しかおらず、モデルも用事に合わせて固定してある
+- **終わったとき、workerの手元に何も残らない**。結果は、報告に書く答えか、gitやremoteの状態の変化として、workerの外に残る。成果物の中身を書く作業 (実装、修正、文書の作成、conflictの解消) は、1文字の修正でも、書きかけのファイルと、続きに要る経緯がworkerに残るので、当たらない。常駐workerは自分の作業場所を持たず、会話も消すので、どちらも次のtaskへ持ち越せない
+
+用事は、次の2種類である。
+
+- **確かめる**: 作業の対象の今の状態を見て、どうなっているかを答える。specやコードに何と書いてあるか、branchの間で変わったファイル、PRやCIの状態、ログに出たエラー、今のcheckoutでコマンドを実行した結果など。checkoutされていないbranchも、読むだけなら用事である。その中身を取り出して実行する作業は、取り出した写しがworkerの手元に残るので、用事ではない
+- **進める**: すでに出来ている成果物を、中身を変えずに次の段階へ進める。未commitの変更のcommit、push、PRの作成、merge、tag、不要になったbranchやworktreeの削除など。commit messageとPRの本文は成果物の説明であり、中身ではない
+
+用事を常駐workerが今受けられるかは、`scripts/persistent.sh` が確かめる。常駐workerのagent種別は `claude` に限り、起動した後はモデルを変えられないので、`Agent` と `Effort` が常駐workerと同じtaskだけを受ける。ほかのtaskを受けている間に来たtaskと、「別のagentへの中継」の依頼先は、taskごとのworkerで行う。
+
+```sh
+# taskを常駐workerへ渡せるかを出力する
+#   use <pane-id>   = 常駐workerが空いている。paneを作らず、そのpaneへdispatchする
+#   start           = 常駐workerがいない。下の手順で起動してから、もう一度 pick を実行する
+#   separate <理由> = 渡せない。taskごとのworkerを起動する
+zsh <skill-dir>/scripts/persistent.sh pick <run-dir> <slug>
+
+# 作ったpaneを常駐workerとしてboardの `Persistent worker` に記録し、渡した設定で起動する。出力は launch.sh と同じ
+zsh <skill-dir>/scripts/persistent.sh start <run-dir> <pane-id> '<agent種別>:<モデル>' ['<effort>']
+
+# 常駐workerの会話を /clear で消す。cleared か not-cleared を出力する
+zsh <skill-dir>/scripts/persistent.sh release <run-dir>
+```
+
+常駐workerは、modeの開始時 (Phase 1) に起動しておく。最初の用事を、起動を待たせずに渡すためである。閉じた後は、`pick` が `start` を返したときに起動し直す。どちらも次の手順で起動する。boardの `Workers` のagent種別が `claude` でなければ、起動しない。
+
+1. 設定を `Workers` から決める。既定なら `claude`、固定指定ならそのモデルとeffort、Autoなら難易度Simpleの割り当てを使う。用事は、Simpleの目安 (手順と結果が決まっている) に当たる
+2. Phase 3のkind `tab` の手順でtabを作り、labelを `<作業中の印> persistent` にする
+3. `persistent.sh start` で起動する。起動しないときは、Phase 4の手順1の `launch.sh` と同じに対処する。それでも起動できなければ、tabを閉じて記録を消し、理由をユーザーに伝えて、常駐workerなしで進める
+
+taskを渡す手順はPhase 3に、taskが終わったときの手順はPhase 6に、modeを終えるときの手順はPhase 8にある。常駐workerを終わらせるか、taskの途中で起動し直すことになったら (停止、usage limit、認証切れなど)、先に `zsh <skill-dir>/scripts/board.sh set <run-dir> - 'Persistent worker='` で記録を消す。以後、そのpaneと受けていたtaskは、taskごとのworkerとして扱う。
+
 ## memory
 
-workerは、後のworkerへ引き継ぐことを `<run-dir>/memory.md` に書き足し、起動したらまずこれを読む。完了したworkerはpaneごと閉じるので、続きの依頼は経緯を知らない新しいworkerに渡る。起動したままにしたprocess、repositoryの外に作ったbuildやworktree、依頼に無くworkerが決めたこと、環境の癖は、repositoryと履歴のどちらを見ても分からない。memoryが無いと、orchestratorが依頼文へ書き写すか、後のworkerが調べ直すことになる。
+workerは、後のworkerへ引き継ぐことを `<run-dir>/memory.md` に書き足し、起動したらまずこれを読む。完了したworkerはpaneごと閉じるか会話を消すので、続きの依頼は経緯を知らないworkerに渡る。起動したままにしたprocess、repositoryの外に作ったbuildやworktree、依頼に無くworkerが決めたこと、環境の癖は、repositoryと履歴のどちらを見ても分からない。memoryが無いと、orchestratorが依頼文へ書き写すか、後のworkerが調べ直すことになる。
 
 読み書きの手順は [templates/worker-prompt.md](templates/worker-prompt.md) で指定する。orchestratorは書かず、依頼文へ写すためにも読まない。報告ファイルはユーザーが判断するためのもので、memoryは後のworkerが作業を続けるためのものである。
 
@@ -187,6 +225,7 @@ contextを失ったら、まずboardを読む。run dirのパスも失ってい�
 - Auto models: <agent種別ごとの難易度別の割り当て。Autoを設定するまで省略>
 - Finish: <仕上げ方。指示が無ければ「任せる」>
 - Worker workspace: <worker用のworkspaceのID。作るまではこの行が無い>
+- Persistent worker: <worker名> / pane <pane-id> / <Agent> / <Effort。無ければ ->。persistent.shが書く。常駐workerを起動するまではこの行が無い
 - Codex thread: <Codexで最初のtaskを追加するときにboard.shが自動で記録するため、手入力は不要>
 - Ended: <modeを終えた時刻。mode中はこの行が無い>
 
@@ -221,7 +260,7 @@ Request:
   - `pending`: 未起動 (依存待ちを含む)
   - `running`: workerが作業中
   - `needs-user`: ユーザーの判断か対応を待っている。workerのlabelの先頭は `<判断待ちの印>`
-  - `done`: 結果を記録してpaneを閉じた
+  - `done`: 結果を記録してpaneを閉じた (常駐workerが受けたtaskでは、会話を消した)
 - `Told`: 今の `Status` と `Result` をユーザーへ伝えたか。`done` か `needs-user` へ変わったら `no` とし、伝えたら `yes` とする
 - `Branch` と `Base` はkind `worktree` のときだけ書く。`Worker` と `Started` は、依頼を送る `dispatch.sh` が書く
 - 時刻は `date '+%Y-%m-%d %H:%M'` の出力を書く
@@ -232,10 +271,10 @@ Request:
 
 Phase 1を終えるとmodeに入り、ユーザーが終了を指示するまで続く。全taskが片付いても終わらず、次の依頼を待つ。mode中のユーザーのmessageは、内容に応じて扱う。
 
-- 作業依頼 (実装、修正、文書作成、調査、比較検討、既存コードのレビューなど): Phase 2から流す。編集を伴わない作業も、subagentに任せたくなる規模の作業も、subagentではなくtaskとしてworkerへ流す。orchestratorのcontextを調整に使い続けられるためである
-- 質問や状況確認: workerには何も送らずに答える。状況確認には、「ユーザーへの報告」の状態の表を出す
+- 作業依頼 (実装、修正、文書作成、調査、比較検討、既存コードのレビューなど): Phase 2から流す。編集を伴わない作業も、subagentに任せたくなる規模の作業も、subagentではなくtaskとしてworkerへ流す。作業の対象 (repositoryの中身、gitの履歴、PR・Issue・CI、外部のサービス) を見るか動かすことは、コマンド1つで済むものでも作業依頼である。orchestratorが作業の対象に触れるのは、このskillの手順にある操作 (worktreeの作成と削除、未commitの変更の確認など) だけにする。orchestratorのcontextを調整に使い続けられるためである
+- 調整の記録 (この会話、board、workerの状態、報告ファイル) から答えられる質問や状況確認: workerには何も送らずに答える。状況確認には、「ユーザーへの報告」の状態の表を出す
 - 実行中のworkerへの追加指示: 対象のworkerへそのまま送る。全員に関わる指示は、影響するworker全員へ同じ文面で送る
-- 設定の変更(agent種別、モデル、仕上げ方): 「workerのagent種別とモデル」か「仕上げ方」に従い、boardを書き換える。変更は以後に初めて起動するworkerから適用する
+- 設定の変更(agent種別、モデル、仕上げ方): 「workerのagent種別とモデル」か「仕上げ方」に従い、boardを書き換える。変更は以後に初めて起動するworkerから適用する。常駐workerが空いていれば、「workerの終了」に従って終わらせてtabを閉じ、記録を消す。次の用事で、新しい設定で起動し直す
 - 終了の指示 (「orchestration終了」など): Phase 7とPhase 8を行い、modeを抜ける
 
 workerへの対応の途中でユーザーのmessageを受け取ったら、先にそのmessageを扱って答え、それからworkerへの対応に戻る。agentによっては、作業中に送られたmessageが、処理中のturnの途中に届く。ユーザーは答えを待っているが、止まったworkerは少し待たせても困らない。
@@ -273,14 +312,15 @@ orchestratorの画面にworkerの状態を並べるprogram (status lineやplugin
 4. run dirとその下の `reports/` を作る: `mkdir -p <repo-root>/.mjun/orchestrate/<orch名>-$(date +%Y%m%d-%H%M%S)/reports`。続けて `<run-dir>/board.md` を作り、2で取得した値と自分の名前を「board」の書式で書く
 5. workerのagent種別をAskUserQuestionで確認する。選択肢は `claude` (既定、先頭)、`codex`、`opencode`
 6. 「workerのagent種別とモデル」に従ってモデルを選び、決まった設定をboardの `Workers` に書いてから次へ進む
-7. modeに入ったことと設定を簡潔に示す。`tasks` があればPhase 2へ進み、無ければ依頼を待つ
+7. 「常駐worker」の手順で、常駐workerを起動する
+8. modeに入ったことと設定を簡潔に示す。`tasks` があればPhase 2へ進み、無ければ依頼を待つ
 
 ### Phase 2: taskの分解
 
 依頼を、worker 1体に1回の依頼で任せられるtaskに分ける。各taskに次を決める。
 
 - `slug` (kebab-case、20文字以内) と「taskごとの選択と起動」で決めるagent種別、モデル、effort、難易度
-- kind: 作業場所を誰が用意するかで決める。`/mjun-implement` と、skillを使わずにファイルを変更する作業は、orchestratorがworktreeを用意する `worktree`。自分でworktreeやcheckoutを用意するskillと、ファイルを変更しない調査・レビュー・質問は `tab`
+- kind: 作業場所を誰が用意するかで決める。`/mjun-implement` と、skillを使わずにファイルを変更する作業は、orchestratorがworktreeを用意する `worktree`。自分でworktreeやcheckoutを用意するskill、ファイルを変更しない調査・レビュー・質問、既にあるbranchやworktreeのgitの状態を進めるだけの作業 (commit、push、PRの作成、mergeなど) は `tab`
 - branch名 (kind `worktree` のみ): `<type>/<slug>`。依頼にIssue番号 `#N` があれば `<type>/<N>-<slug>`。`<type>` はConventional Commitsの種別。`git rev-parse --verify --quiet refs/heads/<branch>` で既存branchと衝突したら末尾に `-2`, `-3` を付ける
 - 依頼文: 人間がworkerのpaneに打つのと同じ文面。skillを使う作業ならskillの呼び出しと引数を書く (例: `/mjun-implement #12 --pr`)。ユーザーが指定したオプションはそのまま含め、ユーザーが決めていないことは補わない
   - boardの `Finish` が `任せる` 以外なら、「仕上げ方」に従って含める
@@ -289,6 +329,7 @@ orchestratorの画面にworkerの状態を並べるprogram (status lineやplugin
 - 依存 (Blocked by): 依存先が終わるまで起動しない。依存は、先のtaskの成果を使うかと、変更するファイルが重なるかで決める
   - ファイルを変更しないtask (調査、レビュー、質問) は、他のtaskの成果を読む場合を除いて依存を付けず、並列に流す。読むだけなら衝突しないためである
   - ファイルを変更するtask同士は、変更しそうなファイルが重なれば、実行中のtaskも含めて依存で直列にする。並列に変更すると、衝突を解く作業がユーザーに残るためである
+  - 既にあるbranchやworktreeのgitの状態を進めるだけのtaskは、同じbranchかworktreeで作業するtaskに、実行中のものも含めて依存を付ける。作業中のworktreeで別のworkerがcommitすると、書きかけの変更が混ざる
   - 多くの変更が一緒に書き換えるファイル (hot spot) も重なりとして数える。一覧や登録表 (skill・command・routeの一覧など)、共有の設定とlockfile、repositoryの規約 (CLAUDE.md、AGENTS.mdなど) が「〜を変えたら更新する」と定めるファイルがそれに当たる。主に触るファイルが別でも、同じhot spotを更新しそうなtaskは直列にする。gitが衝突と見なさない書き換え (片方のrenameが、もう片方の追加した参照を壊すなど) は、merge後のtestでしか見つからない
   - 後続のworktreeは、依存先のbranchをbaseにしてPhase 3で作る。baseにできるbranchは1つなので、ファイルを変更する依存先が2つ以上あるtaskでは、その依存先同士にも依存を付けて1列に並べる。列の最後のbranchには、列にあるすべての変更が入る
 
@@ -303,6 +344,10 @@ orchestratorの画面にworkerの状態を並べるprogram (status lineやplugin
   2. taskごとに、決めたbaseから作業branchと専用worktreeを作る。失敗したらそのtaskを止め、既存のcheckoutには切り替えない。作成したworktreeの絶対パスを `<checkout_path>` とする。
   3. Herdrでは `herdr workspace create --cwd <checkout_path> --label <branch> --no-focus --env MJUN_ORCH_WORKER=1` を実行する。応答の `.result.workspace.workspace_id`、`.result.tab.tab_id`、`.result.root_pane.pane_id` を記録し、root paneをworkerに使う。Rexでは [references/rex.md](references/rex.md) に従い、同じパスでblockを開く。
 - kind `tab`: worker用のworkspaceにtabを1つ足す。boardの `Worker workspace` のIDが `herdr workspace list` にあれば、`herdr tab create --workspace <そのID> --cwd <repo-root> --no-focus --env MJUN_ORCH_WORKER=1` を実行する。無ければ、`herdr workspace create --cwd <repo-root> --label "$(printf '\xef\x80\x93') workers" --no-focus --env MJUN_ORCH_WORKER=1` でworkspaceを作り、応答の `.result.workspace.workspace_id` を `zsh <skill-dir>/scripts/board.sh set <run-dir> - 'Worker workspace=<workspace-id>'` でboardに書く。最後のtabを閉じるとHerdrがworkspaceも閉じるので、boardにIDがあっても、無くなっていれば作り直す。どちらの応答でも、`.result.tab.tab_id` と `.result.root_pane.pane_id` を記録し、root paneをworkerに使う。kind `tab` のtaskが複数あってworkspaceが無いときは、1つ目の `herdr workspace create` の応答を受け取ってから、残りのtabを足す。並列に出すと、workspaceがtaskの数だけできる
+- 「常駐worker」の用事に当たるkind `tab` のtask: tabを作る前に `zsh <skill-dir>/scripts/persistent.sh pick <run-dir> <slug>` を実行し、出力で進め方を決める。常駐workerが1度に受けられるtaskは1つなので、用事が同時に複数あれば、boardの順で最初の1つにだけ実行し、残りには上のkind `tab` の手順でtabを作る
+  - `use <pane-id>`: tabを作らない。Phase 4の手順1 (起動) も行わず、手順2を `zsh <skill-dir>/scripts/dispatch.sh <run-dir> <slug> <pane-id>` で行う
+  - `start`: 常駐workerがいない。「常駐worker」の手順で起動してから、もう一度 `pick` を実行する
+  - `separate <理由>`: 上のkind `tab` の手順でtabを作り、ほかのtaskと同じに進める
 
 各workerのtabを `herdr tab rename <tab-id> "$(printf '\xef\x80\x93') <slug>"` にする。
 
@@ -352,9 +397,10 @@ workerが死んだときの判定では、次の点を誤りやすい。
 
 1. 報告ファイルを読み、PR URL、branch、`## Next`、未解決の事項をboardの `Result` に書く。この時点ではほかのフィールドを変えない。`Status: DONE_WITH_CONCERNS` の懸念と、`## Verification` にある確かめていない事項も `Result` に残す。ユーザーが判断に使うためで、orchestratorが確かめ直すためではない。ファイルが無ければworkerに書くよう1回だけ依頼し、それでも無ければ `last.sh` の出力 (何も出なければ画面) から記録する。
 2. 「workerの終了」に従ってworkerを終わらせてから、workerの場所を閉じる。終わったworkerを残すと、ユーザーが判断待ちの印を見つけにくくなる
+   - 常駐workerが受けたtask (boardの `Worker` が `<orch名>-persistent`): workerを終わらせず、tabも閉じない。`zsh <skill-dir>/scripts/persistent.sh release <run-dir>` を実行する。`cleared` なら、常駐workerは次のtaskを受けられる。tabのlabelを判断待ちの印に変えていたら、`<作業中の印> persistent` に戻す。`not-cleared` なら、会話を消せていない。workerが起動したbackground shellが残っていると、こうなる。前のtaskの会話を次のtaskへ持ち込まないよう、常駐workerの記録を消してから、下のkind `tab` の手順で終わらせて閉じる。次の用事で、起動し直す
    - kind `tab`: `herdr tab close <tab-id>` でworkerのtabを閉じる
    - kind `worktree`: workerを終わらせる前に `git -C <checkout_path> status --porcelain` で未commitの変更を確かめる。変更があれば、workerは終了させずに、workerのlabelを `<判断待ちの印> <slug> 未commitの変更` にして残し、boardを `needs-user` にする。ユーザーがそのworkerに続きを頼めるようにするためである。変更が無ければworkerを終わらせ、branchを残してworktreeだけを削除する。成功したらHerdrでは `herdr tab close <tab-id>` でworkerのtabを閉じ、Rexではworkerのblockを閉じる。削除に失敗したら強制せず、paneを残してboardを `needs-user` にし、理由とパスを報告する
-3. paneを閉じた後にだけ `zsh <skill-dir>/scripts/board.sh set <run-dir> <slug> Status=done Told=no Finished=now` を実行する。後始末ができなければ、理由を `Result` に添え、`Status=needs-user Told=no` として `Finished` は書かない
+3. paneを閉じた後 (常駐workerが受けたtaskでは、`release` が `cleared` を出力した後) にだけ `zsh <skill-dir>/scripts/board.sh set <run-dir> <slug> Status=done Told=no Finished=now` を実行する。後始末ができなければ、理由を `Result` に添え、`Status=needs-user Told=no` として `Finished` は書かない
 4. 同時に止まったtaskをすべて処理してからPhase 3の `board.sh ready` で後続taskを調べ、返ったtaskがあればpaneを用意してPhase 4で起動する
 5. 「ユーザーへの報告」に従い、全taskが `done` または `needs-user` になったら、そのturnでPhase 7へ進む。
 
@@ -373,7 +419,7 @@ workerが死んだときの判定では、次の点を誤りやすい。
 
 modeの終了時だけ行う。
 
-1. worker用のworkspaceにtabが残っていれば、閉じるかをAskUserQuestionで1回だけ確認する。閉じる場合は、各tabのworkerを「workerの終了」に従って終わらせてから `herdr tab close <tab-id>` で閉じる
+1. boardの `Persistent worker` に値があり、常駐workerが `needs-user` のtaskを受けていなければ、確認を取らずに「workerの終了」に従って終わらせ、tabを閉じる。会話を消してあるので、残すものが無い。続けて、worker用のworkspaceにほかのtabが残っていれば、閉じるかをAskUserQuestionで1回だけ確認する。閉じる場合は、各tabのworkerを「workerの終了」に従って終わらせてから `herdr tab close <tab-id>` で閉じる
 2. 判断待ちのworktreeは残し、パスとbranch名をユーザーに伝える。kind `tab` のtaskでworkerやskillが作ったworktreeと、すべてのbranchは、orchestratorは削除しない
 3. `zsh <skill-dir>/scripts/board.sh set <run-dir> - Ended=now` で、boardにmodeを終えた時刻を書く。boardには `needs-user` や `pending` のtaskが残ることがあり、この行が無いと、画面にworkerの状態を並べるprogramが、終えたmodeのtaskを出し続ける。`watch.sh` も、この行を読んで `ended` を出力して終わる
 4. `herdr tab list --workspace "$HERDR_WORKSPACE_ID"` で今のtab labelを読み、出力を見てから次を決める。labelの先頭が `<orchの印>` なら、印と続く空白を外す: `herdr tab rename "$HERDR_TAB_ID" "<今のlabelから印を外したもの>"`。先頭が印でなければ、ユーザーがmode中にlabelを変えているので、renameしない。modeを抜けたことを伝え、以後のmessageは通常の会話として扱う
