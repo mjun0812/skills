@@ -38,7 +38,7 @@
   - 大きな作業(完了条件が24件を超える見込みのもの、1つのmoduleに収まらないrefactoring)も、1つのbriefに書く。`mjun-implement`は、briefを分けずに1つのbranchで実装する。範囲を誤ったときの手戻りが大きいので、briefを書いたら、人間が決める分岐が無くても、完了条件と範囲を見せて1回確かめる。
   - 複数の種類を含む依頼は、分けられるなら分けて順に進め、分けられなければ重いほうの種類で扱う。
 - 依頼がIssue番号なら、`gh issue view`で取得し、closedなら中止する。`.mjun/briefs/`に`Source: #N`を持つactiveなbriefがあれば、そのbriefの作業の続きとして`mjun-implement`へ渡す。
-- どこまで進めるか(PRまでか、commitまでか)を最初に1回だけ聞く。小さな変更では「PRを作る / commitまで」から、それ以外では`mjun-implement`の`--pr` / `--no-pr` / `--merge`から選ぶ。GitHub remoteが無ければPRの選択肢を出さない。
+- どこまで進めるか(PRまでか、commitまでか)は、依頼が指定していればそれを使い、指定が無いときだけ最初に1回聞く。小さな変更では「PRを作る / commitまで」から、それ以外では`mjun-implement`の`--pr` / `--no-pr` / `--merge`から選ぶ。GitHub remoteが無ければPRの選択肢を出さない。
 - 小さな変更は、SubAgentを使わずに次の順で直す。
   1. 現在のcommitから専用worktreeを作る。この依頼用のcleanなlinked worktreeがbase branch以外なら再利用する。対象ファイルに未commit変更があれば先に確認する。作業後はworktreeを残し、パスとbranch名を報告する。
   2. 依頼が決めていない点は、コードと文書を根拠に決めて控える。新しい振る舞いを足すときは、直す前に公開interfaceから確かめるテストを書き、失敗することを確かめる。文言や設定値だけの変更ではテストを書かない。
@@ -48,7 +48,9 @@
   6. repositoryに`.mjun/`のパスが残っていないかを検査し、差分を読み直す。
   7. `git-commit`でcommitする。PRを作る場合は、続けて`github-pr-create`を呼ぶ。
   8. 決めたことを1行ずつ報告に並べる。
-- 小さな変更を除くどの種類でも、依頼から集めた事実を`.mjun/briefs/<slug>.md`に書き、`mjun-implement`へ渡す。briefの`完了条件`が成功の定義、`範囲`がBoundaryになる。種類ごとに集める内容は次のとおりである。briefは作業を終えた後も残り、`mjun-implement`がRun Logを追記する。
+- 小さな変更を除くどの種類でも、依頼から集めた事実を`.mjun/briefs/<slug>.md`に書き、`mjun-implement`へ渡す。briefの`完了条件`が成功の定義、`範囲`が変更してよい範囲になる。種類ごとに集める内容は次のとおりである。briefは作業を終えた後も残り、`mjun-implement`がRun Logを追記する。
+  - briefを書く前に、外れたら方針が変わる技術的な前提(APIやlibraryの挙動、既存の処理の出力、保存されたデータの形)だけを、最小の実行で確かめ、コマンドと結果をbriefの背景に書く。
+  - 完了条件には、作業に固有の結果だけを書く。既存のテスト、lint、buildが通ることは、`mjun-implement`が正規の検証コマンドで毎回確かめるので書かない。
   - バグ修正: 再現手順、期待する動作とその根拠、実際の動作、原因の見当。
   - refactoring: 目的、変えない振る舞い。
   - 性能改善: 計測方法、変更前の値、目標値。目標値が依頼に無ければ、変更前の値を示して人間に聞く。

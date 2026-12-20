@@ -38,13 +38,15 @@ allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, Bash(git:*), Bash
 1. 依頼を読む。Issue番号なら `gh issue view <N> --json number,state,title,body,labels,comments,url` で取得し、closedなら中止して報告する。`.mjun/briefs/` に `Source: #N` を持つactiveなbriefがあれば、そのbriefの作業の続きなので、mjun-implementへ渡す
 2. 種類を決める。判断に要る範囲だけコードを読み、調べれば分かることは人間に聞かない
 3. 選んだ種類と理由を1行で伝えて進む。今回は範囲を絞りたいといった意向は、その1行を見たユーザーが伝えられるからである。種類の判断に迷うときだけ、理由を添えてAskUserQuestionで確認する
-4. どこまで進めるか(PRまでか、commitまでか)をここで1回だけ聞く。小さな変更なら「PRを作る / commitまで」、それ以外はmjun-implementの `--pr` / `--no-pr` / `--merge` から選んでもらう。`gh repo view` が失敗する(GitHub remoteが無い)ならPRの選択肢を出さない。最初にまとめて聞けば、以降は止まらずに最後まで進められる
+4. どこまで進めるか(PRまでか、commitまでか)を決める。依頼が指定していれば、聞かずにそれを使う。指定が無いときだけ、ここで1回聞く。小さな変更なら「PRを作る / commitまで」、それ以外はmjun-implementの `--pr` / `--no-pr` / `--merge` から選んでもらう。`gh repo view` が失敗する(GitHub remoteが無い)ならPRの選択肢を出さない。最初にまとめて聞けば、以降は止まらずに最後まで進められる
 5. 種類ごとのreferenceを読んで進める
 6. 結果を報告する。選んだ種類と理由、途中で種類を切り替えた場合はその経緯、成果 (PRのURLやcommit)、briefのパスを含める
 
 ## brief
 
 小さな変更を除くどの種類でも、依頼から集めた事実をbriefに書き、mjun-implementへ渡す。briefは、実装とレビューが従う成功の定義になる。形式は[references/brief.md](references/brief.md)に従い、`.mjun/briefs/<slug>.md`に置く(slugはタイトルの英語kebab-case。既存のファイルと重なれば末尾に`-2`を付ける)。作業を終えた後も残し、mjun-implementがRun Logを追記する。
+
+briefを書く前に、選ぼうとしている方針が、まだ確かめていない技術的な前提に立っていないかを見る。使うAPIやlibraryがその入力を受け付ける、既存の処理がその値を返す、保存されたデータがその形をしている、といった前提である。外れたら方針が変わる前提だけを、確かめられる最小の実行(コマンド1つ、数行のscript)で確かめ、実行したコマンドと結果を`## 背景`に書く。scriptは`mktemp -d`で作ったディレクトリに置く。前提が外れたまま渡すと、implementerが途中で止まり、briefを書き直すことになるからである。コードを読めば分かることと、外れても実装の細部が変わるだけの前提は、実行して確かめない。
 
 mjun-implementは、Skill toolで `mjun-implement .mjun/briefs/<slug>.md <どこまで進めるかのflag>` の形で呼ぶ。
 
