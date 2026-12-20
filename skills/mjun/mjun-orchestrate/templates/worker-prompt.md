@@ -1,26 +1,25 @@
 # Worker Prompt
 
-`scripts/dispatch.sh` が、下のplaceholderをboardとmultiplexer (HerdrかRex) の値で埋め、本文をworkerへ送る。
-依頼文の後ろに添えるのは、作業場所の注意、memory、報告ファイルの3つだけにする。進め方はworkerとskillが持っており、orchestratorが指示を足すとskillの手順と食い違うためである。
+`scripts/dispatch.sh`が下のplaceholderをboardとmultiplexerの値で埋め、workerへ送る。
 
-`## ` の見出しと、その下で最初に現れるcode blockは `scripts/dispatch.sh` が読む。見出しの文字列を変えるときはscriptも直す。
+スクリプト結合の制約(見出し・文言を変えるときは対応scriptも直す):
 
-報告の `## Request` の見出しより後ろは、`scripts/relay.sh` が依頼先への依頼文としてファイルの終わりまで読む。この見出しを変えるときはscriptも直す。
-
-bodyの `Write your report to {{report_path}} when you finish` の文は、`scripts/last.sh` と、workerの通知を止めるhook (`hooks/orch-worker-report.sh`) が、workerの会話を見分けるために探す。この文を変えるときは両方を直す。
+- `## `見出しとその直下のcode block: `scripts/dispatch.sh`が読む
+- 報告の`## Request`見出し以降: `scripts/relay.sh`が依頼文として読む
+- `Write your report to {{report_path}} when you finish`: `scripts/last.sh`と通知抑制hookが会話識別に使う
 
 ## Placeholder一覧
 
 | placeholder         | 値                                                    |
 | ------------------- | ----------------------------------------------------- |
-| `{{request}}`       | boardの `Request`(人間がpaneに打つ文面)               |
+| `{{request}}`       | boardの`Request`(人間がpaneへ打つ文面)                |
 | `{{location_note}}` | taskのkindに対応する下の文面                          |
 | `{{memory_path}}`   | memoryの絶対パス(`<run-dir>/memory.md`)               |
 | `{{slug}}`          | taskのslug                                            |
 | `{{report_path}}`   | 報告ファイルの絶対パス(`<run-dir>/reports/<slug>.md`) |
 | `{{checkout_path}}` | workerのcwd                                           |
-| `{{branch}}`        | boardの `Branch`                                      |
-| `{{base}}`          | boardの `Base`                                        |
+| `{{branch}}`        | boardの`Branch`                                       |
+| `{{base}}`          | boardの`Base`                                         |
 
 ## body
 
@@ -67,8 +66,6 @@ You do not need to tell anyone when you stop. The orchestrator watches your stat
 
 ## location_note: worktree
 
-kind `worktree` の文面。下の `tab` の文面とあわせて、並列に動く他のworkerと同じcheckoutを書き換えないためのものである。
-
 ```text
 You are in a git worktree created for this task at {{checkout_path}} on branch {{branch}}. Work and commit here. Do not create another worktree and do not remove this one; the orchestrator removes it.
 ```
@@ -81,7 +78,7 @@ Other agents are working in this repository in parallel. If you change files and
 
 ## location_note: stacked
 
-kind `worktree` で、boardの `Base` がdefault branchでなければ、`worktree` の文面の後ろへ空白1つを挟んで続ける。workerとskillはdefault branchを比較の基準にするので、伝えないと依存先の変更まで自分の差分に数え、PRもdefault branchへ向ける。
+`Base`がdefault branch以外のkind `worktree`で、`worktree`文面の後ろへ空白1つ挟んで連結する。
 
 ```text
 This branch is stacked on {{base}}, the branch of an earlier task that is not merged yet. Treat {{base}} as the base branch: compare your changes against it, and if you open a pull request, target {{base}} instead of the default branch.
