@@ -16,14 +16,17 @@ PRがあっても、レビューやcommentはGitHubへ投稿しない。PRを他
 /self-review
 /self-review --base origin/feat/parent
 /self-review HEAD~1
+/self-review --spec .mjun/briefs/add-export.md
 ```
 
 ## 引数
 
-| 引数           | 効果                                                                                                                                                                       |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `commit`       | レビューするcommit。指定時は対象を提案しない。                                                                                                                             |
-| `--base <ref>` | branchの変更の起点。指定時は対象を提案せず、branchの変更をレビューする。省略時は現在のbranchのopen PRのbase branch、PRが無ければ`gh`が解決するrepositoryのdefault branch。 |
+| 引数             | 効果                                                                                                                                                                                       |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `commit`         | レビューするcommit。指定時は対象を提案しない。                                                                                                                                             |
+| `--base <ref>`   | branchの変更の起点。指定時は対象を提案せず、branchの変更をレビューする。省略時は現在のbranchのopen PRのbase branch、PRが無ければ`gh`が解決するrepositoryのdefault branch。                 |
+| `--spec <path>`  | 変更が満たすべき完了条件を書いた仕様のファイル(briefや設計doc)。指定時は、Claimが完了条件を実行して確かめる。                                                                              |
+| `--prior <path>` | 以前のレビューの指摘と、指摘ごとの対応(修正済み、または見送りとその理由)を書いたファイル。指定時は、見送りで決着した指摘を繰り返さず、修正済みとされた指摘は修正が足りているかを確かめる。 |
 
 ## 動作
 
@@ -42,7 +45,7 @@ PRがあっても、レビューやcommentはGitHubへ投稿しない。PRを他
 - commitを省略すると、baseとHEADのmerge-baseからHEADまでのcommitと、未commit変更をまとめて対象にする。`--base`を省略した場合は、PRのbase repositoryを指すremoteからbase branchをfetchして使うので、fork構成でも古い`origin/main`をbaseにしない。ただし、PRがまだ無く`upstream` remoteも無いforkでは、`gh`がfork自身を返すため`origin/main`がbaseになる。対象がbranchの変更でopen PRがあり、`--base`を省略したかPRのbaseと同じ値を指定した場合は、そのタイトルと本文を変更目的として`snapshot-review`へ渡す。remoteが無い、offlineなどでbaseを解決できない場合は、未commit変更があれば未commit変更のみをレビューし、無ければ`--base`の指定を求める。
 - commit指定時は、そのcommitとfirst parentの差分だけを対象にする。root commit、checkoutしていないbranchやPRは対象外。
 - `scripts/self_review_snapshot.sh`がsnapshot用のworktreeを`/tmp/self-review.*`に作る。レビューはこのsnapshotだけを読み、ユーザーのworking treeは変更しない。
-- レビューは[`snapshot-review`](../snapshot-review/README_ja.md) skillが行う。変更の説明、変更履歴、diff、snapshotを渡し、確定指摘と変更全体の影響を受け取る。Claimは、PRのタイトルと本文を変更目的として使う場合だけ起動させる。確信度は、Verifierが再現できたものを「高」、コードを読んで到達を確かめただけのものを「中」とする。
+- レビューは[`snapshot-review`](../snapshot-review/README_ja.md) skillが行う。変更の説明、変更履歴、diff、snapshotを渡し、確定指摘と変更全体の影響を受け取る。Claimは、PRのタイトルと本文を変更目的として使う場合と、`--spec`を指定された場合に起動させる。`--spec`の仕様と`--prior`の指摘もそのまま渡す。直した差分だけを見直すときは、`--base`に前回レビューしたcommitを、`--prior`に前回の指摘と対応を指定する。確信度は、Verifierが再現できたものを「高」、コードを読んで到達を確かめただけのものを「中」とする。
 - 変更全体の影響は、出力の`## 指摘事項`の前に`## 変更の影響`の節として載せる。`snapshot-review`が返さなかった場合は節を出力しない。変更全体の影響はVerdictを変えない。
 - `snapshot-review`がレビューできなかった場合は中止し、原因を報告する。
 - 出力の前に、snapshotがagentに変更されていないことを確かめる。branchの変更か未commit変更のみが対象なら、元のrepositoryのHEADとworking treeがsnapshot作成時から変わっていないことも確かめる。どちらかが変わっていればレビュー結果を破棄し、再レビューが必要なことだけを報告する。

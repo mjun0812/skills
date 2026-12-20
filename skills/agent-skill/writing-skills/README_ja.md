@@ -29,7 +29,7 @@ agent skillを作成・編集・レビューする。どの場合も、判断の
 | agentの行動を変える本文を書いた、または変えた          | シナリオテスト (`playbooks/scenario-test.md`) |
 | agentの行動を変えない (誤字、整形、リンクやパスの修正) | なし                                          |
 
-- **trigger test**: 発動すべき場面と紛らわしい隣接場面を10件前後作ってユーザーに確認し、skillの一覧(nameとdescriptionだけ)を渡したsubagent 5つに、どのskillを読み込むかを並列で答えさせる。main sessionと別のclientのCLI(Claude Codeなら`codex exec`、Codexなら`claude -p`)でも同じpromptを5回試し、CLIが無ければskipする。期待どおりだったのが5回中3回以下の場面があれば問題にする。
+- **trigger test**: 発動すべき場面と紛らわしい隣接場面を10件前後作ってユーザーに確認し、skillの一覧(nameとdescriptionだけ)を渡したsubagent 5つに、どのskillを読み込むかを並列で答えさせる。main sessionと別のclientのCLI(Claude Codeなら`codex exec`、Codexなら`claude -p`)でも同じpromptを5回試し、CLIが無ければskipする。期待どおりだったのが5回中3回以下の場面があれば問題にする。ここまでは、名前とdescriptionを見せて答えさせる模擬選択である。skillの入口(`name`、`description`、呼び出し方)を変えたときは、ユーザーが書く言い回しの依頼を、題材のrepositoryで実際のsession(`claude -p`、`codex exec`)へ1件ずつ渡し、最初に読み込まれたskillと、依頼の成果を別々に採点する。各1回から始め、期待や変更前と違った依頼だけを各5回実行する。
 - **シナリオテスト**: 同じシナリオを、skillなしとskillありのsubagentに一時ディレクトリの中で実行させて比べる。外部へ書き込む手順(push、PRやIssueの作成、投稿)は実行させない。
 - git管理下のskillでは、`scripts/description-changed.sh`がdescriptionを変えたかどうかを判定する。
 
@@ -47,7 +47,7 @@ agent skillを作成・編集・レビューする。どの場合も、判断の
 ## 依存
 
 - subagent: シナリオテストとtrigger testに使う。
-- 任意: `codex`、`claude`は、別のclientでのtrigger testに使う。無ければその部分をskipする。
+- 任意: `codex`、`claude`は、別のclientでのtrigger testと、実際のsessionでの読み込みの確認に使う。無ければその部分をskipする。
 - 任意: `git`は、`scripts/description-changed.sh`がdescriptionを変えたかどうかを判定するのに使う。
 
 手順の詳細は[SKILL.md](SKILL.md)を参照。

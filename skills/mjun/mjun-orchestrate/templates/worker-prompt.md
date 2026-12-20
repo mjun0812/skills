@@ -41,6 +41,8 @@ Write your report to {{report_path}} when you finish, and whenever you stop to w
     How you checked the result: the commands you ran and what they showed, or the sources you read. Name anything you could not check, and why.
     ## Next
     One recommended next action per line, or nothing if there is none.
+    ## Request
+    Only with NEEDS_AGENT: the message for the other agent.
 
 Status values:
 
@@ -48,6 +50,7 @@ Status values:
     DONE_WITH_CONCERNS   Finished, but something is unchecked or doubtful. Say what in Result.
     NEEDS_CONTEXT        Stopped because you need information or a decision you cannot get yourself. Put the question in Result.
     BLOCKED              Stopped because you cannot proceed, for example a broken environment or a repeated failure. Put the cause in Result.
+    NEEDS_AGENT          Stopped because your request asks for part of the work to be done by another agent (for example an independent review) and you need its result to continue. Put the message for that agent under Request, worded as it should be delivered and with absolute paths. It must not ask that agent to change files, commit, push, merge or post anything. The orchestrator hands it to another agent started in your checkout and sends you the path of that agent's report when it finishes. Later requests from you go to the same agent.
 
 Before you finish, append a note to {{memory_path}} if you leave behind anything a later worker would need and could not learn from the repository or its git history: processes you left running and how you started them, builds, worktrees or files you created outside the repository, choices you made where the request was silent, and surprises in the environment. Keep it to a few lines, and skip it if there is nothing. Append with the command below instead of editing the file, because other workers write to it in parallel. If your work makes an earlier note untrue, say so in yours.
 

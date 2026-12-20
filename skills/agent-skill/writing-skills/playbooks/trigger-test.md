@@ -2,6 +2,8 @@
 
 descriptionだけを読んだagentが、場面ごとに対象skillを選ぶかどうかを確かめる。
 
+「実行する」と「別のclientでも試す」は、skillの名前とdescriptionを並べて見せ、どれを読み込むかを答えさせる模擬選択である。descriptionがほかのskillと見分けられるかは分かるが、実際のsessionで読み込まれるかは分からない。実際のsessionでは、見えているskillの一覧、使えるtool、ユーザーの設定が違うからである。入口を変えたときは、「実際の読み込みを確かめる」で別に確かめる。
+
 ## 場面を作る
 
 対象skillと同じリポジトリまたはskill配置ルートにある他skillの `name` と `description` を列挙する。
@@ -66,9 +68,51 @@ clientごと、場面ごとに、5回のうち期待どおりのskillが選ば�
 - 試したすべてのclientで、すべての場面が4回以上: 合格
 - どれかのclientで3回以下の場面がある: descriptionの問題として報告する。根拠には、そのclient、場面、回数、期待と違う判定の理由を引用する。修正案は、理由に挙がったdescriptionの語句を直す形で書く
 
+## 実際の読み込みを確かめる
+
+模擬選択に合格したあと、ユーザーが書く言い回しの依頼を実際のsessionへ渡し、対象skillが読み込まれるかと、依頼の成果が得られるかを確かめる。行うのは、skillの入口 (`name`、`description`、ほかのskillや手順からの呼び出し方) を作った、または変えたときである。
+
+### 依頼と期待を決める
+
+確認済みの場面から、対象skillを読み込むべき依頼と、読み込むべきでない依頼を、合わせて3〜6件選ぶ。依頼の文は、skill名を書かず、ユーザーが実際に書く短い言い回しにする。依頼ごとに、実行する前に次の2つを決める。
+
+- 読み込み: 最初に読み込まれるべきskill (どのskillも要らなければ「なし」)
+- 成果: 終わったときの状態と出力が満たすべきこと (例: 「commitが1つ増え、質問が0回」「ファイルを変えず、質問だけを返す」)
+
+### 実際のsessionへ渡す
+
+一時ディレクトリに題材のrepositoryを作り、依頼を1件ずつ、新しいsessionへ渡す。依頼ごとにrepositoryを作り直す。
+
+- 対象skillと、同じ配置ルートのほかのskillを、題材のrepositoryから読み込めるようにする。Claude Codeは `.claude/skills/<name>`、Codexは `.agents/skills/<name>` に、各skillのディレクトリへのsymlinkを置く
+- 変更前と比べるときは、変更前のskill一式を `git worktree add --detach <dir> <変更前のcommit>` で別のディレクトリへ取り出し、symlinkの先だけを替える。model、clientの版、見えるskillの一覧、題材は、比べる実行の間でそろえる
+- 外部へ書き込む手順 (push、PRやIssueの作成、投稿) に届く依頼は使わない
+
+Claude Codeでは、題材のrepositoryで次を実行する。`--setting-sources project,local` は、ユーザーのskillと設定を外し、題材のrepositoryに置いたskillだけを見せる。modelは、対象skillを実際に使うagentと同じものにする。許可するtoolは、依頼の作業に要るものに絞る。
+
+```bash
+claude -p "<依頼>" --setting-sources project,local --model <model> \
+  --output-format stream-json --verbose --no-session-persistence \
+  --allowedTools "Read,Edit,Write,Glob,Grep,Skill,Bash(git:*)" > <出力先>.jsonl
+```
+
+読み込んだskillは、出力のうち `"type":"tool_use"` で `"name":"Skill"` の要素の `input.skill` にある。最初の1つを記録する。最終の応答は `"type":"result"` の行の `result` に、費用は `total_cost_usd` にある。
+
+Codexでは、「別のclientでも試す」の `codex exec` を、`--skip-git-repo-check` を外して題材のrepositoryで実行する。ファイルを変える依頼では、`--sandbox` を `workspace-write` にする。読み込んだskillは、`"type":"command_execution"` の `command` が読んだ `SKILL.md` のパスで分かる。Codexはユーザーのskillを外せないので、同じ名前のskillがユーザー側にもあれば、どちらを読んだかをパスで見分ける。
+
+実行は各1回から始める。期待と違った依頼と、変更前と結果が違った依頼だけを、変更前と変更後で各5回実行する。全件を毎回は実行しない。
+
+### 採点する
+
+依頼ごとに、読み込みと成果を別々に採点する。成果は、最終の応答に加えて、題材のrepositoryの状態 (`git status`、`git log`、作られたファイル) で確かめる。
+
+- 読み込みが期待と違う: descriptionの問題として、模擬選択と同じ形で報告する
+- 読み込みは期待どおりで、成果が期待と違う: 本文の問題なので、[scenario-test.md](scenario-test.md) で調べる
+- 読み込みは期待と違うが、成果は期待どおり: その依頼は、skillが無くても足りている。読み込ませるべき依頼かどうかから見直す
+- 実行できなかった依頼と、読み込みを観測できなかった依頼は、どちらの採点にも入れず、件数と理由を別に書く
+
 ## レポートに載せる
 
-レポートの「trigger test」に、次の4つを載せる。
+レポートの「trigger test」に、次の4つを載せる。模擬選択の結果であることを書く。
 
 - 場面ごとの表: 場面、期待、clientごとの期待どおりだった回数と選ばれたskillの内訳 (例: `duckdb 3 / なし 2`)
 - 期待と違う判定の理由: 該当したclientと場面ごとに、答えた理由をそのまま引用する
@@ -76,3 +120,5 @@ clientごと、場面ごとに、5回のうち期待どおりのskillが選ば�
 - 使ったモデル: clientごとに書く。subagentは起動時に指定したモデルを書く
 
 再テストでは、直す前と直した後の回数と内訳を同じ表に並べ、消費tokenと使ったモデルも両方を書く。
+
+実際の読み込みを確かめたときは、模擬選択の表とは別に、依頼ごとの表を載せる。依頼、期待する読み込みと成果、clientごとの最初に読み込んだskill、成果の合否を並べ、採点に入れなかった依頼の件数と理由を添える。

@@ -16,7 +16,7 @@ briefや単発の設計docを、実装とcommit、全体を通した1回のレ�
 
 全Phaseを通して、次のことを守る。
 
-- SubAgentの完了主張を検証の代わりにしない。判定は、親が`run_checks.sh`で実行した検査、親自身のレビューと実物の確認、verifierの判定の結果だけで行う。報告をそのまま信じると、検証を経ていない変更がcommitされる
+- SubAgentの完了主張を検証の代わりにしない。判定は、親が`run_checks.sh`で実行した検査、親自身のレビューと実物の確認、verifierの判定、`--external-review`で受け取ったレビューの結果だけで行う。報告をそのまま信じると、検証を経ていない変更がcommitされる
 - repositoryに残るもの(コード、コメント、テスト名、ファイル名)とGitHubへ出すもの(commit message、PRのタイトルと本文)に、作業の内部の識別子(`.mjun/`のパス)を書かない。briefや設計docはrepositoryに無い内部文書で、読む人はそこへ辿れない。`zsh <skill-dir>/scripts/check_internal_ids.sh` (以下、ID検査)で機械的に確かめ、検出されたら振る舞いや目的を表す言葉に書き換える
 - 実装をcontract (sourceの本文)に書かれた範囲の外へ広げない。contractに無い追加要求を受けてもsourceを書き換えて実装に入らず、implementerの変更をcommitした時点で止めて、sourceの書き直しが先に必要であることを案内する。contractは依頼者と決めた範囲であり、実装側で広げると、確かめていない変更が入る
 - 量の多い読み込み(長いログ、大きなファイル、広い範囲のコードの調査)を、親の文脈に入れない。SubAgentに調べさせ、要約と該当箇所のパスだけを受け取る。親の文脈があふれると、判断の質が落ち、要約された不正確な経緯をもとに残りのPhaseを進めることになる
@@ -25,6 +25,7 @@ briefや単発の設計docを、実装とcommit、全体を通した1回のレ�
 
 - `source` (必須): 実装対象。GitHub Issue番号 (`#123` / `123`)、`.mjun/briefs/<slug>.md` のbrief、または単発Markdownのパス
 - `--pr` / `--no-pr` / `--merge` (任意): 実装をPRとして届けるか、local commitまでで終えるか、base branchへfast-forward mergeして届けるか。いずれも未指定なら、worktree作成前に確認する (長時間の自律実装の最後で確認待ちにしない)
+- `--external-review` (任意): Phase 3.2で、実物を試す確認を、別のagentのレビューに任せる。依頼が同じことを文で求めているとき(「レビューは別のagentに頼んで」など)も、指定されたものとして扱う
 
 ### source種別
 
@@ -70,7 +71,7 @@ briefの参照と更新は、メインrepositoryの絶対パスで行う。`.mju
 - checkoutしているbranchがbase branchではない
 - `git status --porcelain` が空である
 
-この場合は手順3の `.mjun` のsymlinkと手順4〜5だけを行う。満たさなければ手順1から行う。
+この場合は手順3の `.mjun` のsymlinkと手順4だけを行う。満たさなければ手順1から行う。
 
 1. branch名: `<type>/<slug>` (briefが `Source: #N` を持てば `<type>/<N>-<slug>`)。`<type>` はConventional Commitsの種別(briefの `kind` が `bug` なら `fix`、`refactor` なら `refactor`、`perf` なら `perf`。判別できなければ `feat`)、`<slug>` はタイトルのkebab-case (英数字とハイフン、40文字以内)。常に新規のbranchで始め、既存のbranchとの衝突は末尾の `-2`, `-3` で避ける
 2. base branchから手順1のbranchと専用worktreeを作る。失敗したら中止する
@@ -98,7 +99,7 @@ SubAgentのモデルと推論設定は、作業の難しさに応じて実行環
 
 SubAgentへの文脈は、親が書いたファイルのパスで渡す。LLMは入力を読むより出力を書くほうがずっと遅く、テンプレートやcontractを起動のたびにpromptへ書き写すと、その時間がすべて待ちになる。
 
-- 受け渡しディレクトリ`<run-dir>`は`<repo-root>/.mjun/runs/<branch-name>/` (Git管理外)とする。最初のSubAgentを起動する前に、次のコマンドで作る。標準入力には、Phase 1の実装方針を渡す。手で作ると、ファイルを書き写す時間がすべて待ちになる
+- 受け渡しディレクトリ`<run-dir>`は`<repo-root>/.mjun/runs/<branch-name>/` (Git管理外)とする。implementerを起動する前に、次のコマンドで作る。標準入力には、Phase 1の実装方針を渡す。手で作ると、ファイルを書き写す時間がすべて待ちになる
 
   ```bash
   zsh <skill-dir>/scripts/prepare_run.sh <repo-root> <worktree> <source> <検証コマンド>... <<'EOF'
@@ -133,7 +134,7 @@ SubAgentへの文脈は、親が書いたファイルのパスで渡す。LLMは
 
 実装を始める前に、repositoryの正規の検証コマンドを`TEST_COMMANDS` / `LINT_COMMANDS` / `BUILD_COMMANDS` / `SMOKE_COMMANDS`として洗い出す。repositoryの自動化が既に使っているものを優先する。`SMOKE_COMMANDS`は、起動して最初の利用可能な状態に達することを確かめるコマンドで、宣言されているものだけを使い、無ければ空にする。メインrepositoryに`.mjun/lint/`があれば、`zsh <skill-dir>/../mjun-rule-lint/scripts/run_local_lint.sh <worktree> <base-branch>`を`LINT_COMMANDS`に加える。mjun-rule-lintが作る、repositoryに含めないlocalのlintで、base branchから追加・変更したファイルだけを見る。
 
-検査のコマンドは、検査のファイル`<run-dir>/checks.txt`にまとめる。1行に1コマンドで、空行と`#`で始まる行は実行されない。洗い出した検証コマンドは、`prepare_run.sh`の引数で渡すと、ここに入る。implementerは、完了条件ごとの検証コマンドを、`# <完了条件の番号>`の行に続けて足す。コマンドを報告や`progress.md`に書かせないのは、書き写すたびに、書く時間が待ちになるからである。
+検査のコマンドは、検査のファイル`<run-dir>/checks.txt`にまとめる。1行に1コマンドで、空行と`#`で始まる行は実行されない。洗い出した検証コマンドは、`prepare_run.sh`の引数で渡すと、ここに入る。implementerは、完了条件ごとの検証コマンドを、`# <完了条件の番号>`の行のすぐ次の行に足す。コマンドを報告や`progress.md`に書かせないのは、書き写すたびに、書く時間が待ちになるからである。
 
 検査のファイルは、`zsh <skill-dir>/scripts/run_checks.sh <worktree> <run-dir> <name> <run-dir>/checks.txt`で実行する(`<name>`は`implement`のような実行ごとの名前)。implementerは`progress.md`にあるこのコマンドで、親は下の全検査で実行する。
 
@@ -142,9 +143,9 @@ SubAgentへの文脈は、親が書いたファイルのパスで渡す。LLMは
 - `FAIL (worktreeを書き換えた)` は、formatterの自動修正やlockfileの更新などで内容が変わったことを示す。失敗と同じに扱う
 - toolのtimeoutに収まらない見込みなら、検査のファイルを分けて実行する
 
-判断の要らない確認(足した行のTODO類、内部の識別子、secrets)は、全検査が`check_mechanical.sh`で行い、結果を`<run-dir>/mechanical.md`に置く。レビューのたびに手で確かめると、手順と結果が毎回揺れ、判断が要る項目に使う時間も減るからである。commit済みの変更と未commitの変更の両方を見る。
+判断の要らない確認(足した行のTODO類、内部の識別子、secrets)は、全検査が`check_mechanical.sh`で行い、結果を`<run-dir>/mechanical.md`に置く。レビューのたびに手で確かめると、手順と結果が毎回揺れ、判断が要る項目に使う時間も減るからである。commit済みの変更と未commitの変更の両方を見る。同じscriptは、検査を弱めうる変更(skipや抑制を足した行、assertの行が減ったファイル)も、候補として同じファイルに挙げる。候補は検査の移動や統合でも挙がるので失敗にせず、Phase 3.2のレビューで親が判断する。
 
-以下、`zsh <skill-dir>/scripts/full_checks.sh <worktree> <run-dir> <name> <base-branch>`を実行することを、全検査と呼ぶ。検査のファイルと機械的な確認を実行し、親が判断するものだけを出力する。成功しなかった検査、機械的な確認の検出、検査の行(`# <番号>`)が無い完了条件、採用済みの検査から消えた行である。終了コードは、すべて成功なら0、失敗があれば1、検査は成功したが検査の行が無い完了条件か消えた行があれば3である。
+以下、`zsh <skill-dir>/scripts/full_checks.sh <worktree> <run-dir> <name> <base-branch>`を実行することを、全検査と呼ぶ。検査のファイルと機械的な確認を実行し、親が判断するものだけを出力する。成功しなかった検査、機械的な確認の検出、検査を弱める候補の有無、検査の行(`# <番号>`と、すぐ次の行のコマンド)が無い完了条件、採用済みの検査から消えた行である。番号の行は、番号だけを書いたコメントで、すぐ次の行が実行されるコマンドであるものだけを数える。終了コードは、すべて成功なら0、失敗があれば1、検査は成功したが検査の行が無い完了条件か消えた行があれば3である。
 
 検査ファイルは次のように扱う。
 

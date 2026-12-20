@@ -9,6 +9,7 @@ description: >-
 # Snapshot Review
 
 呼び出し元が固定したsnapshotを対象に、重点の異なる2つのFinder SubAgentが指摘候補を探し、Claim SubAgentが変更の説明の主張を実コードで確かめる。
+呼び出し元が仕様を渡した場合、Claimは仕様の完了条件も実行して確かめる。
 指摘候補は、1件ずつVerifier SubAgentが実コードを実行して反証を試みる。
 snapshotの作成と削除、結果の出力と投稿は呼び出し元が行う。このskillは確定指摘を保持して呼び出し元の手順へ戻る。
 
@@ -20,6 +21,7 @@ snapshotの作成と削除、結果の出力と投稿は呼び出し元が行う
 | ----------------------- | ------------------------------------------------ |
 | `<target-kind>`         | 対象種別                                         |
 | `<change-description>`  | 変更目的・説明                                   |
+| `<spec-file>`           | 完了条件を書いた仕様のファイルパス               |
 | `<changed-files-file>`  | 変更ファイル一覧のファイルパス                   |
 | `<diff-file>`           | diffのファイルパス                               |
 | `<change-history>`      | 変更履歴                                         |
@@ -34,11 +36,11 @@ snapshotの作成と削除、結果の出力と投稿は呼び出し元が行う
 
 ### Phase 1: 変更の意図の言い直し
 
-変更の意図を自分の言葉で言い直す。`<change-description>`、`<change-history>`、`<diff-file>` から、この変更が実現しようとしていることと、変えないと述べていることを2〜3文にまとめ、`<intent>` とする。指摘は、この意図が破られるかどうかで判定される。説明が無く、diffからも目的を1つに決められない場合は、推測で補わない。`AskUserQuestion` を使ってユーザーに確認する。
+変更の意図を自分の言葉で言い直す。`<change-description>`、`<spec-file>`、`<change-history>`、`<diff-file>` から、この変更が実現しようとしていることと、変えないと述べていることを2〜3文にまとめ、`<intent>` とする。指摘は、この意図が破られるかどうかで判定される。説明が無く、diffからも目的を1つに決められない場合は、推測で補わない。`AskUserQuestion` を使ってユーザーに確認する。
 
 ### Phase 2: FinderとClaimの実行
 
-Finderを2つ、並列にSubAgentとして起動する。呼び出し元がClaimを起動すると決めた場合は、Claimも並列に起動する。
+Finderを2つ、並列にSubAgentとして起動する。呼び出し元がClaimを起動すると決めた場合と、`<spec-file>` を渡された場合は、Claimも並列に起動する。
 各SubAgentのpromptは、次のtemplateのplaceholderへ値を埋めて生成する。`<skill-dir>` はこのskillのディレクトリの絶対パスとする。
 
 ```text
@@ -73,6 +75,8 @@ Finderを2つ、並列にSubAgentとして起動する。呼び出し元がClaim
 | Finder 1 | `finder.md`   | 契約ごとに呼び出し元から結果の利用先まで追い、別の入口、状態の再利用、diff外の依存先でも契約が守られるか確かめる            |
 | Finder 2 | `finder.md`   | 判定を左右する条件を1つずつ変え、結果が変わるべき境界と、入力の表現や実行順が違っても結果が変わらないはずのケースを比較する |
 | Claim    | `claim.md`    | 変更の説明が述べる検証の結果、範囲、影響範囲と、実際の変更との食い違い                                                      |
+
+`<spec-file>` を渡された場合は、Claimのpromptの「対象変更」に `- 仕様: <spec-file>` の行を足す。
 
 FinderとClaimには、テストや再現コードの実行を許可する。
 
@@ -119,6 +123,7 @@ FinderとClaimには、テストや再現コードの実行を許可する。
 ファイルで渡した入力は、検証を始める前に全文を読む。
 ```
 
+候補種別が `Claim` で `<spec-file>` を渡されている場合は、「対象変更」に `- 仕様: <spec-file>` の行を足す。
 `<candidate>` には候補1件の全文を、`<candidate-type>` には由来に応じて `Finder` か `Claim` を、`<related-thread>` にはPhase 3で照合した以前の指摘と返信を指定し、無ければ `なし` とする。
 Verifierには、候補の `再現` のコマンド列と、関連する最小のテストや再現コードの実行を許可する。
 

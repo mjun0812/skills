@@ -10,7 +10,7 @@ briefを起点にした場合は、briefの末尾の`## Run Log`に、実装の�
 - implement: result=done
 - implement: precheck=1 | handoff=1 | review-only=3 | result=done
 - implement: precheck=2 | debug=LOGIC_ERROR→RETRY | result=partial | unmet=[7: 外部APIの認証情報が無い]
-- feature: review=2 | reject=[a: 空の一覧を渡すと落ちる, verify: 完了条件3の並び順が逆] | fixes=2 | verify=PASS 12, FAIL 0, INCONCLUSIVE 1 | validation=MANUAL_VERIFY_REQUIRED | base-sync=CLEAN
+- feature: review=2 | reject=[a: 空の一覧を渡すと落ちる, verify: 完了条件3の並び順が逆] | fixes=2 | verify=self 9 | validation=MANUAL_VERIFY_REQUIRED | verifier=PASS 12, FAIL 0, INCONCLUSIVE 1 | base-sync=CLEAN
 ```
 
 ## Phase 3.1: 実装と親の検査
