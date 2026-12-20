@@ -8,7 +8,7 @@
 #     <role>-prompt.md   手順のテンプレートに、そのroleの原則をつなげたもの
 #     common.md、contract.md (<source>のfrontmatterより後)、kind-<kind>.md、principles/
 #     checks.txt、checks.adopted.txt   検証コマンド。1行に1コマンド
-#     progress.md   実装方針、番号を振った完了条件、検査のファイルと実行コマンド
+#     progress.md   実装方針、番号を振った完了条件、検査と置き場所、実装の記録
 #     verify.md     verifierに渡す完了条件と置き場所 (確かめる番号は、親が起動promptで指定する)
 # exit: 0 = 作成した、2 = 使い方の誤り
 set -euo pipefail
@@ -32,20 +32,19 @@ principles=$skill/../mjun-principles
 branch=$(git -C "$worktree" branch --show-current)
 run=$repo/.mjun/runs/$branch
 evidence=$repo/.mjun/evidence/$branch
-mkdir -p "$run"/{principles,implementer,review,verifier,debugger,lint-author} "$evidence"
+mkdir -p "$run"/{principles,reviewer,verifier,debugger,lint-author} "$evidence"
 
 kind=$(awk 'NR == 1 && $0 != "---" { exit } NR > 1 && $0 == "---" { exit } $1 == "kind:" { print $2 }' "$source")
 awk 'NR == 1 && $0 == "---" { skip = 1; next } skip && $0 == "---" { skip = 0; next } !skip' "$source" >"$run/contract.md"
 
-# implementerには索引を渡す。どの原則が当てはまるかは作業ごとに違い、全部の本文をつなげても実装の結果は変わらなかった。
+# reviewerには、証拠基準・テスト品質・原因判定に使う原則だけを渡す。設計や並行性の原則を渡すと、contractに無い非機能要件で差し戻しが起きる。
 typeset -A role_principles=(
+    reviewer "prove-it-works test-behavior-not-implementation fix-root-causes"
     verifier "prove-it-works"
     debugger "redesign-from-first-principles fix-root-causes attack-the-premise"
 )
-{
-    cat "$skill/templates/implementer-prompt.md"
-    sed '1,/^---$/d' "$principles/SKILL.md"
-} >"$run/implementer-prompt.md"
+# 計測値を扱わない作業には関係しない
+[[ $kind == perf ]] && role_principles[reviewer]+=" explain-the-number"
 for role in ${(k)role_principles}; do
     cat "$skill/templates/$role-prompt.md" "$principles/principles/"${=^role_principles[$role]}.md >"$run/$role-prompt.md"
 done
@@ -74,10 +73,14 @@ approach="(なし)"
     for i in {1..${#conditions}}; do
         print -r -- "$i. ${conditions[$i]}"$'\n'"   - 状態: 未"
     done
-    print -r -- $'\n'"## 採用済みのCHECK_FILES"$'\n\n'"none"$'\n\n'"## 検査"$'\n'
+    print -r -- $'\n'"## 検査と置き場所"$'\n'
     print -r -- "- 検査のファイル: $run/checks.txt (先頭は検証コマンド。完了条件ごとのコマンドは、\`# <番号>\` の行に続けて足す)"
-    print -r -- "- 実行コマンド: \`zsh $skill/scripts/run_checks.sh $worktree $run implement $run/checks.txt\`"
-    print -r -- "- 要約: $run/checks/implement/summary.md"
+    print -r -- "- 検査の要約: $run/checks/implement/summary.md (再実行後は該当の実行名のsummary.md)"
+    print -r -- "- 機械的な確認: $run/mechanical.md"
+    print -r -- "- 検証手順: $repo/.mjun/verify/README.md (このファイルが無ければ、起動方法を自分で調べる)"
+    print -r -- "- レビュー記録: $evidence/review.log"
+    print -r -- "- 一時データ: $run/reviewer/ (debuggerは $run/debugger/)"
+    print -r -- $'\n'"## 実装の記録"$'\n\n'"(なし)"
     print -r -- $'\n'"## Implementation Notes"$'\n\n'"(なし)"
 } >"$run/progress.md"
 

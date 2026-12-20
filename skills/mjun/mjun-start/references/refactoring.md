@@ -15,4 +15,4 @@
 
 ## 実装で確かめられること
 
-mjun-implementは、briefが`kind: refactor`のとき、implementerに[refactoringの観点](../../mjun-implement/templates/kind-refactor.md)を読ませ、メイン会話も同じ観点でレビューする。整理する箇所のテストが薄ければ、implementerは先に今の振る舞いを固定するテストを書いてから整理する。
+mjun-implementは、briefが`kind: refactor`のとき、実装で[refactoringの観点](../../mjun-implement/templates/kind-refactor.md)に従い、reviewer SubAgentも同じ観点でレビューする。整理する箇所のテストが薄ければ、先に今の振る舞いを固定するテストを書いてから整理する。

@@ -1,7 +1,7 @@
 #!/usr/bin/env zsh
 # 全検査を通った変更をcommitし、検査のファイルを採用済みにして、progress.mdの完了条件の状態を書き直す。
 # usage: commit_checked.sh [--remaining <番号,...>] [--review-only <番号,...>] <worktree> <run-dir> <message-file>
-#   --remaining: 満たしていない完了条件の番号 (HANDOFFのREMAINING)。それ以外を 済 にする
+#   --remaining: 満たしていない完了条件の番号 (PARTIALのとき)。それ以外を 済 にする
 #   --review-only: 自動の検査で確かめられない完了条件の番号。状態に review-only を添える
 # exit: 0 = commitした、1 = commit messageに内部の識別子がある (commitは済んでいる。git commit --amend で直す)、2 = 使い方の誤り
 set -euo pipefail
