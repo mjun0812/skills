@@ -6,127 +6,88 @@ allowed-tools: Task, Read, Write, Glob, Grep, Bash(gh:*), Bash(git:*), Bash(jq:*
 
 # GitHub Issue Resolve
 
-issue番号を起点に、調査から実装、PR作成までを一気通貫で進めるSkill。
-実装はレビューと検証コマンドを通過したものだけを確定し、元の作業ツリーは変更しない。commitとPR作成は `git-commit` skillと `github-pr-create` skillに連結する。
+GitHub issue番号を起点に、調査・実装・独立レビュー・commit・PR作成までを一気通貫で進めるSkill。元の作業ツリーは変更せず、commitとPR作成はSkill toolで`git-commit`と`github-pr-create`へ連結する。
 
 ## Arguments
 
-- `issue` (必須): 解決対象のissue番号。先頭の `#` は省略可 (例: `123` または `#123`)
+- `issue` (必須): 対象issue番号(`#`省略可)
 - `--draft` (任意): draft PRとして作成
-- `--dry-run` (任意): 指定時はPhase 1の調査と実装方針の提示で停止し、worktree作成以降 (Phase 2〜) は一切実行しない
+- `--dry-run` (任意): Phase 1の調査と実装方針の提示までで停止し、worktree作成以降は一切実行しない
 
 ## Task
 
-### Phase 1: 事前調査と分析
+### Phase 1: 事前調査とタスク構築
 
-1. 以下を取得して状況を確認する:
+1. 次を取得する
    - リポジトリ情報: `gh repo view --json defaultBranchRef,nameWithOwner --jq '{default: .defaultBranchRef.name, repo: .nameWithOwner}'`
    - 対象issue: `gh issue view <number> --json number,title,state,body,labels,assignees,comments,url`
-   - 現在のbranch: `git branch --show-current`
-   - 既存worktree: `git worktree list --porcelain`
-   - issueが `state: CLOSED` の場合は中止し、ユーザーに「issue #Nは既にclosedです」と通知する。
-2. issueのタイトルと本文から出力言語を決める。主に日本語なら日本語、それ以外または判定が曖昧な場合は英語とし、issueコメントとPR作成に使う。
-3. 取得したissue本文・コメント・labelを読み、実装方針が明確か、実装に必要な情報が揃っているかを判断する:
-   - 受け入れ基準・期待動作・既存コメントの合意事項を抽出する
-   - コードを読めば確認できる事実は、コードベースを探索して自分で解決する
-   - 仕様や方針の判断に必要な情報が欠けている場合は中止し、欠落情報をユーザーに具体的に伝えて質問する。方針を推測で補って実装に進まない。
-     質問は欠落情報ごとに項目立てし、それぞれに選択肢または推奨案を添えて、回答すれば実装を再開できる形で提示する。
-4. タスクキューを構築する:
-   - issue本文に `- [ ]` 形式のchecklistがある場合はそれをキューとして採用する。1回のimplementer起動で完了できない項目は分割し、細かすぎる項目は統合してよい
-   - checklistが無い場合、独立に検証可能な振る舞いが複数含まれるときだけ分解する。分解は、1タスクで1つの振る舞いが端から端まで完成する単位で行う。それ以外は1タスクのままとする
-   - 各タスクに受け入れ基準を割り当て、依存順に並べる。キューは会話内で管理し、issueへ書き戻さない
-5. 実装方針とタスク一覧は**簡潔に**ユーザーへ提示する。確認は取らずPhase 2に進む。
+   - 現在branchと既存worktree: `git branch --show-current` / `git worktree list --porcelain`
+   - `state: CLOSED`なら「issue #Nは既にclosedです」と通知して中止する
+2. 出力言語をissueのタイトルと本文から決める(主に日本語なら日本語、それ以外・曖昧なら英語)。issueコメントとPR作成へ使う
+3. 本文・コメント・labelから受け入れ基準と合意事項を抽出し、コードで分かる事実は自分で調べる。方針判断に必須の情報が欠けていれば推測で補わず中止し、欠落項目ごとに選択肢か推奨案を添えて質問する
+4. タスクキューを会話内で構築する(issueへ書き戻さない)
+   - `- [ ]`形式のchecklistがあれば採用する(大きすぎる項目は分割、細かすぎる項目は統合可)
+   - 無ければ独立に検証可能な振る舞いが複数ある場合だけ「1タスク = 1振る舞いの端から端」で分解し、それ以外は1タスクのままにする
+   - 各タスクへ受け入れ基準を割り当て依存順に並べる
+5. 実装方針とタスク一覧を簡潔に示し、確認を取らずPhase 2へ進む(`--dry-run`ならここで停止)
 
 ### Phase 2: worktreeの作成
 
-1. **branch名を決定する**:
-   - 形式: `<type>/<issue-number>-<slug>`
-     - `<type>`: issueのlabelやタイトルから推定する。Conventional Commitsで使われるものにする。 (`fix`, `feat`, `docs`, `chore`, `refactor` 等。判別不能なら `feat`)
-     - `<slug>`: issueタイトルからkebab-caseで生成 (英数字とハイフンのみ、40文字以内)
-   - 例: `feat/123-add-oauth-login`, `fix/456-handle-empty-response`
-   - 既に同名のlocal branchがある場合は末尾に `-2`, `-3` を付けて衝突を避ける
-2. **worktreeを作成する**: 最新のdefault branchから手順1のbranchと専用worktreeを作る。失敗したら既存のworktreeには触れず、エラーを報告して中止する。
-3. **作業場所を特定する**: 作成したworktreeの絶対パスを `<worktree-path>` とする。
-4. **作成したworktree情報を記録する** (中止時のクリーンアップで使う):
-   - branch名
-   - worktreeパス
-   - base branch名
+1. branch名を決める: `<type>/<issue-number>-<slug>`(`<type>`はConventional Commits種別で判別不能なら`feat`、`<slug>`は英語kebab-caseで40文字以内。既存local branchと衝突時は末尾に`-2`, `-3`)
+2. 最新のdefault branchから手順1のbranchと専用worktree(`<worktree-path>`)を作る。失敗時は既存worktreeに触れずエラー報告して中止する
 
-### Phase 3: 実装
+### Phase 3: 実装とレビュー
 
-実装はSubAgentで行う。SubAgent同士は直接やり取りできないため、受け渡しはすべてメイン会話が構造化ブロックをパースして仲介する。プロンプトはskill内のテンプレートにタスク文脈を合成して作る。
-SubAgentは毎回新規に起動し、差し戻し時も前回のSubAgentを継続しない。失敗した試行の履歴はプロンプトに含めず、`REMEDIATION` など修正に必要な情報だけを渡す (失敗履歴の持ち込みがリトライループの汚染源になるため)。
+実装とレビューはSubAgentへ任せ、メイン会話が構造化ブロックをパースして仲介する。SubAgentは毎回新規起動し、差し戻し時も継続しない(失敗試行の履歴は持ち込まず`REMEDIATION`など修正に必要な情報だけ渡す)。
 
-- **implementer** (`templates/implementer-prompt.md`): 1タスクの実装と検証を担い、`## Status Report` を返す
-- **reviewer** (`templates/reviewer-prompt.md`): 実装を敵対的に検証し、`## Review Verdict` を返す
+- **implementer** ([templates/implementer-prompt.md](templates/implementer-prompt.md)): 1タスクを実装・検証し`## Status Report`を返す
+- **reviewer** ([templates/reviewer-prompt.md](templates/reviewer-prompt.md)): 敵対的にレビューし`## Review Verdict`を返す
 
-SubAgentのmodel選択は、環境のグローバル指示 (CLAUDE.md, AGENTS.md等) にモデル指針があればそれを最優先する。指針が無ければメイン会話と同等のモデルをデフォルトとし、定型的・機械的な作業 (typo修正、単純な置換など) に限り、implementerには、より軽量なモデルを指定してよい。reviewerにはimplementerと同等以上のモデルを使う。model指定ができない環境では指定せずに起動する。
+model選択はグローバル指示の指針を最優先する。無ければメイン会話と同等を既定とし、機械的な定型作業に限りimplementerへ軽量モデルを使ってよい(reviewerはimplementerと同等以上)。
 
-実装を始める前に、リポジトリから正規の検証コマンドを洗い出し、`TEST_COMMANDS` / `LINT_COMMANDS` / `BUILD_COMMANDS` としてメイン会話が保持する。探索順はmanifest類 (package.json, pyproject.toml等) → タスクランナー (Makefile, justfile) → CI設定 → README。CIやpre-commitなど、リポジトリの自動化が既に使っているコマンドを優先し、見つからない種別は空でよい。
+実装前にmanifest・タスクランナー・CI設定・READMEから正規の検証コマンド(`TEST_COMMANDS` / `LINT_COMMANDS` / `BUILD_COMMANDS`)を洗い出す(自動化で使われているものを優先)。
 
-Phase 3の間は以下の制約を守る。
+Phase 3の制約:
 
-- ループ内で `git reset --hard` 等の破壊的リセットを行わない
-- commit・push・PR作成はPhase 4まで行わない
-- SubAgentの完了主張を検証の代わりにしない。判定は構造化フィールドと、reviewer・最終検証の実行結果だけで行う
+- `git reset --hard`などの破壊的リセットをしない
+- commit・push・PR作成はPhase 4までしない
+- SubAgentの完了主張を検証代わりにせず、構造化フィールドとreviewer・最終検証の結果だけで判定する
 
 #### Phase 3.1: タスクごとのイテレーション
 
-タスクキューの順に、**1タスク = 1イテレーション**で処理する。複数タスクを1つのSubAgentにまとめて渡さない。各イテレーション完了後は「タスクID: 結果、変更ファイル数」の1行サマリだけを保持し、報告の詳細は破棄する。
+1タスク = 1イテレーションで順に処理する(複数タスクをまとめない)。完了後は「タスクID: 結果、変更ファイル数」の1行サマリだけ保持する。
 
-1. **implementerの起動**: テンプレートに以下を合成して起動する
-   - worktreeの絶対パス、base branch名と作業branch名
-   - issueの番号・タイトル・本文・コメントの要約
-   - 担当タスクの説明と受け入れ基準、Phase 1で決めた実装方針
-   - タスクに関係する検証コマンド
-   - これまでのImplementation Notes (あれば)
-2. **STATUSの処理**: `## Status Report` の `- STATUS:` フィールドだけをパースする。構造化値が無い・曖昧な場合は1回だけ再要求し、構造化ブロック以外の文章から推測しない
-   - `READY_FOR_REVIEW` → 3へ進む
-   - `NEEDS_CONTEXT` → `MISSING` に書かれた不足情報をメイン会話が用意して1回だけ再起動する。それでも解決しなければ中止し、Phase 1と同じ形式でユーザーに質問する
-   - `BLOCKED` → 中止し、`BLOCKER` と `BLOCKER_REMEDIATION` をユーザーに報告する
-3. **reviewerの起動**: テンプレートに、タスク文脈・検証コマンド・implementerのStatus Report (参照用) を合成して起動する
-4. **VERDICTの処理**: `## Review Verdict` の `- VERDICT:` フィールドだけをパースする。構造化値が無ければ1回だけ再要求する
-   - `APPROVED` → タスク完了。次のタスクへ進む
-   - `REJECTED` → `REMEDIATION` と `FINDINGS` を添えてimplementerを再起動する。同一タスクの差し戻しは**最大2周**とし、2周後もREJECTEDなら中止して未解決の指摘をユーザーに報告する
-5. **知見の伝播**: タスク横断で有用な発見があれば、メイン会話がImplementation Notesとして1行で記録し、以降のimplementerのプロンプトに含める
+1. **implementer起動**: テンプレートへ`<worktree-path>`・base/作業branch・issue要約・担当タスクと受け入れ基準・実装方針・関連検証コマンド・これまでのImplementation Notesを渡して起動する
+2. **STATUS処理**: `## Status Report`の`- STATUS:`だけをパースする(欠損・曖昧なら1回だけ再要求し本文から推測しない)
+   - `READY_FOR_REVIEW` → 3へ
+   - `NEEDS_CONTEXT` → `MISSING`の不足情報を補って1回だけ再起動(未解決なら中止しPhase 1と同じ形式で質問)
+   - `BLOCKED` → 中止し`BLOCKER`と`BLOCKER_REMEDIATION`を報告
+3. **reviewer起動**: テンプレートへタスク文脈・検証コマンド・Status Report(参照用)を渡して起動する
+4. **VERDICT処理**: `## Review Verdict`の`- VERDICT:`だけをパースする(欠損時は1回だけ再要求)
+   - `APPROVED` → タスク完了、次タスクへ
+   - `REJECTED` → `REMEDIATION`と`FINDINGS`を添えてimplementerを再起動(同一タスク最大2周。超過時は未解決指摘を報告して中止)
+5. タスク横断の有用な発見はImplementation Notesへ1行記録し後続のimplementerへ渡す
 
 #### Phase 3.2: 最終検証
 
-全タスク完了後、SubAgentに検証コマンド全体の実行を依頼し、コマンド・exit code・失敗内容を報告させる。
+全タスク完了後、SubAgentへ全検証コマンドの実行を依頼し、コマンド・exit code・失敗内容を報告させる(検証コマンドが無いrepoはスキップしPhase 5で明記)。失敗時は原因タスク(特定不能なら検証修復タスク)としてimplementerへ差し戻す(最大2周、未収束なら中止)。
 
-- すべて成功 → Phase 4へ進む
-- 失敗 → 失敗内容を添えてimplementerに差し戻す (最大2周)。失敗から原因タスクを特定できる場合はそのタスクの文脈を、特定できない場合は失敗した検証コマンドの修復自体をタスクとして渡す。収束しなければ中止し、結果をユーザーに報告する
-- 検証コマンドが見つからなかったリポジトリではスキップし、その事実をPhase 5の結果報告に含める
+### Phase 4: commitとPR作成
 
-### Phase 4: commitとPR作成 (git-commit / github-pr-create に連結)
+作業ディレクトリを`<worktree-path>`へ切り替え、順に連結先skillを呼ぶ(手順を再実装しない)。
 
-メイン会話が、作業ディレクトリをworktreeの絶対パスに切り替えた上で、以下の順にSkill toolで連結先skillを呼ぶ。
-
-1. **Skill toolで `git-commit` を呼び、commitを作成する**:
-   - 対象はPhase 3でworktree内に作られたすべての変更
-   - Phase 1で決めた出力言語を `language` として渡す
-2. **Skill toolで `github-pr-create` を呼び、PRを作成する**:
-   - Phase 1で決めた出力言語を `language`、対象のissue番号を `spec` として渡し、`--draft` が指定されていれば `--draft` も渡す
-   - push・PRタイトルと本文の生成・PR作成の実行はすべて連結先skillが行う。手順をこちらで再実装しない
-3. **メイン会話で結果を検証する**:
-   - 作成されたPRのURLを `gh pr view <url> --json url,state` で確認する
-   - PR本文に `Closes #<issue-number>` が含まれるか確認し、無ければ `gh pr edit <url> --body-file <修正した本文ファイル>` で追記する
-   - PR作成に失敗した場合はworktreeをクリーンアップせず (手動修正の余地を残す)、ユーザーにエラーを伝えて中止する
+1. Skill toolで`git-commit`を呼び、worktree内の全変更をPhase 1の`language`でcommitする
+2. Skill toolで`github-pr-create`を呼ぶ(`language`・`spec`にissue番号、指定があれば`--draft`を渡す)
+3. `gh pr view <url> --json url,state,body`でPR状態と本文内の`Closes #<issue-number>`を確認し、無ければ`gh pr edit <url> --body-file <file>`で追記する。作成失敗時はworktreeを残して中止する
 
 ### Phase 5: 結果の表示
 
-以下を簡潔にまとめて出力する:
-
-- **Issue**: #Nタイトル / URL
-- **Branch**: 作成したbranch名
-- **PR**: 作成したPRのURL
-- **変更概要**: ファイル数、追加/削除行数 (`git diff --stat <base>..HEAD` の結果)
+Issue(`#N`タイトル / URL)・Branch・PR URL・変更概要(`git diff --stat <base>..HEAD`のファイル数と増減行数)を表示する。
 
 ### Phase 6: worktreeクリーンアップ
 
-対象はPhase 2で今回作成したworktreeとbranchだけにする。エラー、ユーザーの中止、PR作成失敗、未commit変更、未pushのcommitがある場合は削除せず、残したパス、branch名、理由を報告する。
+対象はPhase 2で作ったworktreeとbranchだけ。エラー・中止・PR作成失敗・未commit変更・未push commitがあれば削除せずパス・branch名・理由を報告する。
 
-1. 正常完了した場合だけ、`git -C <worktree-path> status --porcelain` が空であることを確認する。local HEADと最新PR headのSHAを取得し、`git merge-base --is-ancestor <local-head-sha> <latest-pr-head-sha>` を実行する。local HEADが最新PR headの祖先であることを確かめる向きであり、終了コード0の場合だけ削除へ進む。確認失敗や未反映のcommitがあればworktreeとbranchを残す。
-2. worktreeの外から、強制削除せずにworktreeだけを削除する。
-3. worktree削除が成功した場合だけ `git branch -d <branch-name>` を実行する。branch削除が拒否された場合はbranchを残す。
-4. 削除の失敗や承認拒否はそのまま報告し、残したパスとbranch名を示す。force、reset、clean、再帰削除、wrapperへの置換で拒否を迂回しない。親ディレクトリや他のworktreeを掃除しない。
+1. 正常完了時だけ`git -C <worktree-path> status --porcelain`が空であること、および`git merge-base --is-ancestor <local-head-sha> <latest-pr-head-sha>`が終了コード0であることを確認する
+2. worktree外から強制削除せずにworktreeを削除し、成功後だけ`git branch -d <branch-name>`を実行する(拒否されたら残す)
+3. 削除失敗や承認拒否はforce・reset・clean・再帰削除で迂回せずそのまま報告する。親ディレクトリや他worktreeは触らない
