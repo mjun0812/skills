@@ -1,6 +1,6 @@
 # 機能ファイルの形
 
-機能ファイルは、H1と機能の説明1段落の後に、次の4つのH2をこの順で持つ。実装の詳細は書かず、ユーザーの操作、変わりにくい手がかり、必要な状態、コマンド、観察できる結果だけを書く。
+H1と1段落の説明の後に、次の4つのH2をこの順で並べる。実装の詳細は書かず、ユーザー操作・変わりにくい手がかり・前提状態・実コマンド・観察できる結果だけを書く。
 
 ```markdown
 # <機能名>
@@ -13,20 +13,20 @@
 
 ## 到達方法
 
-- <ユーザーがこの機能に届く方法。UI、キーボード、CLI、APIのうち当てはまるものをすべて、1行ずつ>
+- <UI・キーボード・CLI・APIのうち該当するものをすべて1行ずつ>
 
 ## 操作と結果
 
 前提:
 
-- <この機能を操作する前に成り立っている状態>
+- <操作前に成り立っている状態>
 
-- **<操作の名前>**: <ユーザーの操作>。`<そのまま実行できるコマンド>` を実行する。<観察できる結果>
-- **証明**: <残す証拠と、取得するコマンド。証拠が何を示していれば、この機能が動いていると言えるか>
+- **<操作名>**: <ユーザー操作> `<実行コマンド>` を実行する。<観察できる結果>
+- **証明**: <証拠ファイルと取得コマンド、合格の条件>
 
 ## 注意点
 
-- <検証を無駄にする、または無効にする条件>
+- <検証を無効・不安定にする条件>
 ```
 
 ## 例
@@ -52,16 +52,16 @@
 
 前提:
 
-- 検証手順の「起動」が済み、状態確認が通っている
-- データの置き場に、タイトル `Quarterly plan`、本文 `Draft budget` のメモがある
+- 検証手順の「起動」と状態確認が通っている
+- データ置き場にタイトル `Quarterly plan`、本文 `Draft budget` のメモがある
 
-- **本文の一致**: 入力欄に `budget` を入れる。`agent-browser --session verify fill 'input[aria-label="Search memos"]' budget` を実行する。一覧に `Quarterly plan` だけが出る
-- **一致なし**: 入力欄に `volcano` を入れる。同じコマンドを `volcano` で実行する。一覧が空になる
-- **CLIの一致**: `memo search budget --json` を実行する。終了コードが0で、標準出力がタイトル `Quarterly plan` のobject 1件を含む配列になる
-- **証明**: `agent-browser --session verify screenshot .mjun/evidence/<run>/search-budget.png` と、CLIの出力を `.mjun/evidence/<run>/search-cli.txt` に残す。どちらも、語 `budget` と `Quarterly plan` を含む
+- **本文の一致**: `agent-browser --session verify fill 'input[aria-label="Search memos"]' budget` を実行する。一覧に `Quarterly plan` だけが出る
+- **一致なし**: 同じコマンドを `volcano` で実行する。一覧が空になる
+- **CLIの一致**: `memo search budget --json` を実行する。終了コード0で、標準出力がタイトル `Quarterly plan` のobject 1件を含む配列になる
+- **証明**: `agent-browser --session verify screenshot .mjun/evidence/<run>/search-budget.png` とCLI出力 `.mjun/evidence/<run>/search-cli.txt` を残す。どちらも `budget` と `Quarterly plan` を含む
 
 ## 注意点
 
-- 一覧は入力のたびに取り直す。固定のsleepではなく、一覧の内容が変わるのを待つ
-- CLIの既定の出力は人間向けである。判定には `--json` を使う
+- 一覧は入力のたびに取り直すため、固定sleepではなく内容の変化を待つ
+- CLIの既定出力は人間向けなので、判定には `--json` を使う
 ```

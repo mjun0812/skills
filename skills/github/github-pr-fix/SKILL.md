@@ -9,60 +9,62 @@ allowed-tools: Skill, Write, Bash(git:*), Bash(gh:*), Bash(cat:*), Bash(ls:*), B
 
 # GitHub PR Fix
 
-PRのコンフリクト・CI失敗・未対応レビューコメントを検出し、専用Git worktree内で該当するサブSkill(`git-fix-conflict` / `github-fix-ci` / `github-resolve-pr-comment`)だけを順に実行してPR head branchへ反映するSkill。
-
-元の作業ツリーでは、PR情報の取得とworktree作成以外のファイル編集・commit・pushを一切行わない。
+PRのコンフリクト・CI失敗・未対応レビューコメントを検出し、専用git worktree内で該当するサブSkillだけを順に実行してPR head branchへ反映するSkill。元の作業ツリーでは、PR情報取得とworktree作成以外の編集・commit・pushを一切しない。
 
 ## Arguments
 
-- `PR number` (Optional): 修正するPR番号。省略時は現在のブランチに紐づくPR
+- `PR number` (任意): 対象PR番号(省略時は現在ブランチのPR)
 
 ## 手順
 
 ### 1. 事前チェックと専用worktree作成
 
-1. 対象PR、`owner/repo`、`baseRefName` / `headRefName` / `headRepositoryOwner` / `isCrossRepository` を取得する。PRが無い場合や、cross repository PRでhead repositoryへpushできない場合は理由を報告して中止する。
-2. push先 `<push-remote>` を決める(同一repoなら `origin`、cross repository PRなら `origin` の形式に合わせたhead repositoryのURL)。
-3. PRのタイトルと本文から言語を1回だけ検出し(曖昧なら英語)、すべてのサブSkillと最終サマリーに引き継ぐ。
-4. 専用branch `pr-fix/<number>` が既にあれば中止する。作成失敗時は既存のworktreeに触れずエラーを報告して中止する。
-5. PR headとbase branchをfetchし、`refs/pr-fix/<number>/head` から `pr-fix/<number>` branchと専用worktreeを作る。worktreeの絶対パスを `<worktree-path>` とし、その `HEAD` が `refs/pr-fix/<number>/head` のSHAと一致することを確認する。以降の操作はすべて `<worktree-path>` 配下で行う。
+1. 対象PR、`owner/repo`、`baseRefName` / `headRefName` / `headRepositoryOwner` / `isCrossRepository`を取得する。PRが無い、またはcross repository PRでhead repositoryへpushできない場合は中止する
+2. push先`<push-remote>`を決める(同一repoなら`origin`、cross repositoryなら`origin`の形式に合わせたhead repository URL)
+3. PRのタイトルと本文から言語を1回だけ検出し(曖昧なら英語)、全サブSkillと最終サマリーへ引き継ぐ
+4. `pr-fix/<number>` branchが既にあれば中止する。作成失敗時は既存worktreeに触れず中止する
+5. PR headとbase branchをfetchし、`refs/pr-fix/<number>/head`から`pr-fix/<number>` branchと専用worktree(`<worktree-path>`)を作り、HEADが一致することを確認する。以降はすべて`<worktree-path>`配下で作業する
 
    ```bash
    git fetch origin +pull/<number>/head:refs/pr-fix/<number>/head
    git fetch origin +<base-ref-name>:refs/pr-fix/<number>/base
    ```
 
-### 2. 問題の検出 (並列)
+### 2. 問題の検出(並列)
 
-`<worktree-path>` をcwdにし、PR番号を明示して次の3つを並列に検出する。
+`<worktree-path>`をcwdにし、PR番号を明示して3つを並列検出する。
 
-- **コンフリクト**: `mergeable == CONFLICTING` のときのみ対象(`MERGEABLE` / `UNKNOWN` はスキップ)。
-- **CI失敗**: `FAILURE` / `CANCELLED` / `TIMED_OUT` のcheckがあるときのみ対象(すべて実行中ならステータス報告のみ)。
-- **未対応レビューコメント**: 次のどちらかに該当するときのみ対象。
-  - [`scripts/fetch_review_threads.sh`](scripts/fetch_review_threads.sh) の `--only-unresolved` が1件以上(review全体のstateだけで判定しない)。
-  - 認証ユーザー以外のreview summary body(`APPROVED`以外で本文あり)またはPR-level issue commentに、後続commitや認証ユーザーのコメントで未対応の依頼・質問がある。
+- **コンフリクト**: `mergeable == CONFLICTING`のみ(`MERGEABLE` / `UNKNOWN`は対象外)
+- **CI失敗**: `FAILURE` / `CANCELLED` / `TIMED_OUT`のcheckがあるときのみ対象(すべて実行中なら報告だけ行う)
+- **未対応レビューコメント**: 次のどちらかに該当するときのみ
+  - [`scripts/fetch_review_threads.sh`](scripts/fetch_review_threads.sh)の`--only-unresolved`が1件以上(review全体のstateだけで判定しない)
+  - 自分以外のreview summary body(`APPROVED`以外で本文あり)またはPR-level issue commentに、後続commitや自分のコメントで未対応の依頼・質問がある
 
 ### 3. サブSkillの実行
 
-検出された問題だけに対し、次の順で `<worktree-path>` をcwdとしてサブSkillをSkill toolで呼ぶ。前のステップが失敗しても後続は試みる。大きな変更の前にはユーザーへ確認する。
+検出された問題だけに対し、`<worktree-path>`をcwdとして次の順にSkill toolで呼ぶ(前段が失敗しても後続は試みる。大きな変更前はユーザーへ確認する)。
 
-1. コンフリクト: Skill toolで `git-fix-conflict` を呼び、完了後に `mergeable` を再確認する。
-2. CI失敗: Skill toolで `github-fix-ci` を呼ぶ。
-3. レビューコメント: 必ずSkill toolで `github-resolve-pr-comment` を呼び、コード修正・pushだけでなく**全未解決inline threadへの返信投稿まで完了させる**(チャット報告だけで終えない)。完了後、unresolved 数の差分と返信投稿件数を確認する。
+1. コンフリクト: Skill toolで`git-fix-conflict`を呼び、完了後に`mergeable`を再確認する
+2. CI失敗: Skill toolで`github-fix-ci`を呼ぶ
+3. レビューコメント: Skill toolで`github-resolve-pr-comment`を呼び、修正・pushだけでなく**全未解決inline threadへの返信投稿まで完了させる**。完了後にunresolved数の差分と返信投稿件数を確認する
 
-各サブSkillには次の引き継ぎ制約を明示する: PR番号、作業ディレクトリ `<worktree-path>`、修正対象 `<head-ref-name>`、base `<base-ref-name>`、検出言語、worktree外を編集しないこと、pushは `git push <push-remote> HEAD:<head-ref-name>` で行うこと。
+各サブSkillへ渡す制約:
+
+- PR番号、作業ディレクトリ`<worktree-path>`、修正対象`<head-ref-name>`、base `<base-ref-name>`、検出言語
+- `<worktree-path>`外を編集しないこと
+- pushは`git push <push-remote> HEAD:<head-ref-name>`を使うこと
 
 ### 4. 最終確認とPR本文の更新
 
-1. `<worktree-path>` で未commit変更と未pushのcommitを確認し、未pushがあれば `git push <push-remote> HEAD:<head-ref-name>` で反映する。未commit変更が残っていれば該当サブSkillの失敗として報告する。
-2. `git rev-parse HEAD` が `refs/pr-fix/<number>/head` と同じ(未push)ならPR本文更新を飛ばす。
-3. pushがあれば `gh pr view <number> --json body --jq '.body'` と `gh pr diff <number>` を確認し、修正で事実と合わなくなった記述と、本文に無い新しい挙動変更・検証結果だけを書き換えた全文を `/tmp/pr-body-<number>.md` に出す(既存の見出し・文体・他の記述は保ち、修正の経緯は書かない。該当が無ければ更新しない)。
-4. PR作成者が認証ユーザーと同じ場合だけ `gh pr edit <number> --body-file /tmp/pr-body-<number>.md` で更新し、再取得して一致を確認する。他人のPRなら更新せず、変更前後の案を最終サマリーに載せる。
+1. `<worktree-path>`の未commit変更と未push commitを確認する。未pushがあれば`git push <push-remote> HEAD:<head-ref-name>`で反映し、未commit変更が残っていれば該当サブSkillの失敗として報告する
+2. `git rev-parse HEAD`が`refs/pr-fix/<number>/head`と同じ(未push)ならPR本文更新を飛ばす
+3. pushがあれば`gh pr view <number> --json body --jq '.body'`と`gh pr diff <number>`を確認し、事実と合わなくなった記述と本文に無い新しい挙動変更・検証結果だけを書き換えた全文を`/tmp/pr-body-<number>.md`へ書く(既存の見出し・文体・他記述は保ち、修正経緯は書かない。該当無しなら更新しない)
+4. PR作成者が自分と同じ場合だけ`gh pr edit <number> --body-file /tmp/pr-body-<number>.md`で更新し、再取得して一致を確認する。他人のPRなら更新せず変更前後の案を最終サマリーへ載せる
 
 ### 5. 最終サマリーとクリーンアップ
 
-1. 検出言語のテンプレート([EN](references/summary_template.md) / [JA](references/summary_template_ja.md))で最終サマリーを出力する。「対応内容」には検出した問題とPR本文更新結果だけを載せ、その下に呼び出した各サブSkillの報告全文を呼び出し順に載せる。
-2. 正常完了・`git -C <worktree-path> status --porcelain` が空・かつ `git merge-base --is-ancestor <local-head-sha> <latest-pr-head-sha>` が終了コード0のときだけ、今回作ったリソースを片付ける(エラー、中止、未commit/未push、確認失敗があれば残してパスと理由を報告する)。
-   - worktreeの外から、強制削除せずにworktreeだけを削除する
-   - 成功後のみ `git branch -d pr-fix/<number>` と `git update-ref -d` で `refs/pr-fix/<number>/head`・`refs/pr-fix/<number>/base` を削除
-   - 削除の失敗や承認拒否はそのまま報告し、force・再帰削除・別手段で迂回しない。親ディレクトリや他のworktreeは触らない。
+1. 検出言語のテンプレート([EN](references/summary_template.md) / [JA](references/summary_template_ja.md))で最終サマリーを出す。「対応内容」には検出問題とPR本文更新結果だけを載せ、その下へ呼び出した各サブSkillの報告全文を順に載せる
+2. 正常完了・`git -C <worktree-path> status --porcelain`が空・`git merge-base --is-ancestor <local-head-sha> <latest-pr-head-sha>`の終了コードが0のときだけ、今回作ったリソースを片付ける(それ以外は残してパスと理由を報告)
+   - worktree外から強制削除せずworktreeだけ削除する
+   - 成功後のみ`git branch -d pr-fix/<number>`と`git update-ref -d`で`refs/pr-fix/<number>/head`・`refs/pr-fix/<number>/base`を削除する
+   - 失敗や承認拒否はforce・再帰削除・別手段で迂回せずそのまま報告する。親ディレクトリや他worktreeは触らない

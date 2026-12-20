@@ -1,18 +1,14 @@
 # refactoring
 
-振る舞いを変えずに構造を変えることを重視する。振る舞いが変わっていないことは、変更の前後で同じ検査が同じく通ることで示す。
+## 広範囲の確認
 
-## 大きさ
-
-変更が1つのmoduleに収まらない、または変更ファイルが10を超える見込みの広範囲の整理も、1つのbriefに書く。このときは、briefを書いたら、目的、変えない振る舞い、範囲を人間に1回確かめる。範囲を誤ったときの手戻りが大きいからである。
+複数moduleにまたがる、または変更ファイルが10を超える見込みの整理も1つのbriefにまとめる。brief作成後、目的・変えない振る舞い・範囲を人間に1回確認する。
 
 ## briefに集めること
 
-- **目的**: 何を良くするのか (重複の解消、依存の向きの修正、読みやすさなど) を、変更後に観察できる形で書く。例: 「moduleAがmoduleBをimportしない」
-- **変えない振る舞い**: 公開interface (関数の署名、CLIの引数と出力、APIの入出力、エラーの形)
-- **範囲**: 触るmoduleと、触らないもの
+- **目的**: 変更後に観察できる改善結果(例: 「moduleAがmoduleBをimportしない」)
+- **変えない振る舞い**: 公開interface(関数署名・CLI引数と出力・API入出力・エラーの形)
+- **範囲**: 触るmoduleと触らない領域
 - **完了条件**: 目的が観察できること、公開interfaceが変わらないこと
 
-## 実装で確かめられること
-
-mjun-implementは、briefが`kind: refactor`のとき、実装で[refactoringの観点](../../mjun-implement/templates/kind-refactor.md)に従い、reviewer SubAgentも同じ観点でレビューする。整理する箇所のテストが薄ければ、先に今の振る舞いを固定するテストを書いてから整理する。
+実装とレビューは`mjun-implement`が[refactoringの観点](../../mjun-implement/templates/kind-refactor.md)に従って行う。
