@@ -4,16 +4,15 @@
 
 ## トップレベル項目
 
-| 項目            | 型        | 内容                                                                               |
-| --------------- | --------- | ---------------------------------------------------------------------------------- |
-| `language`      | `ja`/`en` | `render_review.py --pr-text`の出力値                                               |
-| `reviewer`      | string    | レビュワー名(Claude Codeは`Claude`)                                                |
-| `model`         | string    | system promptにある実行中model名                                                   |
-| `commit`        | string    | 対象の`<latest-commit-sha>`                                                        |
-| `summary`       | string    | PRの変更内容だけを1〜2文で書く(レビュー結果や件数は書かない)                       |
-| `notes`         | string[]  | 任意。CI失敗時に1行追加                                                            |
-| `change_impact` | object    | 任意。`{level: "high"\|"medium"\|"low", description: "..."}`。Finder未出力時は省略 |
-| `findings`      | finding[] | 確定指摘(0件なら空配列)                                                            |
+| 項目       | 型        | 内容                                                         |
+| ---------- | --------- | ------------------------------------------------------------ |
+| `language` | `ja`/`en` | `render_review.py --pr-text`の出力値                         |
+| `reviewer` | string    | レビュワー名(Claude Codeは`Claude`)                          |
+| `model`    | string    | system promptにある実行中model名                             |
+| `commit`   | string    | 対象の`<latest-commit-sha>`                                  |
+| `summary`  | string    | PRの変更内容だけを1〜2文で書く(レビュー結果や件数は書かない) |
+| `notes`    | string[]  | 任意。CI失敗時に1行追加                                      |
+| `findings` | finding[] | 確定指摘(0件なら空配列)                                      |
 
 ## 指摘の項目
 
@@ -38,7 +37,6 @@
 - 平易で自然な表現にし、推測・修正案・実装方法・生の検証ログは書かない
 - `other_locations`と`notes`へ分けた内容は`problem`へ重複させない
 - `execution_diagram`は検証済みの出来事と因果だけを描き、単純な一本道では省く(`execution_path`は残す)。ラベルは出力言語で短く書く
-- `change_impact`は両Finderのうち高い方の段階と、変更がどこまで及ぶか3文以内の1段落を書く(Finder未出力なら作らない)。Verdictには影響しない
 
 ## 例
 
@@ -50,10 +48,6 @@
   "commit": "0123456789abcdef0123456789abcdef01234567",
   "summary": "session refresh を logout と独立した非同期処理に分離する。",
   "notes": ["CI: `test (unit)` が失敗している"],
-  "change_impact": {
-    "level": "high",
-    "description": "session の更新が logout と独立した非同期処理になり、認証の扱いが変わる。diff の外の `src/api/me.ts` は、残った session があれば認証を通す。"
-  },
   "findings": [
     {
       "origin": "finder",

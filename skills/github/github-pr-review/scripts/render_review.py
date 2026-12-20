@@ -10,9 +10,9 @@ Usage:
 <pr.md> holds the PR title and body. Without --findings, prints the output
 language (ja or en) decided from it. With --findings, writes <dir>/report.md
 and <dir>/comments.json. report.md shows every finding in full as plain text
-for the chat. The inline comments in comments.json show impact and confidence
-as SVG <picture> badges and fold the evidence. Adding --posted writes
-<dir>/body.md with badges for the change impact and verdict and a plain-text
+for the chat. The inline comments in comments.json show impact
+as an SVG <picture> badge and fold the evidence. Adding --posted writes
+<dir>/body.md with a badge for the verdict and a plain-text
 table that links to the inline comments in <posted.json>. Findings without
 posted comments keep their details in the body, including their badges and
 folded evidence.
@@ -20,8 +20,7 @@ folded evidence.
 Each run prints the verdict (APPROVE or REQUEST_CHANGES) to stdout. A finding
 decides the verdict when its impact is high, or when its impact is medium and
 the code reproduced it; every other finding is listed without changing the
-verdict. The optional change_impact section follows the verdict and never
-affects it. Validation errors, including a language that does not match the
+verdict. Validation errors, including a language that does not match the
 PR text, are printed to stderr, one per line, with exit code 2.
 
 The findings JSON is documented in references/findings.md. Every layout
@@ -39,9 +38,6 @@ from typing import NotRequired, TypedDict, cast
 ORIGINS = ("finder", "claim")
 PROOFS = ("reproduced", "traced")
 IMPACTS = ("high", "medium", "low")
-# The confidence shown for a finding: reproduced by a command, or only traced
-# through the code.
-CONFIDENCE = {"reproduced": "high", "traced": "medium"}
 SIDES = ("RIGHT", "LEFT")
 BADGE_BASE_URL = (
     "https://raw.githubusercontent.com/mjun0812/skills/main/assets/github-pr-review"
@@ -89,13 +85,6 @@ class Finding(TypedDict):
     completion_conditions: list[str | Condition]
 
 
-class ChangeImpact(TypedDict):
-    """How far the whole change reaches, apart from the impact of any finding."""
-
-    level: str
-    description: str
-
-
 class Document(TypedDict):
     """The findings document, validated before rendering."""
 
@@ -105,13 +94,11 @@ class Document(TypedDict):
     commit: str
     summary: str
     notes: NotRequired[list[str]]
-    change_impact: NotRequired[ChangeImpact]
     findings: list[Finding]
 
 
 LABELS = {
     "ja": {
-        "change_impact": "変更の影響",
         "verdict": "判定",
         "findings": "指摘事項",
         "none": "なし",
@@ -120,7 +107,6 @@ LABELS = {
         "medium": "中",
         "low": "低",
         "impact": "影響",
-        "confidence": "確信度",
         "location": "場所",
         "finding": "指摘",
         "execution_path": "発生経路",
@@ -132,7 +118,6 @@ LABELS = {
         "completion_conditions": "完了条件",
     },
     "en": {
-        "change_impact": "Change impact",
         "verdict": "Verdict",
         "findings": "Findings",
         "none": "N/A",
@@ -141,7 +126,6 @@ LABELS = {
         "medium": "Medium",
         "low": "Low",
         "impact": "Impact",
-        "confidence": "Confidence",
         "location": "Location",
         "finding": "Finding",
         "execution_path": "Execution path",
@@ -229,16 +213,6 @@ def validate(data: object, language: str) -> list[str]:
             errors.append(f"{key}: must be a non-empty string")
     if "notes" in data and not _is_str_list(data["notes"]):
         errors.append("notes: must be a list of non-empty strings")
-    if "change_impact" in data:
-        change_impact = data["change_impact"]
-        if not isinstance(change_impact, dict):
-            errors.append("change_impact: must be an object with level and description")
-        else:
-            if change_impact.get("level") not in IMPACTS:
-                errors.append(f"change_impact.level: must be one of {list(IMPACTS)}")
-            description = change_impact.get("description")
-            if not (isinstance(description, str) and description.strip()):
-                errors.append("change_impact.description: must be a non-empty string")
     findings = data.get("findings")
     if not isinstance(findings, list):
         return [*errors, "findings: must be a list"]
@@ -365,22 +339,18 @@ def _location(finding: Finding) -> str:
 
 
 def _assessment(finding: Finding, language: str, *, badges: bool) -> str:
-    """Render the impact and confidence line that follows a finding's heading.
+    """Render the impact line that follows a finding's heading.
 
     Args:
         finding: A validated finding.
         language: The output language (``ja`` or ``en``).
-        badges: Whether to render SVG ``<picture>`` badges for GitHub.
+        badges: Whether to render an SVG ``<picture>`` badge for GitHub.
     """
     impact = finding["impact"]
-    confidence = CONFIDENCE[finding["proof"]]
     if badges:
-        return (
-            f"{_localized_badge('impact', impact, language)} "
-            f"{_localized_badge('confidence', confidence, language)}"
-        )
+        return _localized_badge("impact", impact, language)
     lb = LABELS[language]
-    return f"{lb['impact']}: {lb[impact]} / {lb['confidence']}: {lb[confidence]}"
+    return f"{lb['impact']}: {lb[impact]}"
 
 
 def _localized_badge(kind: str, level: str, language: str) -> str:
@@ -516,17 +486,14 @@ def _table(
         lb: The labels of the output language.
     """
     lines = [
-        f"| # | {lb['location']} | {lb['finding']} | {lb['impact']} | {lb['confidence']} |",
-        "| --- | --- | --- | --- | --- |",
+        f"| # | {lb['location']} | {lb['finding']} | {lb['impact']} |",
+        "| --- | --- | --- | --- |",
     ]
     for n, f in rows:
         number = f"[{n}]({urls[n]})" if n in urls else str(n)
         # A pipe or a line break in a cell would end it early.
         summary = " ".join(f["summary"].split()).replace("|", "\\|")
-        lines.append(
-            f"| {number} | {_location(f)} | {summary}"
-            f" | {lb[f['impact']]} | {lb[CONFIDENCE[f['proof']]]} |"
-        )
+        lines.append(f"| {number} | {_location(f)} | {summary} | {lb[f['impact']]} |")
     return "\n".join(lines)
 
 
@@ -559,18 +526,6 @@ def render_body(
     language = data["language"]
     lb = LABELS[language]
     numbered = list(enumerate(findings, start=1))
-    change_impact = data.get("change_impact")
-    change_impact_section: list[str] = []
-    if change_impact:
-        level = change_impact["level"]
-        description = change_impact["description"].strip()
-        change_impact_section.append(f"## {lb['change_impact']}")
-        if fold:
-            change_impact_section.extend(
-                [_localized_badge("impact", level, language), description]
-            )
-        else:
-            change_impact_section.append(f"{lb[level]}: {description}")
     verdict_body = (
         _badge(f"verdict-{verdict.lower().replace('_', '-')}", verdict)
         if fold
@@ -581,7 +536,6 @@ def render_body(
         "\n".join([data["summary"].strip(), *data.get("notes", [])]),
         f"## {lb['verdict']}",
         verdict_body,
-        *change_impact_section,
         f"## {lb['findings']}",
         _table(numbered, urls, lb) if numbered else lb["none"],
     ]

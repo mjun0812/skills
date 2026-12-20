@@ -6,9 +6,8 @@ description: 自分で書いた変更 (現在のbranchの変更と未commit変�
 # Self Review
 
 自分のbranchの変更または指定commitを一時worktreeへ固定し、ユーザーのworking treeを変更せずに、`snapshot-review` skillでレビューする。
-`snapshot-review`は、Finder、Claim、VerifierのSubAgentで指摘候補を探して検証し、確定指摘と変更全体の影響を返す。
+`snapshot-review`はFinder、Claim、VerifierのSubAgentで指摘候補を探して検証し、確定指摘を返す。
 再現できて影響が中以上の確定指摘と、再現できなくても影響が高い確定指摘を要修正として、それ以外の確定指摘を参考として、localへ出力する。
-出力には、変更全体の影響を指摘とは別の節に載せる。変更全体の影響はVerdictを変えない。
 変更目的や作者の想定を未検証の仮説として扱い、変更を壊す入力・状態・実行順序を積極的に探す。厳しさは探索範囲と反証の深さに使い、指摘の証拠基準は下げない。
 PRがあってもレビューやcommentは投稿しない。GitHubからはPRのタイトル、本文、base branchを読むだけとする。
 
@@ -103,7 +102,7 @@ branch modeの変更はsnapshotのindexにだけあり、`headSha`と比べる�
 
 Claimは、PRのタイトルと本文を`<change-description>`に使う場合と、`--spec`を指定された場合に起動させる。どちらでもなければ、確かめる主張が無いのでClaimを起動させず、その旨をPhase 5の出力に含める。
 
-`snapshot-review`が確定指摘、変更全体の影響、件数を返したら、Phase 3へ進む。レビューできなかったと返した場合は、Phase 6のcleanupを実行し、レビューできなかったことと原因だけを報告して終了する。
+`snapshot-review`が確定指摘と件数を返したら、Phase 3へ進む。レビューできなかったと返した場合は、Phase 6のcleanupを実行し、レビューできなかったことと原因だけを報告して終了する。
 
 ### Phase 3: snapshotの有効性確認
 
@@ -122,7 +121,7 @@ bash "<skill-dir>/scripts/self_review_snapshot.sh" verify --metadata "$metadata_
 1. 指摘ごとに次のentryを作り、`metadata.json`と同じdirectoryの`hunk-notes.json`へ`{"comments": [...]}`の形で書き出す。指摘が0件なら空の配列にする。古いnoteを消すため、0件でもscriptを実行する。このrepositoryのhunk sessionが無く指摘も0件の場合、scriptはpaneを開かずに終了コード3を返す
    - `filePath`: `path:line`のpath
    - `newLine`: `path:line`のline。`(side=LEFT)`が付いた削除行への指摘では`newLine`を書かず、`oldLine`にlineを書く。renameしたファイルの削除行への指摘では`filePath`に変更前のpathを、追加行への指摘では変更後のpathを使う。`git mv`していない未commitのrenameを、hunkは削除と追加の2ファイルとして表示するためである
-   - `summary`: `<Phase 5の連番>. <要約> [影響: <値>, 確信度: <値>]`
+   - `summary`: `<Phase 5の連番>. <要約> [影響: <値>]`
    - `rationale`: 問題と完了条件を改行で区切った文。Claim由来の指摘では根拠も含める
 2. scriptを実行する。scriptは以前のself-reviewが付けたnoteのうち返信が付いていないものを消し、sessionの内容をbranch modeでは`diff <baselineSha>`、commit modeでは`diff <baselineSha> <headSha>`へ切り替えてから、作成者`self-review`としてnoteを付ける。他のagentやユーザーが付けたnoteは消さない
 
@@ -140,9 +139,8 @@ bash "<skill-dir>/scripts/self_review_hunk.sh" show --metadata "$metadata_path" 
 - 要修正の指摘が0件: `PASS`。参考の指摘が何件あっても、Verdictは変えない
 
 冒頭にVerdict、対象範囲、言い直した変更の意図、指摘件数、hunkへの表示結果、レビュワー名と実行中のmodelの名前を記載する。対象範囲はbaseline SHAとhead SHAの先頭7文字で示し、branch modeではbaseのref、PRがあればPR番号、`hasUncommitted`がtrueなら未commit変更を含むことを添える。レビュワー名は実行中のagentの名前で、Claude Codeでは`Claude`と書く。modelの名前は、system promptにある表記をそのまま書く。
-指摘は、影響の高い順、同じ影響なら再現が先、さらに同じならFinder由来が先に並べ、その順に1から連番を付けて、1つの一覧表にする。表の列は、順に`#`、場所、指摘、影響、確信度とする。影響の値は`高`、`中`、`低`、確信度の値はVerifierの`証明`が`再現`の指摘を`高`、`追跡`の指摘を`中`とする。指摘が0件なら、表の代わりに`なし`と書く。
-表の後に、指摘ごとの詳細を下の形式で連番の順に並べ、項目をすべて埋める。詳細は、場所の次に`影響: <値> / 確信度: <値>`の行を持つ。確信度が高の指摘では、再現にVerifierが実行したコマンド列と出力を書く。Claim由来の指摘では、`発生経路`の代わりに`根拠`として、説明か仕様の該当記述の引用を書く。確信度が中の指摘では、`再現`の代わりに`再現できなかった理由`として、実行で確かめられなかった理由を書く。
-変更全体の影響は、冒頭の後、`## 指摘事項`の前に、見出し`## 変更の影響`の節として出力する。本文は`<段階>: <段落>`の1段落で、段階は`高`、`中`、`低`のどれかとする。この節はVerdictを変えない。`snapshot-review`が変更全体の影響を返さなかった場合は、この節を出力しない。
+指摘は影響の高い順に並べる(同じ影響なら再現が先、さらに同じならFinder由来が先)。その順で1から連番を付けて1つの一覧表にする。表の列は順に`#`・場所・指摘・影響とし、影響の値は`高`・`中`・`低`とする。指摘が0件なら表の代わりに`なし`と書く。
+表の後に、指摘ごとの詳細を下の形式で連番の順に並べ、項目をすべて埋める。詳細は場所の次に`影響: <値>`の行を持つ。Verifierの`証明`が`再現`の指摘は再現欄へVerifier実行のコマンド列と出力を書く。Claim由来の指摘は`発生経路`の代わりに`根拠`として説明か仕様の該当記述を引用する。`証明`が`追跡`の指摘は`再現`の代わりに`再現できなかった理由`を書く。
 Claimを起動させなかった場合は、件数の代わりにその旨を記載する。起動した場合は、説明と仕様の主張のうち実行して一致した件数と、実行できなかった件数を添える。
 hunkへの表示をスキップした場合はその理由を、hunk外のため表示できなかった指摘があればその件数を、返信が付いているため残した以前のnoteがあればその件数を記載する。
 Verifierが破棄した候補は、`refuted`と`uncertain`の件数だけを記載する。`--prior`を指定された場合だけ、以前の判断と同じ根本原因として破棄した候補の件数を、`Dropped`の末尾に`, prior <n>`として足す。Verifierの検証過程、破棄した候補の内容、内部証拠は出力しない。
@@ -156,22 +154,18 @@ Dropped: refuted <n>, uncertain <n>
 Hunk: <applied>件を表示, <omitted>件はhunk外, 以前のnote <kept>件を残した | skipped (<理由>)
 Reviewer: <レビュワー名> (<model>)
 
-## 変更の影響
-
-<高 | 中 | 低>: <段落>
-
 ## 指摘事項
 
-| #   | 場所        | 指摘 | 影響 | 確信度 |
-| --- | ----------- | ---- | ---- | ------ |
-| 1   | `path:line` | 要約 | 高   | 高     |
-| 2   | `path:line` | 要約 | 中   | 中     |
+| #   | 場所        | 指摘 | 影響 |
+| --- | ----------- | ---- | ---- |
+| 1   | `path:line` | 要約 | 高   |
+| 2   | `path:line` | 要約 | 中   |
 
 ### 指摘1. 要約
 
 `path:line`
 
-影響: 高 / 確信度: 高
+影響: 高
 
 <問題>
 
@@ -195,7 +189,7 @@ $ <コマンド列>
 
 `path:line`
 
-影響: 中 / 確信度: 中
+影響: 中
 
 <問題>
 
