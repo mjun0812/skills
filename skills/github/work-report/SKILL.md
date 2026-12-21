@@ -10,21 +10,13 @@ disable-model-invocation: true
 
 # Work Report
 
-指定した期間にユーザーが行った作業を、1枚のHTMLにまとめる。
-材料はGitHubのPR・Issue・レビューと、Claude Code・Codexのsessionログの2つである。
-集計と描画はscriptが行い、agentはitemの分類と各行の文言だけを決める。
-ページの構成と見た目は`scripts/render_report.py`が固定するため、HTMLを手書きしない。
+GitHubと会話ログをPython 3.11以上で集計し、分類と文言を決める。HTMLは手書きせず同梱scriptで描画する。`<skill-dir>`はこのSKILL.mdのディレクトリ。
 
 ## 引数
 
-| 引数         | 既定値                                                                                                   |
-| ------------ | -------------------------------------------------------------------------------------------------------- |
-| owner        | 必須。依頼かcwdのgit remoteから一意に分かればそれを使う。分からなければユーザーに確認する                |
-| user         | ghで認証中のユーザー                                                                                     |
-| 期間         | 週次 (今日を含む直近7日間)。言い方と期間の対応は次の表に従う                                             |
-| タイムゾーン | 実行環境のローカル。ユーザーが指定したとき、または夏時間のある地域では、IANA名 (例: `Asia/Tokyo`) で渡す |
-| 対象名       | ページのタイトルに使う名前。既定はowner名。ユーザーがプロジェクト名で呼んでいればその名前を使う          |
-| 前回の報告   | 任意。URLかファイル。渡されたら重複の除外に使う                                                          |
+- ownerは必須。依頼やcwdのgit remoteから一意に決まらなければ聞く。userはghの認証ユーザー、タイトルの対象名はプロジェクト名かowner名。
+- タイムゾーンはローカル。指定がある場合や夏時間のある地域ではIANA名(`Asia/Tokyo`など)を渡す。
+- 前回の報告(URLかファイル)があれば重複の除外に使う。
 
 | 依頼の言い方                  | 種類         | 期間                                                                                           |
 | ----------------------------- | ------------ | ---------------------------------------------------------------------------------------------- |
@@ -49,15 +41,8 @@ python3 "<skill-dir>/scripts/collect_activity.py" \
   [--user "<login>"] [--tz "<IANA名>"] > "$work_dir/activity.json"
 ```
 
-`<skill-dir>`はこのSKILL.mdがあるディレクトリを指す。scriptはPython 3.11以上の標準libraryで動く。出力のJSONは次のとおり。
-
-- `items`: 期間内にuserの操作があるPR・Issueと、userへのレビュー依頼が残っているopen PR。`actions`は期間内のuserの操作 (timelineのevent名と時刻)、`review_pending`はレビュー待ちかどうかを表す
-- `excluded`: userが関与している (作成者・担当・言及・コメント・レビュー) が、期間内に操作がないitem
-- `queries`: 使った検索条件
-- `warnings`: 検索APIの上限の1,000件を超えて読み切れなかった検索。closeの検索なら期間を分けて実行し直し、結果を合わせる。それ以外の検索なら、読み切れなかったことをfooterと報告に書く
-
-時刻はすべて指定したタイムゾーンへ換算済みである。日付はこの値から取り、自分でタイムゾーンを換算しない。
-`state`は期間の終了時点の状態、`current_state`は実行した時点の状態を表す。`review_pending`も実行した時点の状態である。
+- `items`は期間内の操作(`actions`)があるPR・Issueと現在のレビュー待ち。`excluded`は関与したが期間内に操作のない項目。時刻は換算済み。`state`は期末、`current_state`と`review_pending`は実行時点。
+- `warnings`に検索上限超過があれば、close検索は期間を分けて再集計・統合し、その他は未取得分がある旨をfooterと報告に書く。
 
 ### 2. 会話ログを集計する
 
@@ -66,18 +51,7 @@ python3 "<skill-dir>/scripts/collect_sessions.py" \
   --since "<YYYY-MM-DD>" --until "<YYYY-MM-DD>" [--tz "<IANA名>"] > "$work_dir/sessions.json"
 ```
 
-期間内にユーザーが発話したClaude CodeとCodexのsessionが、開始の早い順に`sessions`へ入る。subagentのthreadと、非対話で起動したCodexは含まない。
-
-- `agent`: `claude-code`か`codex`
-- `repo`: 作業ディレクトリのGitHub上のrepo (`owner/name`)。repoの外なら`null`
-- `title`: agentが付けたsessionの題名
-- `prompts`と`prompt_count`: 期間内のユーザーの発話のうち最初の3件 (先頭300文字) と、発話の件数
-- `last_reply`: 期間内のagentの最後の返答 (先頭500文字)
-- `github_refs`: agentの返答に出てきたPR・IssueのURL
-- `path`: sessionログのファイル。ここまでの情報で何をしたか分からないsessionだけ、必要な部分を読む
-- `warnings`: agentの返答はあるのにユーザーの発話を読み取れなかったログ。ログの形式の変更が考えられるので、報告で伝える
-
-sessionが多いとき (月次や四半期) は、先に`jq`で`agent`・`repo`・`title`・`started_at`・`prompt_count`だけの一覧を作り、行のまとめ方を決めてから、必要なsessionの詳細を読む。
+`sessions`は期間内にユーザーが発話した会話。件数が多ければ`jq`で`agent`・`repo`・`title`・`started_at`・`prompt_count`を先に一覧にする。`prompts`と`last_reply`は抜粋なので、内容が分からない場合だけ`path`の該当箇所を読む。`warnings`にある発話を読めなかったログは報告する。
 
 ### 3. 前回の報告との重複を除く
 
@@ -131,13 +105,10 @@ GitHubの節の各行は次のように書く。
 
 各節の行は日付の昇順に並べる。ページ全体の項目は次のように書く。
 
-| 項目      | 書き方                                                                                                                                                                                                                                                                             |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `title`   | 日次は`<対象名> 日次作業 M/D`、週次は`<対象名> 週次作業 M/D–M/D`、月次は`<対象名> 月次作業 YYYY-MM`、四半期は`<対象名> 四半期作業 YYYY Qn`、任意期間は`<対象名> 作業報告 M/D–M/D`。年をまたぐ期間は日付に年を付ける。英語なら`<subject> weekly work M/D–M/D`のように同じ構成にする |
-| `heading` | `title`の期間の部分を`(<user>)`に置き換えたもの                                                                                                                                                                                                                                    |
-| `meta`    | `対象期間: YYYY-MM-DD (曜) 〜 YYYY-MM-DD (曜) / <owner> の repo とエージェントとの session`                                                                                                                                                                                        |
-| `stats`   | 報告に載せた件数。例: 「PR を merge (うち Bot 9)」「Issue を起票 (open)」「PR に変更を要求」「レビュー待ち」「エージェントとの session」。0件の項目は書かない                                                                                                                      |
-| `footer`  | 集計方法 (`queries`の要約、読んだsessionログ、期間、タイムゾーン)、`excluded`のitemとその理由、除いたsessionの件数、前回の報告との重複で除いたitem                                                                                                                                 |
+- `title`は対象名に続けて「日次作業 M/D」「週次作業 M/D–M/D」「月次作業 YYYY-MM」「四半期作業 YYYY Qn」「作業報告 M/D–M/D」のいずれか。年をまたぐ日付には年を付ける。`heading`は期間を`(<user>)`に置き換える。
+- `meta`は`対象期間: YYYY-MM-DD (曜) 〜 YYYY-MM-DD (曜) / <owner> の repo とエージェントとの session`。
+- `stats`は掲載した操作別の件数とsession数。Botの内数を添え、0件は省く。
+- `footer`には集計方法(`queries`の要約、読んだログ、期間、タイムゾーン)、`excluded`の項目と理由、除外したsession数、前回と重複した項目を書く。
 
 ### 5. 描画する
 
@@ -146,7 +117,7 @@ python3 "<skill-dir>/scripts/render_report.py" "$work_dir/report.json" \
   --out "$work_dir/work-report-<since>-<until>.html"
 ```
 
-exit codeが2のときは、stderrに違反が1行ずつ出る。report.jsonを直して再実行する。
+`render_report.py`の出力をそのまま成果物にする。レイアウトとフォントは固定で、描画後のHTMLは編集しない。終了コード2ならstderrに従って`report.json`を直し、再描画する。
 
 ### 6. 公開する
 

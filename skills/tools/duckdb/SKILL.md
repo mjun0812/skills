@@ -1,30 +1,15 @@
 ---
 name: duckdb
-description: >-
-  DuckDB CLIでCSV, JSONL, レコード配列のJSONなどのデータファイルの調査、抽出、集計、結合、形式変換とDuckDBの仕様確認を行うSkill。
-  データファイルの件数・分布・キーや型・重複や欠損を調べるとき、複数ファイルを横断して集計するとき、形式を変換するとき、
-  またはそのためにPythonやawkのscriptを書こうとしたときに使うこと。S3・GCS・HTTPS上のファイルにも使う。
-  単一のJSONオブジェクト (設定やAPIレスポンス) から値を取り出すだけの場合(jqで足りる)や、ファイルの編集には使わない。
+description: DuckDB CLIでCSV・JSONL・JSON配列・Parquetなどのレコード集合を調査、集計、抽出、結合、変換するときやDuckDBの仕様確認に使う。リモートファイルや、これらの処理をPythonやawkで書こうとした場合も対象。設定やAPI応答の単一JSONオブジェクトから値を取り出すだけの作業とファイル編集には使わない。
 ---
 
 # duckdb
 
-DuckDB CLIでデータファイルの調査、抽出、集計、結合、形式変換と、DuckDBの仕様の確認に使うSkill。
-duckdbは全行を読んでschemaを推論するため、型の揺れや欠損を集計の前に把握できる。
-
 ## 進め方
 
-1. **schemaを確かめる。** レコードの集まりからなるデータファイル (JSONL・CSV・TSV・Parquet・レコード配列のJSON、agentのsessionログなど) は、集計の前に読み込み方を決めて `DESCRIBE` する。値の範囲と欠損まで見たいときは `SUMMARIZE` を使う。
-2. **DuckDB固有の関数やオプションは、書く前に調べる。** 標準SQL (`SELECT`・`WHERE`・`GROUP BY`・`JOIN`・集約関数) の外にあるもの (`read_*` や `COPY` のオプション、JSON・LIST・STRUCTの関数、拡張など) を使うときは、[references/docs-search.md](references/docs-search.md) の手順で引数と返り値を確かめてから書く。エラーが出たときも、推測で直さずにdocsを引く。
-3. **確かめた列名と型でSQLを書く。** 型が `JSON` になった列は、値の型が揃っていない。集計の前に `json_type()` で内訳を見る。
-4. **必要な行だけを出す。** 出力は `-csv` か `-markdown` にし、`LIMIT` や集計で行数を絞る。既定の罫線付きの表は、横に長くなりcontextを圧迫する。
-
-```bash
-duckdb -csv -c "
-DESCRIBE FROM read_json('data/*.jsonl');
-SELECT json_type(col) AS t, count(*) AS n FROM read_json('data/*.jsonl') GROUP BY ALL;
-"
-```
+1. 標準SQL以外の関数・オプション(`read_*`、`COPY`、JSON・LIST・STRUCT、拡張など)は書く前に[公式docsの検索手順](references/docs-search.md)で引数と返り値を確認する。エラー時も推測で直さずdocsを引く。
+2. sessionログを含むレコード集合は、下表で読み方を決めて集計前に`DESCRIBE`で列名と型を確かめる。値の範囲と欠損も見るなら`SUMMARIZE`。`JSON`型の列は`json_type()`で型の内訳を調べる。
+3. `-csv`か`-markdown`で、集計や`LIMIT`で絞った結果だけを返す。
 
 ## 読み込み方
 
@@ -49,11 +34,7 @@ FROM (
 GROUP BY ALL;
 ```
 
-## SQLを書くときの注意
-
-- **別名には必ず `AS` を付ける。** 別名がキーワードと重なると、`AS` なしでは構文エラーになる。
-- **演算子の優先順位がはっきりしない式は括弧で囲む。** 意図と違う順に評価され、型変換エラーなどになる。
-- **複数の文は `;` で区切る。**
+別名には必ず`AS`を付け、優先順位が曖昧な式は括弧で囲む。複数の文は`;`で区切る。
 
 ## 変換と書き出し
 

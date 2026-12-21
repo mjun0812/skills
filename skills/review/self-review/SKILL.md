@@ -1,15 +1,11 @@
 ---
 name: self-review
-description: 自分で書いた変更 (現在のbranchの変更と未commit変更、または指定した1 commit) を敵対的にコードレビューし、検証を通過した指摘だけをチャットへ返すSkill。PRの作成前後に自己採点として使い、GitHubへは投稿しない。ユーザーが「自分の変更を厳しくレビューして」「PRを出す前にself reviewして」「このcommitをself reviewして」のように依頼したら使うこと。
+description: 自分のbranch・未commit変更・指定した1 commitをローカルでレビューするSkill。「PR前に自分の変更をレビューして」「このcommitをself reviewして」など自己レビューの依頼に使う。GitHubに投稿するPRレビューには使わない。
 ---
 
 # Self Review
 
-自分のbranchの変更または指定commitを一時worktreeへ固定し、ユーザーのworking treeを変更せずに、`snapshot-review` skillでレビューする。
-`snapshot-review`はFinder、Claim、VerifierのSubAgentで指摘候補を探して検証し、確定指摘を返す。
-再現できて影響が中以上の確定指摘と、再現できなくても影響が高い確定指摘を要修正として、それ以外の確定指摘を参考として、localへ出力する。
-変更目的や作者の想定を未検証の仮説として扱い、変更を壊す入力・状態・実行順序を積極的に探す。厳しさは探索範囲と反証の深さに使い、指摘の証拠基準は下げない。
-PRがあってもレビューやcommentは投稿しない。GitHubからはPRのタイトル、本文、base branchを読むだけとする。
+元のworking treeを変えず、一時worktreeで反例を探す。作者の想定を証拠とせず、実害の証拠基準も下げない。GitHubから読むのはPRとbaseの情報だけで、投稿しない。
 
 ## Arguments
 
@@ -20,25 +16,20 @@ PRがあってもレビューやcommentは投稿しない。GitHubからはPRの
 
 ## 対象
 
-レビュー対象は次の3種類で、branchの変更を基本とする。`commit`と`--base`のどちらも指定されなければ、Phase 1で候補を集計してユーザーに提案する。
-
 | 対象             | baseline               | 含む変更                                                                           |
 | ---------------- | ---------------------- | ---------------------------------------------------------------------------------- |
 | branchの変更     | baseとHEADのmerge-base | baselineからHEADまでのcommit、staged・unstaged・untracked (`.gitignore`対象外のみ) |
 | 未commit変更のみ | HEAD                   | staged・unstaged・untracked                                                        |
 | 1 commit         | commitのfirst parent   | そのcommitが導入した差分だけ。現在の未commit変更は含めない                         |
 
-branchの変更は、PRの作成前と作成後のどちらでも、PRに載る変更とまだcommitしていない変更をまとめてレビューできる。first parentがないroot commitと、checkoutしていない他のbranchやPRは対象外とする。
+root commitとcheckoutしていない他のbranchやPRは対象外。
 
 ## Workflow
 
 ### Phase 1: 対象の決定とsnapshotの作成
 
 1. 現在位置からrepository rootを特定する。Git repositoryでなければ終了する。`--spec`と`--prior`のパスは絶対パスにして保持する。レビューはsnapshotの中で行うので、相対パスでは届かない。ファイルが無ければ、そのことを報告して終了する。
-2. `commit`指定時は手順4へ進む。それ以外は`scripts/self_review_target.sh`でbase、現在のbranchのopen PR、候補ごとの変更量を集計する。`--base`を指定された場合はそのまま渡す。scriptはbaseを指定されなければ、PRのbase repository(PRが無ければ`gh`が解決するrepository)を指すremoteからbase branchをfetchし、その`<remote>/<branch>`をbaseとする。fork構成で古い`origin/main`をbaseにしないためである。
-   - 標準出力のJSONの`base`をbaseとして保持する
-   - 以下のPRの情報は、`--base`を省略したか、PRのbase(`origin/<baseRefName>`のような`base`の値)と同じ値を指定したときだけ使う。別のbaseを指定した範囲はPR全体と一致しないためである
-   - `pr`がnullでなければ、手順3で対象がbranchの変更に決まったときだけ、PRのタイトルと本文を`<change-description>`に使う。PR全体の説明を一部の差分の目的として渡すと、対象外の振る舞いに照らした指摘が出るためである
+2. `commit`指定時は手順4へ。それ以外では`bash "<skill-dir>/scripts/self_review_target.sh" --repo "<repo-root>" [--base "<base>"]`を実行し、JSONの`base`を使う。`pr`があっても、PR情報の利用はbranch全体を対象にし、`--base`が未指定かPRのbaseと同じ場合に限る。
 3. `--base`指定時はbranchの変更を対象にする。それ以外は、JSONの`commits`(merge-base以降のcommit数)と`hasUncommitted`から対象を決める。
 
    | `commits` | `hasUncommitted` | 対象                                                                                           |
@@ -53,52 +44,29 @@ branchの変更は、PRの作成前と作成後のどちらでも、PRに載る�
 
    選択肢の説明には、`stats`の`branch` / `uncommitted` / `head`の変更量を書く。branchの変更にはcommit数とPR番号(PRがあれば)を、branchの変更と未commit変更のみには`untrackedFiles`が1以上ならuntracked fileの数を添える。`stats`はuntracked fileを数えていないためである。
 
-4. 対象に応じて`scripts/self_review_snapshot.sh`を実行する。
-   - branchの変更: `create-branch --repo <repo-root> --base <base>`で、HEADに未commit変更を重ねたsnapshotを作り、merge-baseとの差分を取得する
-   - 未commit変更のみ: `create-branch --repo <repo-root> --base HEAD`で、HEADとの差分を取得する
-   - 1 commit: `create-commit --repo <repo-root> --commit <commit>`で、commitをdetached worktreeへ展開し、first parentとの差分を取得する。最新commitのみを選んだ場合は`<commit>`を`HEAD`とする
-5. 標準出力で返された`metadata.json`を読み、次を保持する。
-   - `mode` (`branch`または`commit`。未commit変更のみもbranch modeになる)
-   - `repoRoot`
-   - `worktree`
-   - `baseRef`
-   - `baselineSha`
-   - `headSha`
-   - `hasUncommitted`
-   - `diffFile`
-   - `changedFilesFile`
-   - `commitsFile`
-6. `diffFile`と`changedFilesFile`を読み、レビュー対象差分を確定する。branch modeではsnapshot内の変更がindexへstagingされているため、再確認には`git diff --cached <baselineSha>`を使用する。commit modeでは`git diff <baselineSha> <headSha>`を使用する。
+4. 次のうち該当する1つだけを実行する。未commit変更のみなら`<base>`は`HEAD`、最新commitのみなら`<commit>`は`HEAD`とする。
 
-```bash
-bash "<skill-dir>/scripts/self_review_target.sh" --repo "<repo-root>" [--base "<base>"]
-metadata_path=$(bash "<skill-dir>/scripts/self_review_snapshot.sh" create-branch --repo "<repo-root>" --base "<base | HEAD>")
-metadata_path=$(bash "<skill-dir>/scripts/self_review_snapshot.sh" create-commit --repo "<repo-root>" --commit "<commit>")
-```
+   ```bash
+   metadata_path=$(bash "<skill-dir>/scripts/self_review_snapshot.sh" create-branch --repo "<repo-root>" --base "<base>")
+   metadata_path=$(bash "<skill-dir>/scripts/self_review_snapshot.sh" create-commit --repo "<repo-root>" --commit "<commit>")
+   ```
 
-scriptが対象差分なし、baseの解決失敗(終了コード10)、commitの解決失敗またはroot commit(終了コード12)、作成中のworking tree変更、またはsnapshot作成失敗を報告した場合はレビューを開始しない。終了コード10の場合は`--base`の指定をユーザーに求める。それ以外はscriptのメッセージを報告して終了する。
+5. `metadata_path`のJSON、`diffFile`と`changedFilesFile`を読み、対象差分を確定する。再確認にはbranch mode(未commitのみを含む)で`git diff --cached <baselineSha>`、commit modeで`git diff <baselineSha> <headSha>`を使う。
 
-ただし、`--base`を指定せずに`self_review_target.sh`が終了コード10を返した場合は、`git -C <repo-root> status --porcelain`を確かめる。出力があれば未commit変更のみを対象にして手順4へ進み、baseを解決できなかった理由をPhase 5の出力に添える。remoteが無いrepositoryやofflineの環境でも、未commit変更はbaseなしでレビューできるためである。出力が無ければ`--base`の指定をユーザーに求める。
+対象差分なしやscript失敗時はレビューせず、メッセージを報告して終了する。base解決失敗(終了コード10)では`--base`の指定を求める。ただし`--base`なしの`self_review_target.sh`が10を返し、`git -C <repo-root> status --porcelain`に出力があれば、未commit変更のみで手順4へ進み、Phase 5にbase解決失敗の理由を添える。
+
 Phase 2以降では、`--spec`と`--prior`のファイルとPhase 4のhunk表示を除いて元のrepositoryを読まず、対象ファイルとコマンド実行をすべてsnapshot内に限定する。
 
 ### Phase 2: レビューの実行
 
 Skill toolで `snapshot-review` を呼び、次の入力を渡す。
 
-| 入力                    | 値                                                                                                                                                                          |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `<target-kind>`         | branch modeでは`Local branch changes`。未commit変更のみを選んだ場合は`Local uncommitted changes`。commit modeでは`Local commit`                                             |
-| `<change-description>`  | branch modeでは、ユーザー指定の目的、PRのタイトルと本文(対象がbranchの変更の場合のみ)、「`<baseRef>`からの変更」の順に、最初に得られたもの。commit modeではcommit message   |
-| `<changed-files-file>`  | metadataの`changedFilesFile`                                                                                                                                                |
-| `<diff-file>`           | metadataの`diffFile`                                                                                                                                                        |
-| `<change-history>`      | `commitsFile`のパス。branch modeで`hasUncommitted`がtrueなら「未commit変更を含む」と添える                                                                                  |
-| `<snapshot-path>`       | metadataの`worktree`                                                                                                                                                        |
-| `<baseline-id>`         | metadataの`baselineSha`                                                                                                                                                     |
-| `<head-id>`             | commit modeでは`headSha`。branch modeでは「HEAD `<headSha>`に未commit変更を重ねたsnapshotのindex。baselineとの比較にはsnapshot内で`git diff --cached <baselineSha>`を使う」 |
-| `<spec-file>`           | `--spec`のファイルの絶対パス。指定されなければ渡さない                                                                                                                      |
-| `<prior-findings-file>` | `--prior`のファイルの絶対パス。指定されなければ渡さない                                                                                                                     |
-
-branch modeの変更はsnapshotのindexにだけあり、`headSha`と比べると未commit変更が抜けるため、`<head-id>`にはこの説明を渡す。
+- `<target-kind>`は`Local branch changes`、未commitのみなら`Local uncommitted changes`、commit指定なら`Local commit`。
+- `<change-description>`はbranch modeではユーザー指定の目的、手順2で利用可能なPRのタイトルと本文、「`<baseRef>`からの変更」の順で選ぶ。commit modeではcommit message。
+- `<changed-files-file>`、`<diff-file>`、`<snapshot-path>`、`<baseline-id>`には順にmetadataの`changedFilesFile`、`diffFile`、`worktree`、`baselineSha`を渡す。
+- `<change-history>`は`commitsFile`のパス。branch modeで`hasUncommitted`なら「未commit変更を含む」と添える。
+- `<head-id>`はcommit modeでは`headSha`。branch modeでは未commit変更が抜けないよう「HEAD `<headSha>`に未commit変更を重ねたsnapshotのindex。比較にはsnapshot内で`git diff --cached <baselineSha>`を使う」と渡す。
+- `--spec`と`--prior`は指定されたものだけ絶対パスで`<spec-file>`と`<prior-findings-file>`に渡す。
 
 Claimは、PRのタイトルと本文を`<change-description>`に使う場合と、`--spec`を指定された場合に起動させる。どちらでもなければ、確かめる主張が無いのでClaimを起動させず、その旨をPhase 5の出力に含める。
 
@@ -116,14 +84,14 @@ bash "<skill-dir>/scripts/self_review_snapshot.sh" verify --metadata "$metadata_
 
 ### Phase 4: hunkへの表示
 
-`hunk`があれば、確定指摘をhunkのnoteとして対象差分の上に表示する。このrepositoryのhunk sessionがあればそれを使い、無ければherdrのpaneでhunkを起動する。どちらもできない環境ではscriptが終了コード3を返すので、このPhaseをスキップしてPhase 5へ進む。
+確定指摘を差分上に表示する。既存sessionの利用やherdrでの起動はscriptに任せる。
 
-1. 指摘ごとに次のentryを作り、`metadata.json`と同じdirectoryの`hunk-notes.json`へ`{"comments": [...]}`の形で書き出す。指摘が0件なら空の配列にする。古いnoteを消すため、0件でもscriptを実行する。このrepositoryのhunk sessionが無く指摘も0件の場合、scriptはpaneを開かずに終了コード3を返す
+1. 指摘ごとに次のentryを作り、`metadata.json`と同じdirectoryの`hunk-notes.json`へ`{"comments": [...]}`の形で書き出す。指摘が0件なら空の配列にする。古いnoteを消すため、0件でもscriptを実行する。
    - `filePath`: `path:line`のpath
-   - `newLine`: `path:line`のline。`(side=LEFT)`が付いた削除行への指摘では`newLine`を書かず、`oldLine`にlineを書く。renameしたファイルの削除行への指摘では`filePath`に変更前のpathを、追加行への指摘では変更後のpathを使う。`git mv`していない未commitのrenameを、hunkは削除と追加の2ファイルとして表示するためである
+   - `newLine`: `path:line`のline。`(side=LEFT)`が付いた削除行への指摘では`newLine`を書かず、`oldLine`にlineを書く。renameしたファイルの削除行への指摘では`filePath`に変更前のpathを、追加行への指摘では変更後のpathを使う。
    - `summary`: `<Phase 5の連番>. <要約> [影響: <値>]`
    - `rationale`: 問題と完了条件を改行で区切った文。Claim由来の指摘では根拠も含める
-2. scriptを実行する。scriptは以前のself-reviewが付けたnoteのうち返信が付いていないものを消し、sessionの内容をbranch modeでは`diff <baselineSha>`、commit modeでは`diff <baselineSha> <headSha>`へ切り替えてから、作成者`self-review`としてnoteを付ける。他のagentやユーザーが付けたnoteは消さない
+2. 次を実行する。終了コード3なら表示をスキップしてPhase 5へ進む。
 
 ```bash
 bash "<skill-dir>/scripts/self_review_hunk.sh" show --metadata "$metadata_path" --notes "<metadata-dir>/hunk-notes.json"
@@ -138,12 +106,12 @@ bash "<skill-dir>/scripts/self_review_hunk.sh" show --metadata "$metadata_path" 
 - 要修正の指摘が1件以上: `CHANGES_REQUIRED`
 - 要修正の指摘が0件: `PASS`。参考の指摘が何件あっても、Verdictは変えない
 
-冒頭にVerdict、対象範囲、言い直した変更の意図、指摘件数、hunkへの表示結果、レビュワー名と実行中のmodelの名前を記載する。対象範囲はbaseline SHAとhead SHAの先頭7文字で示し、branch modeではbaseのref、PRがあればPR番号、`hasUncommitted`がtrueなら未commit変更を含むことを添える。レビュワー名は実行中のagentの名前で、Claude Codeでは`Claude`と書く。modelの名前は、system promptにある表記をそのまま書く。
-指摘は影響の高い順に並べる(同じ影響なら再現が先、さらに同じならFinder由来が先)。その順で1から連番を付けて1つの一覧表にする。表の列は順に`#`・場所・指摘・影響とし、影響の値は`高`・`中`・`低`とする。指摘が0件なら表の代わりに`なし`と書く。
-表の後に、指摘ごとの詳細を下の形式で連番の順に並べ、項目をすべて埋める。詳細は場所の次に`影響: <値>`の行を持つ。Verifierの`証明`が`再現`の指摘は再現欄へVerifier実行のコマンド列と出力を書く。Claim由来の指摘は`発生経路`の代わりに`根拠`として説明か仕様の該当記述を引用する。`証明`が`追跡`の指摘は`再現`の代わりに`再現できなかった理由`を書く。
-Claimを起動させなかった場合は、件数の代わりにその旨を記載する。起動した場合は、説明と仕様の主張のうち実行して一致した件数と、実行できなかった件数を添える。
-hunkへの表示をスキップした場合はその理由を、hunk外のため表示できなかった指摘があればその件数を、返信が付いているため残した以前のnoteがあればその件数を記載する。
-Verifierが破棄した候補は、`refuted`と`uncertain`の件数だけを記載する。`--prior`を指定された場合だけ、以前の判断と同じ根本原因として破棄した候補の件数を、`Dropped`の末尾に`, prior <n>`として足す。Verifierの検証過程、破棄した候補の内容、内部証拠は出力しない。
+次の形式で各欄を埋める。
+
+- SHAは先頭7文字。branch modeだけbaseを示し、PR番号と未commit変更は該当時だけ添える。実行agent名(Claude Codeなら`Claude`)とsystem promptどおりのmodel名を書く。
+- Claimを起動しなければ`skipped`。`--prior`指定時だけDropped末尾に`, prior <n>`を足す。破棄は件数だけとし、内部証拠・検証過程は出さない。
+- 影響の高い順、同じなら再現優先、さらに同じならFinder優先で連番を振る。0件なら表の代わりに`なし`と書く。
+- 詳細は表と同順。Claimは発生経路を`根拠`に替えて説明・仕様を引用する。証明が再現ならVerifierのコマンド列と出力を、追跡なら`再現`の代わりに`再現できなかった理由`を書く。
 
 ````markdown
 Verdict: CHANGES_REQUIRED
@@ -159,7 +127,6 @@ Reviewer: <レビュワー名> (<model>)
 | #   | 場所        | 指摘 | 影響 |
 | --- | ----------- | ---- | ---- |
 | 1   | `path:line` | 要約 | 高   |
-| 2   | `path:line` | 要約 | 中   |
 
 ### 指摘1. 要約
 
@@ -184,31 +151,11 @@ Reviewer: <レビュワー名> (<model>)
 $ <コマンド列>
 <出力>
 ```
-
-### 指摘2. 要約
-
-`path:line`
-
-影響: 中
-
-<問題>
-
-**完了条件**
-
-- ...
-
-**発生経路**
-
-1. `file:line` (説明)
-
-**再現できなかった理由**
-
-...
 ````
 
 ### Phase 6: cleanup
 
-終了、中断、snapshot無効、agent失敗のいずれの場合も、metadataが作成済みなら`cleanup`を実行する。scriptは作成時とHEAD、ファイル内容、indexが一致し、新しいuntracked fileもない場合だけ、初期入力のコピーをsnapshot内でrestoreしてからネイティブの`git worktree remove`で削除する。初期入力以外の変更は捨てない。
+終了、中断、snapshot無効、agent失敗のいずれの場合も、metadataが作成済みなら`cleanup`を実行する。初期入力以外の変更は捨てない。
 
 ```bash
 bash "<skill-dir>/scripts/self_review_snapshot.sh" cleanup --metadata "$metadata_path"
