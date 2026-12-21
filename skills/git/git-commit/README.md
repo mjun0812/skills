@@ -28,7 +28,7 @@ The message is written in the language you specify (English by default). The onl
 - If changes are already staged, it makes one commit from only those and does not stage anything more.
 - If nothing is staged, it splits the current changes into logical units (one feature, one bug fix, and so on) and makes one commit per unit. An implementation goes in the same unit as its tests and documentation. When all the changes serve one purpose, there is one commit.
 - The split is made at file boundaries. When one file holds changes from several units, or several units need the same change, those units are merged into one commit.
-- The message format is `<type>: <description>` (no scope), a blank line, then a bulleted body with one change per line. The rules are in [references/conventional_commits.md](references/conventional_commits.md).
+- The message format is `<type>: <description>` (no scope), a blank line, then a bulleted body with one change per line using Conventional Commits types (`feat`, `fix`, `refactor`, etc.).
 - Body style follows the language: Japanese ends lines with a noun phrase (no desu/masu form); English uses imperative fragments such as `- Add retry on login failure`.
 - After all the commits are made, it prints only the generated messages, in commit order.
 - Allowed tools are limited to `git status`, `add`, `branch`, `diff`, and `commit`.
