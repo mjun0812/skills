@@ -1,18 +1,16 @@
 ## Review Response Summary
 
-<!-- Overview: one or two sentences stating the total number of comments handled, how many were fixed, how many were declined, and the resulting state (e.g. all blocking comments addressed, N threads awaiting reviewer response). -->
+<!-- Overview: one or two sentences stating the total number of comments handled, how many were fixed, how many were declined or under discussion, and the resulting state (e.g. all valid findings fixed, N threads replied with rationale and awaiting reviewer response). -->
 
-### Must Fix
+### Fixed
 
-- [filename:line](review-comment-url) — Fixed in <sha>. <What was changed>.
-- [filename:line](review-comment-url) — Not fixed. <Technical reason>. Awaiting reviewer response.
-- Review by @<author> — Fixed in <sha>. <What was changed>.
+- [filename:line](review-comment-url) — Fixed in <sha>. <Verified finding and what was changed>.
+- Review by @<author> — Fixed in <sha>. <Verified finding and what was changed>.
 
-### Should Fix
+### Declined / Discussion
 
-- [filename:line](review-comment-url) — Accepted. Fixed in <sha>. <What was changed>.
-- [filename:line](review-comment-url) — Declined. <Reason: scope / risk / existing design / cost-benefit>.
-- PR comment by @<author> — Declined. <Full reason>.
+- [filename:line](review-comment-url) — Declined. <Verified rationale: factual error / already handled / conflicts with spec / over-engineering / out of scope / risk or cost-benefit>.
+- PR comment by @<author> — Declined. <Full verified rationale>.
 
 ### Questions
 
