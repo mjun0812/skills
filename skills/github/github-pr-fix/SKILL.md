@@ -46,7 +46,7 @@ PRのコンフリクト・CI失敗・未対応レビューコメントを検出�
 
 1. コンフリクト: Skill toolで`git-fix-conflict`を呼び、完了後に`mergeable`を再確認する
 2. CI失敗: Skill toolで`github-fix-ci`を呼ぶ
-3. レビューコメント: Skill toolで`github-resolve-pr-comment`を呼び、修正・pushだけでなく**全未解決inline threadへの返信投稿まで完了させる**。完了後にunresolved数の差分と返信投稿件数を確認する
+3. レビューコメント: Skill toolで`github-resolve-pr-comment`を呼び、指摘の妥当性検証と必要な修正・pushに加えて**全未解決inline threadへの返信投稿まで完了させる**。完了後にunresolved数の差分と返信投稿件数を確認する
 
 各サブSkillへ渡す制約:
 
