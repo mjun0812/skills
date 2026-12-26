@@ -35,7 +35,7 @@ cmd=$1 run_dir=$2 board=$2/board.md
 shift 2
 now=$(date '+%Y-%m-%d %H:%M')
 # boardに並べる順。ここに無い名前は末尾に足す
-order=(Status Told Agent Effort Difficulty 'Model source' Kind Branch Base 'Blocked by' For 'Requester state' Worker Run Report Started Finished Stops Result)
+order=(Status Told Agent Effort Difficulty 'Model source' Kind Repository Branch Base 'Blocked by' For 'Requester state' Worker Run Report Started Finished Stops Result)
 
 # orchestratorは複数のworkerへのdispatchを並列に出すので、読んでから書くまでを1 processずつにする。
 # 並列に読んで書くと、先に書いたほうの書き換えが消える。lockはこのprocessが終わると外れる。
