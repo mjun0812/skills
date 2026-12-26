@@ -23,7 +23,7 @@ workerは権限確認なしで動くため、次の4点とdialog応答範囲を�
 - **orchestratorが書くファイルはboardだけ**: repositoryの作業はすべてworkerへ流す
 - **成果を失わない**: worktreeは`--force`無しで削除し、branchは削除しない。自分が作っていないpane・tab・workspaceは閉じず、`herdr workspace close`と`herdr server stop`は使わない
 
-**dialog自動応答の範囲**: 自動応答してよいのは、対象がrepository rootかorchestrator作成のworktreeであるフォルダ信頼確認だけ(claudeの「Is this a project you created or one you trust?」なら`herdr agent send-keys <worker> down enter`)。それ以外の信頼確認・認証・課金・破壊的操作・外部送信のdialogは画面内容を添えてユーザーへ確認する。
+**dialog自動応答の範囲**: 自動応答してよいのは、対象がboardの`Repository`(先頭かtask)のrootかorchestrator作成のworktreeであるフォルダ信頼確認だけ(claudeの「Is this a project you created or one you trust?」なら`herdr agent send-keys <worker> down enter`)。それ以外の信頼確認・認証・課金・破壊的操作・外部送信のdialogは画面内容を添えてユーザーへ確認する。
 
 ## Arguments
 
@@ -132,7 +132,7 @@ zsh <skill-dir>/scripts/persistent.sh start <run-dir> <pane-id> '<種別>:<モ�
 zsh <skill-dir>/scripts/persistent.sh release <run-dir>                                     # cleared | not-cleared
 ```
 
-- **起動**(Phase 1開始時および`pick`が`start`を返したとき、`Workers`が`claude`の場合のみ): 既定は`claude`、固定指定はその設定、Autoは`Simple`割り当てを使う。kind `tab`手順でtabを作ってlabelを`<作業中の印> persistent`とし、`persistent.sh start`で起動する(起動不可ならtabを閉じて記録を消し、常駐workerなしで進める)
+- **起動**(Phase 1開始時および`pick`が`start`を返したとき、`Workers`が`claude`の場合のみ): 既定は`claude`、固定指定はその設定、Autoは`Simple`割り当てを使う。kind `tab`手順(`--cwd`は`<repo-root>`)でtabを作ってlabelを`<作業中の印> persistent`とし、`persistent.sh start`で起動する(起動不可ならtabを閉じて記録を消し、常駐workerなしで進める)
 - **異常終了・再起動時**: 先に`zsh <skill-dir>/scripts/board.sh set <run-dir> - 'Persistent worker='`で記録を消し、そのpaneとtaskは通常workerとして扱う
 
 ## board
@@ -172,6 +172,7 @@ contextを失ったら`<repo-root>/.mjun/orchestrate/`から`Orchestrator`に`$H
 - Difficulty: <Simple | Standard | Complex | Expert。Auto以外は省略>
 - Model source: <auto | default | fixed | explicit>
 - Kind: worktree | tab
+- Repository: <先頭のRepositoryと違うときだけ。<task-repo> (default branch <そのdefault branch>)>
 - Branch: <worktreeのみ>
 - Base: <worktreeのみ>
 - Blocked by: <slug>, ... | none
@@ -225,7 +226,7 @@ board更新後に全taskが`done`または`needs-user`になったら、個別�
 1. multiplexerを判定する。`test "${HERDR_ENV:-}" = 1`ならSkill toolで`herdr`を呼ぶ。通らず`test -n "${REX_BLOCK:-}"`ならSkill toolで`rex`を呼び[references/rex.md](references/rex.md)を読む。どちらも無ければ中止する
 2. 自分の位置(`$HERDR_WORKSPACE_ID`・`$HERDR_TAB_ID`・`$HERDR_PANE_ID`)、現在tab label(`herdr tab list --workspace "$HERDR_WORKSPACE_ID"`)、repo root(`git rev-parse --show-toplevel`)、default branch(`git symbolic-ref --short refs/remotes/origin/HEAD`、不可なら現在branch)を取得する
 3. orchestrator名を決め、tab labelの先頭に`<orchの印>`が無ければ`herdr tab rename "$HERDR_TAB_ID" "$(printf '\xef\x83\xa8') <現在のtab label>"`を付ける
-4. `mkdir -p <repo-root>/.mjun/orchestrate/<orch名>-$(date +%Y%m%d-%H%M%S)/reports`でrun dirを作り、`board.md`を初期化する
+4. `mkdir -p <repo-root>/.mjun/orchestrate/<orch名>-$(date +%Y%m%d-%H%M%S)/reports`でrun dirを作り、`board.md`を初期化する。taskの対象が別のrepositoryでも、run dirとboard先頭の`Repository`はこのセッションの`<repo-root>`にする(状態を表示するprogramがここからrun dirを探す)
 5. AskUserQuestionでworker種別(`claude`既定・`codex`・`opencode`)とモデル設定を選び、`Workers`へ記録する
 6. 常駐workerを起動する(`Workers`が`claude`の場合)
 7. mode開始と設定を簡潔に示し、`tasks`があればPhase 2へ進み、無ければ依頼を待つ
@@ -235,6 +236,7 @@ board更新後に全taskが`done`または`needs-user`になったら、個別�
 worker 1体に1回で任せられる単位へ分け、各taskに次を決める。
 
 - `slug`(kebab-case、20文字以内)とモデル設定
+- **作業先repository**(`<task-repo>`): 対象のIssue・PR・ファイルがあるrepositoryのroot。通常は`<repo-root>`で、submoduleや入れ子のrepositoryなど別のrepositoryなら、そのrootとdefault branchを調べてtaskの`Repository`へ書く
 - **kind**: `/mjun-implement`およびskill無しでファイル変更する作業は`worktree`。自分でworktreeを用意するskill・読み取り専用作業・既存branch/worktreeのgit状態進行は`tab`
 - **branch名**(kind `worktree`のみ): `<type>/<slug>`(Issue `#N`があれば`<type>/<N>-<slug>`)。既存branchと衝突時は末尾に`-2`, `-3`
 - **依頼文**: 人間がpaneへ打つ文面をそのまま書く(未指定オプションは補わない)。`Finish`が`任せる`以外なら含め、完了taskの続きはslug名だけ添える(経緯は書き写さない)。途中で別agentの結果を使う作業は1 taskにまとめる
@@ -251,12 +253,12 @@ worker 1体に1回で任せられる単位へ分け、各taskに次を決める�
 `zsh <skill-dir>/scripts/board.sh ready <run-dir>`が返したslugにだけpaneを用意する(環境変数`--env MJUN_ORCH_WORKER=1`でworker側の重複通知を抑える)。
 
 - **kind `worktree`**:
-  1. 最初に1回`git fetch origin <default branch名>`を実行する。baseは未mergeのファイル変更依存先があればそのbranch(複数なら列の最後)、無ければdefault branchとし、boardの`Base`へ書く
-  2. baseから作業branchと専用worktreeを作る(失敗時はそのtaskを止め、既存checkoutは触らない)。絶対パスを`<checkout_path>`とする
+  1. `<task-repo>`ごとに最初に1回`git -C <task-repo> fetch origin <default branch名>`を実行する。baseは同じ`<task-repo>`に未mergeのファイル変更依存先があればそのbranch(複数なら列の最後)、無ければ`<task-repo>`のdefault branchとし、boardの`Base`へ書く
+  2. `<task-repo>`でbaseから作業branchと専用worktreeを作る(失敗時はそのtaskを止め、既存checkoutは触らない)。絶対パスを`<checkout_path>`とする
   3. Herdrでは`herdr workspace create --cwd <checkout_path> --label <branch> --no-focus --env MJUN_ORCH_WORKER=1`で作成し、`.result.workspace.workspace_id`・`.result.tab.tab_id`・`.result.root_pane.pane_id`を記録する
 - **kind `tab`**:
   - 常駐workerの用事なら先に`zsh <skill-dir>/scripts/persistent.sh pick <run-dir> <slug>`を実行する(同時複数なら先頭1件のみ)。`use <pane-id>`ならtab作成とPhase 4起動を省き`zsh <skill-dir>/scripts/dispatch.sh <run-dir> <slug> <pane-id>`へ進む。`start`なら起動後に再度`pick`、`separate`なら下の通常手順へ進む
-  - 通常: boardの`Worker workspace` IDが`herdr workspace list`にあれば`herdr tab create --workspace <ID> --cwd <repo-root> --no-focus --env MJUN_ORCH_WORKER=1`、無ければ`herdr workspace create --cwd <repo-root> --label "$(printf '\xef\x80\x93') workers" --no-focus --env MJUN_ORCH_WORKER=1`で作り、`.result.workspace.workspace_id`を`zsh <skill-dir>/scripts/board.sh set <run-dir> - 'Worker workspace=<workspace-id>'`にて記録する(複数taskでworkspaceが無いときは1つ目を作ってから残りを足す)
+  - 通常: boardの`Worker workspace` IDが`herdr workspace list`にあれば`herdr tab create --workspace <ID> --cwd <task-repo> --no-focus --env MJUN_ORCH_WORKER=1`、無ければ`herdr workspace create --cwd <task-repo> --label "$(printf '\xef\x80\x93') workers" --no-focus --env MJUN_ORCH_WORKER=1`で作り、`.result.workspace.workspace_id`を`zsh <skill-dir>/scripts/board.sh set <run-dir> - 'Worker workspace=<workspace-id>'`にて記録する(複数taskでworkspaceが無いときは1つ目を作ってから残りを足す)
 - 各workerのtabを`herdr tab rename <tab-id> "$(printf '\xef\x80\x93') <slug>"`にする
 
 ### Phase 4: workerの起動とdispatch

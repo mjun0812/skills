@@ -9,7 +9,7 @@
 # pick:    taskを常駐workerへ渡せるかを出力する。
 #          `use <pane-id>`   = 常駐workerが空いている。dispatch.sh の3つ目の引数に <pane-id> を渡す
 #          `start`           = 常駐workerがいない。paneを作って start で起動し、もう一度 pick を実行する
-#          `separate <理由>` = 渡せない。taskごとのworkerを起動する。理由は、kind (tabでない)、relay (Forがある)、
+#          `separate <理由>` = 渡せない。taskごとのworkerを起動する。理由は、kind (tabでない)、relay (Forがある)、repository (taskにRepositoryがある)、
 #                              agent (taskか、boardの `Workers` のagent種別がclaudeでない)、
 #                              settings (AgentかEffortが常駐workerと違う)、busy (ほかのtaskを受けているか、止まっていない) のどれか
 # start:   paneを常駐workerとして、渡されたAgentとEffortと一緒にboardに記録し、その設定で launch.sh を実行する。出力とexitは launch.sh と同じ
@@ -60,6 +60,8 @@ pick)
     [[ ${field[$task,Kind]:-} == tab ]] || separate kind
     # 依頼先は、次の依頼を受けるまで経緯を持ったまま残す
     [[ -z ${field[$task,For]:-} ]] || separate relay
+    # 常駐workerはセッションのrepositoryで動いている
+    [[ -z ${field[$task,Repository]:-} ]] || separate repository
     # 会話を消す操作を `/clear` に決めている
     [[ ${field[$task,Agent]:-} == claude(|:*) ]] || separate agent
     if [[ -z $pane || $(state_now) == none ]]; then

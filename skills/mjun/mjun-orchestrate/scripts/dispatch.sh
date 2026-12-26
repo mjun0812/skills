@@ -20,7 +20,8 @@ usage() {
 run_dir=${1:A} slug=$2 worker_block=${3:-}
 skill_dir=${0:A:h:h}
 
-# boardの先頭と対象のtaskのフィールド、字下げを外した依頼文を読む
+# boardの先頭と対象のtaskのフィールド、字下げを外した依頼文を読む。
+# 同じ名前なら後に読むtaskの値が残るので、Repositoryはtaskにあればその値になる
 typeset -A field
 typeset -a request_lines
 section=- in_request=0
