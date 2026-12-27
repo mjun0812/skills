@@ -40,7 +40,7 @@ Run Logの`feature:`行へ`review=<周回数>`、`reject=`、`fixes=<件数>`、
 1. 手順2の後、HEADを控えて次の依頼文(パスはすべて絶対パス)で頼む。呼び出し元の指示に別agentへの依頼方法があればそれを使い、無ければユーザーへ依頼文を示して結果を待つ。自分のSubAgentで代用しない
 
    ```text
-   <worktree> にあるbranch <branch-name> の変更を、self-review skillでレビューしてください。引数は --base <base-branch> --spec <run-dir>/contract.md です。ファイルは変更しないでください。self-reviewが出力した結果は、要約せずに全文を報告に含めてください。
+   <worktree> にあるbranch <branch-name> の変更を、self-review skillでレビューしてください。引数は --base <base-branch> --spec <run-dir>/contract.md です。ファイルは変更しないでください。各指摘の証拠の全文(発生経路または根拠と、再現のコマンド列と出力)も求めます。self-reviewが出力した結果は、要約せずに全文を報告に含めてください。
    ```
 
 2. 届いた結果を`<repo-root>/.mjun/evidence/<branch-name>/external-review-<回>.md`へ保存する。届かない・レビュー失敗時は原因を示してユーザーへ確認する

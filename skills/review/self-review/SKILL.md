@@ -116,12 +116,11 @@ bash "<skill-dir>/scripts/self_review_hunk.sh" show --metadata "$metadata_path" 
 
 - **Verdict**: 要修正1件以上なら`CHANGES_REQUIRED`、0件なら`PASS` (参考件数はVerdictに影響しない)。
 - **並び順**: 影響(高→中→低) → 証明(再現→追跡) → 由来(Finder→Claim)の順で1から連番を振る。0件なら表の代わりに`なし`。
-- **詳細欄の出し分け**:
-  - 由来: Finderは`**発生経路**`、Claimは`**根拠**` (説明・仕様の引用)
-  - 証明: `再現`は`**再現**` (Verifier実行のコマンド列と出力)、`追跡`は`**再現できなかった理由**`
+- **証拠**: 各指摘の証拠は1行で示す。証明が`再現`なら`再現済み`、`追跡`なら`コードの追跡のみ (<再現できなかった理由を1文>)`。
+- **証拠の全文**: 依頼が証拠も求めている場合と、出力後にユーザーが求めた場合は、該当する指摘の完了条件の後に`**発生経路**` (Claim由来は説明・仕様を引用した`**根拠**`)と`**再現**` (Verifierが実行したコマンド列と出力)を載せる。
 - **メタ行**: `Range`にSHA先頭7文字(branch modeはbase ref・PR番号・未commit有無を添える)、`Reviewer`に実行agent名(Claude Codeなら`Claude`)とsystem promptのmodel名、`Dropped`に`--prior`指定時のみ末尾へ`, prior <n>`を足す。Verifierの検証過程や破棄内容は出さない。
 
-````markdown
+```markdown
 Verdict: CHANGES_REQUIRED
 Range: <baseline-short-sha>..<head-short-sha> (base: <baseRef>, PR #<N>, 未commit変更を含む)
 Intent: <言い直した変更の意図>
@@ -140,25 +139,14 @@ Reviewer: <レビュワー名> (<model>)
 
 `path:line`
 
-影響: 高
+影響: 高 / 証拠: 再現済み
 
 <問題>
 
 **完了条件**
 
 - ...
-
-**発生経路** (Claim由来は **根拠**)
-
-1. `file:line` (説明)
-
-**再現** (追跡のみの場合は **再現できなかった理由**)
-
-```text
-$ <コマンド列>
-<出力>
 ```
-````
 
 ### Phase 6: cleanup
 

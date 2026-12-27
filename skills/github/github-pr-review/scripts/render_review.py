@@ -9,9 +9,10 @@ Usage:
 
 <pr.md> holds the PR title and body. Without --findings, prints the output
 language (ja or en) decided from it. With --findings, writes <dir>/report.md
-and <dir>/comments.json. report.md shows every finding in full as plain text
-for the chat. The inline comments in comments.json show impact
-as an SVG <picture> badge and fold the evidence. Adding --posted writes
+and <dir>/comments.json. report.md shows every finding as plain text for the
+chat, naming the kind of evidence instead of printing it. The inline comments
+in comments.json show impact as an SVG <picture> badge and fold the evidence.
+Adding --posted writes
 <dir>/body.md with a badge for the verdict and a plain-text
 table that links to the inline comments in <posted.json>. Findings without
 posted comments keep their details in the body, including their badges and
@@ -112,6 +113,9 @@ LABELS = {
         "execution_path": "発生経路",
         "basis": "根拠",
         "reproduction": "再現",
+        "evidence": "証拠",
+        "reproduced": "再現済み",
+        "traced": "コードの追跡のみ",
         "and": "と",
         "other_locations": "他の該当箇所",
         "notes": "補足",
@@ -131,6 +135,9 @@ LABELS = {
         "execution_path": "Execution path",
         "basis": "Basis",
         "reproduction": "Reproduction",
+        "evidence": "Evidence",
+        "reproduced": "Reproduced",
+        "traced": "Traced in code only",
         "and": " and ",
         "other_locations": "Other locations",
         "notes": "Notes",
@@ -339,7 +346,9 @@ def _location(finding: Finding) -> str:
 
 
 def _assessment(finding: Finding, language: str, *, badges: bool) -> str:
-    """Render the impact line that follows a finding's heading.
+    """Render the assessment line that follows a finding's heading.
+
+    The chat also names the kind of evidence, since it leaves the evidence out.
 
     Args:
         finding: A validated finding.
@@ -350,7 +359,7 @@ def _assessment(finding: Finding, language: str, *, badges: bool) -> str:
     if badges:
         return _localized_badge("impact", impact, language)
     lb = LABELS[language]
-    return f"{lb['impact']}: {lb[impact]}"
+    return f"{lb['impact']}: {lb[impact]} / {lb['evidence']}: {lb[finding['proof']]}"
 
 
 def _localized_badge(kind: str, level: str, language: str) -> str:
@@ -372,13 +381,13 @@ def _details(finding: Finding, lb: dict[str, str], fold: bool) -> list[str]:
     """Render the detail fields of a finding, in the order all outputs share.
 
     The problem, the completion conditions, and the other locations are what
-    a fix needs, so they always show. The evidence behind the finding comes
-    after them.
+    a fix needs, so they always show. The evidence behind the finding is long,
+    so GitHub gets it folded and the chat, which cannot fold, leaves it out.
 
     Args:
         finding: A validated finding.
         lb: The labels of the output language.
-        fold: Whether to fold the evidence into a collapsed block, for GitHub.
+        fold: Whether to add the evidence in a collapsed block, for GitHub.
     """
     parts = [
         finding["problem"].strip(),
@@ -387,6 +396,9 @@ def _details(finding: Finding, lb: dict[str, str], fold: bool) -> list[str]:
     if finding.get("other_locations"):
         locations = ", ".join(f"`{loc}`" for loc in finding["other_locations"])
         parts.append(f"**{lb['other_locations']}**: {locations}")
+    notes = [f"{lb['notes']}: {note}" for note in finding.get("notes", [])]
+    if not fold:
+        return [*parts, *notes]
 
     if finding["origin"] == "finder":
         label = lb["execution_path"]
@@ -396,21 +408,12 @@ def _details(finding: Finding, lb: dict[str, str], fold: bool) -> list[str]:
     else:
         label = lb["basis"]
         evidence = _bullets(finding["basis"])
-    reproduced = finding["proof"] == "reproduced"
-    notes = [f"{lb['notes']}: {note}" for note in finding.get("notes", [])]
-    if not fold:
-        parts.append(f"**{label}**\n\n{evidence}")
-        if reproduced:
-            parts.append(
-                f"**{lb['reproduction']}**\n\n{_reproduction(finding['reproduction'])}"
-            )
-        return [*parts, *notes]
 
     folded = []
     if diagram := finding.get("execution_diagram"):
         folded.append(_fenced_block("mermaid", diagram.strip()))
     folded.append(evidence)
-    if reproduced:
+    if finding["proof"] == "reproduced":
         label += lb["and"] + lb["reproduction"].lower()
         folded.append(_reproduction(finding["reproduction"]))
     folded.extend(notes)
@@ -507,8 +510,8 @@ def render_body(
     """Render the findings table followed by the findings that need their details here.
 
     This is the review body posted to GitHub (with SVG ``<picture>`` badges and
-    folded evidence), and with no URLs and ``fold=False``, the plain-text full
-    report shown in the chat.
+    folded evidence), and with no URLs and ``fold=False``, the plain-text
+    report shown in the chat, without the evidence.
 
     Args:
         data: The validated findings document.
