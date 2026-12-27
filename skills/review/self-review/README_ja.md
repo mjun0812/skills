@@ -48,8 +48,8 @@ PRがあっても、レビューやcommentはGitHubへ投稿しない。PRを他
 - レビューは[`snapshot-review`](../snapshot-review/README_ja.md) skillが行う。変更の説明、変更履歴、diff、snapshotを渡し、確定指摘を受け取る。Claimは、PRのタイトルと本文を変更目的として使う場合と、`--spec`を指定された場合に起動させる。`--spec`の仕様と`--prior`の指摘もそのまま渡す。直した差分だけを見直すときは、`--base`に前回レビューしたcommitを、`--prior`に前回の指摘と対応を指定する。
 - `snapshot-review`がレビューできなかった場合は中止し、原因を報告する。
 - 出力の前に、snapshotがagentに変更されていないことを確かめる。branchの変更か未commit変更のみが対象なら、元のrepositoryのHEADとworking treeがsnapshot作成時から変わっていないことも確かめる。どちらかが変わっていればレビュー結果を破棄し、再レビューが必要なことだけを報告する。
-- `hunk`があれば、指摘を対象差分の上にnoteとして表示する。このrepositoryのhunk sessionがあればその表示を対象差分へ切り替え、無ければHerdrのpaneでhunkを起動する。以前のself-reviewが付けたnoteだけを消し、他のagentやユーザーが付けたnoteは残す。以前のnoteでも、返信が付いているものは消さずに残す。diffのhunk外を指す指摘はhunkには表示せず、件数だけを報告する。hunk sessionが無く、Herdr外で実行している場合と、hunk sessionが無く指摘も0件の場合は、hunkへの表示をスキップする。
-- Verdictは要修正の指摘が1件以上なら`CHANGES_REQUIRED`、0件なら`PASS`になる。参考の指摘はVerdictを変えない。指摘は1つの一覧表と指摘ごとの詳細で出力する。表の列は場所、指摘、影響で、影響の高い順、同じ影響なら再現できたものを先に並べる。発生経路と再現のコマンド列・出力は、依頼で求められた場合だけ載せる。冒頭にはレビュワー名とmodelの名前も記載する。hunkへ表示した場合も、すべての指摘をチャットへ出力する。ファイル保存やGitHubへの投稿はしない。
+- `hunk`があれば、指摘を対象差分の上にnoteとして表示する。このrepositoryのhunk sessionがあればその表示を対象差分へ切り替え、無ければHerdrのpaneでhunkを起動する。以前のself-reviewが付けたnoteだけを消し、他のagentやユーザーが付けたnoteは残す。以前のnoteでも、返信が付いているものは消さずに残す。diffのhunk外を指す指摘はhunkには表示しない。hunk sessionが無く、Herdr外で実行している場合と、hunk sessionが無く指摘も0件の場合は、hunkへの表示をスキップする。
+- 結論(要修正と参考の件数)、要修正の指摘、参考の指摘、レビューした範囲の順に出力する。要修正の指摘には場所、影響、問題、完了条件を載せ、参考の指摘は1件を1行で示す。影響の高い順、同じ影響なら再現できたものを先に並べる。要修正の指摘の発生経路と再現のコマンド列・出力は、依頼で求められた場合だけ載せる。hunkへ表示した場合も、すべての指摘をチャットへ出力する。ファイル保存やGitHubへの投稿はしない。
 - 最後にsnapshotのcleanupを試みる。作成時のHEAD、ファイル内容、indexから変化がなく、新しいuntracked fileもない場合だけ、初期入力のコピーをsnapshot内でrestoreしてから`git worktree remove`で削除する。調査中の編集、新しいcommit、削除拒否があればworktreeを残し、パスと理由を報告する。作成失敗時の部分的なworktree、親ディレクトリ、レビュー資料も残す。拒否された削除を別の方法で実行しない。元のrepositoryへreset、restore、stash、checkout、cleanは実行しない。hunkのsessionとnote、hunkを起動したpaneは残す。
 
 ## 依存

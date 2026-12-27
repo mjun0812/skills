@@ -9,7 +9,7 @@ description: >-
 # Snapshot Review
 
 呼び出し元が用意したsnapshotに対し、重点の異なるFinder SubAgent 2体と(必要に応じ) Claim SubAgentで指摘候補を探し、候補ごとに独立したVerifier SubAgentで反証を試みる。
-snapshotの作成・削除と結果の出力・投稿は呼び出し元が行い、このskillは確定指摘と件数を保持して戻る。
+snapshotの作成・削除と結果の出力・投稿は呼び出し元が行い、このskillは確定指摘を保持して戻る。
 
 ## 入力
 
@@ -80,8 +80,8 @@ Finder 2体を並列にSubAgentとして起動する。呼び出し元がClaim�
 
 - SubAgentが出力した指摘をすべて候補とし、作者の意図や発生確率を理由にVerifier前で破棄しない。
 - 同じ根本原因の候補は異なる発生条件・証拠・再現手順を残して1件にまとめる(同じ行でも原因が違えば別件にする)。
-- `<prior-findings-file>`がある場合、同じ根本原因の以前の見送り・却下候補は「その判断の前提が対象変更で崩れたこと」を`file:line`で示していない限り破棄して件数を数える。修正済みの指摘と同じ根本原因なら「修正が不十分」とみなしてVerifierへ渡し、該当する以前の指摘および返信を`<related-thread>`へ渡す。
-- Claim出力の`一致`と`未確認`は候補にせず件数だけ数える。
+- `<prior-findings-file>`がある場合、同じ根本原因の以前の見送り・却下候補は「その判断の前提が対象変更で崩れたこと」を`file:line`で示していない限り破棄する。修正済みの指摘と同じ根本原因なら「修正が不十分」とみなしてVerifierへ渡し、該当する以前の指摘および返信を`<related-thread>`へ渡す。
+- Claim出力の`一致`と`未確認`は候補にしない。
 
 ### Phase 4: 候補の検証
 
@@ -109,13 +109,9 @@ Finder 2体を並列にSubAgentとして起動する。呼び出し元がClaim�
 ```
 
 - `<candidate-type>`には`Finder`か`Claim`、`<candidate>`には候補1件の全文、`<related-thread>`にはPhase 3で見つけた以前の指摘と返信(無ければ`なし`)を入れる。Claim候補で`<spec-file>`がある場合は「対象変更」に`- 仕様: <spec-file>`を足す。
-- `confirmed`だけを確定指摘とし、`refuted`と`uncertain`は破棄して件数を数える。
+- `confirmed`だけを確定指摘とし、`refuted`と`uncertain`は破棄する。
 - 要修正の基準: `証明: 再現`かつ`影響: 高 | 中`、または`証明: 追跡`かつ`影響: 高`。それ以外の確定指摘は参考とする。
 
 ### Phase 5: 呼び出し元へ戻る
 
-ユーザー報告・ファイル書き出し・外部投稿は行わず、次を保持して呼び出し元の手順へ戻る:
-
-- `<intent>`
-- 確定指摘ごとのレコード: 由来(`Finder` / `Claim`)、`path` / `line` / `side`、`要約`、`問題`、`完了条件` (Verifierの「完了条件の評価」を反映し、実装方法を指定しない)、Finderの`証拠`またはClaimの`根拠`、Verifierの`証明`・`影響` (Finder/Claim案でなくVerifier確定値)・`根拠`・`実行結果`、要修正/参考の区分
-- 件数: `refuted` / `uncertain` / 以前と同じ根本原因で破棄した件数、Claimの`一致` / `未確認`件数
+ユーザー報告・ファイル書き出し・外部投稿は行わず、確定指摘ごとに次のレコードを保持して呼び出し元の手順へ戻る: 由来(`Finder` / `Claim`)、`path` / `line` / `side`、`要約`、`問題`、`完了条件` (Verifierの「完了条件の評価」を反映し、実装方法を指定しない)、Finderの`証拠`またはClaimの`根拠`、Verifierの`証明`・`影響` (Finder/Claim案でなくVerifier確定値)・`根拠`・`実行結果`、要修正/参考の区分

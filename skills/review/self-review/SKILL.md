@@ -84,7 +84,7 @@ Skill toolで`snapshot-review`を呼び、次を渡す:
 | `<spec-file>`           | `--spec`の絶対パス(指定時のみ)                                                                                                                                           |
 | `<prior-findings-file>` | `--prior`の絶対パス(指定時のみ)                                                                                                                                          |
 
-- ClaimはPRタイトルと本文を使う場合、または`--spec`指定時だけ起動させる(それ以外は起動せずPhase 5に`skipped`と記載)。
+- ClaimはPRタイトルと本文を使う場合、または`--spec`指定時だけ起動させる。
 - レビュー失敗が返ったらPhase 6のcleanupを実行し、失敗原因だけ報告して終了する。
 
 ### Phase 3: snapshotの有効性確認
@@ -104,7 +104,7 @@ bash "<skill-dir>/scripts/self_review_snapshot.sh" verify --metadata "$metadata_
    - `newLine`: 行番号(削除行`(side=LEFT)`は`newLine`でなく`oldLine`を使う)
    - `summary`: `<Phase 5の連番>. <要約> [影響: <値>]`
    - `rationale`: 問題と完了条件を改行区切り(Claim由来は根拠も含める)
-2. scriptを実行し、標準出力JSONの`applied` (表示件数)・`omitted` (hunk外)・`kept` (返信付きで残した旧note)をPhase 5へ使う。終了コード3以外のエラーはPhase 5へ添えて続行する。開いたherdr paneは閉じない。
+2. scriptを実行し、終了コード3以外のエラーはPhase 5へ添えて続行する。開いたherdr paneは閉じない。
 
 ```bash
 bash "<skill-dir>/scripts/self_review_hunk.sh" show --metadata "$metadata_path" --notes "<metadata-dir>/hunk-notes.json"
@@ -114,37 +114,30 @@ bash "<skill-dir>/scripts/self_review_hunk.sh" show --metadata "$metadata_path" 
 
 ユーザーの言語でチャットへ出力する(hunk表示済みでも全指摘を出力。ファイル保存・GitHub投稿はしない)。
 
-- **Verdict**: 要修正1件以上なら`CHANGES_REQUIRED`、0件なら`PASS` (参考件数はVerdictに影響しない)。
-- **並び順**: 影響(高→中→低) → 証明(再現→追跡) → 由来(Finder→Claim)の順で1から連番を振る。0件なら表の代わりに`なし`。
-- **証拠**: 依頼が証拠も求めている場合だけ、各指摘の完了条件の後に`**発生経路**` (Claim由来は説明・仕様を引用した`**根拠**`)と`**再現**` (Verifierが実行したコマンド列と出力。`追跡`なら再現できなかった理由)を載せる。
-- **メタ行**: `Range`にSHA先頭7文字(branch modeはbase ref・PR番号・未commit有無を添える)、`Reviewer`に実行agent名(Claude Codeなら`Claude`)とsystem promptのmodel名、`Dropped`に`--prior`指定時のみ末尾へ`, prior <n>`を足す。Verifierの検証過程や破棄内容は出さない。
+次のtemplateを、結論 → 要修正 → 参考 → 対象の順に埋める。1件の指摘は1か所にだけ書く。
+
+- **番号**: 影響(高→中→低) → 証明(再現→追跡) → 由来(Finder→Claim)の順で、要修正と参考を通して1から振る。
+- **結論**: 要修正が0件なら`**要修正の指摘はありません。**`とする。参考が0件なら2文目を省く。0件の節は見出しごと省く。
+- **要修正**: 問題は発生条件・原因・実害を3文以内で書く。完了条件は1行にまとめる。
+- **参考**: 1件を1行で書く。
+- **証拠**: 依頼が証拠も求めている場合だけ、要修正の各指摘の完了条件の後に`**発生経路**` (Claim由来は説明・仕様を引用した`**根拠**`)と`**再現**` (Verifierが実行したコマンド列と出力。`追跡`なら再現できなかった理由)を載せる。
+- **対象**: SHAは先頭7文字にし、branch modeはbase ref・PR番号・未commit変更の有無を添える。hunkのエラーやbase未解決の理由があれば、次の行に添える。
 
 ```markdown
-Verdict: CHANGES_REQUIRED
-Range: <baseline-short-sha>..<head-short-sha> (base: <baseRef>, PR #<N>, 未commit変更を含む)
-Intent: <言い直した変更の意図>
-Findings: 要修正 <n>, 参考 <n>, Claim: 不一致 <n> / 一致 <n> / 未確認 <n> | skipped
-Dropped: refuted <n>, uncertain <n>
-Hunk: <applied>件を表示, <omitted>件はhunk外, 以前のnote <kept>件を残した | skipped (<理由>)
-Reviewer: <レビュワー名> (<model>)
+**要修正が<n>件あります。** ほかに参考が<n>件あります。
 
-## 指摘事項
+**要修正**
 
-| #   | 場所        | 指摘 | 影響 |
-| --- | ----------- | ---- | ---- |
-| 1   | `path:line` | 要約 | 高   |
-
-### 指摘1. 要約
-
+**1. <要約>** (影響: 高)
 `path:line`
-
-影響: 高
-
 <問題>
+→ **完了条件**: <解消を判断できる状態>
 
-**完了条件**
+**参考**
 
-- ...
+- **2.** <要約> (影響: 中) `path:line`
+
+対象: `<baseline-short-sha>..<head-short-sha>` (base: `<baseRef>`, PR #<N>, 未commit変更を含む)
 ```
 
 ### Phase 6: cleanup

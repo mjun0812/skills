@@ -9,8 +9,9 @@ Usage:
 
 <pr.md> holds the PR title and body. Without --findings, prints the output
 language (ja or en) decided from it. With --findings, writes <dir>/report.md
-and <dir>/comments.json. report.md shows every finding as plain text for the
-chat, without its evidence. The inline comments
+and <dir>/comments.json. report.md is the chat report: the
+conclusion, the required changes, then one line per reference finding, without
+evidence. The inline comments
 in comments.json show impact as an SVG <picture> badge and fold the evidence.
 Adding --posted writes
 <dir>/body.md with a badge for the verdict and a plain-text
@@ -26,7 +27,7 @@ PR text, are printed to stderr, one per line, with exit code 2.
 
 The findings JSON is documented in references/findings.md. Every layout
 decision (ordering, numbering, field labels, footers) lives here so the
-report, the inline comments, and the review body cannot disagree.
+report, the inline comments, and the review body cannot disagree on them.
 """
 
 import argparse
@@ -117,6 +118,14 @@ LABELS = {
         "other_locations": "他の該当箇所",
         "notes": "補足",
         "completion_conditions": "完了条件",
+        "required": "要修正",
+        "reference": "参考",
+        "required_count": "要修正が{count}件あります。",
+        "besides": "ほかに",
+        "no_required": "要修正の指摘はありません。",
+        "reference_count": "参考が{count}件あります。",
+        "same_problem": "同じ問題",
+        "target": "対象",
     },
     "en": {
         "verdict": "Verdict",
@@ -136,6 +145,14 @@ LABELS = {
         "other_locations": "Other locations",
         "notes": "Notes",
         "completion_conditions": "Completion condition",
+        "required": "Required changes",
+        "reference": "For reference",
+        "required_count": "Required changes: {count}.",
+        "besides": "",
+        "no_required": "No required changes.",
+        "reference_count": "For reference: {count}.",
+        "same_problem": "Same problem",
+        "target": "Reviewed commit",
     },
 }
 
@@ -339,24 +356,10 @@ def _location(finding: Finding) -> str:
     return f"{loc} (LEFT)" if finding.get("side") == "LEFT" else loc
 
 
-def _assessment(finding: Finding, language: str, *, badges: bool) -> str:
-    """Render the impact line that follows a finding's heading.
-
-    Args:
-        finding: A validated finding.
-        language: The output language (``ja`` or ``en``).
-        badges: Whether to render an SVG ``<picture>`` badge for GitHub.
-    """
+def _impact_badge(finding: Finding, language: str) -> str:
     impact = finding["impact"]
-    if badges:
-        return _localized_badge("impact", impact, language)
     lb = LABELS[language]
-    return f"{lb['impact']}: {lb[impact]}"
-
-
-def _localized_badge(kind: str, level: str, language: str) -> str:
-    lb = LABELS[language]
-    return _badge(f"{kind}-{level}-{language}", f"{lb[kind]}: {lb[level]}")
+    return _badge(f"impact-{impact}-{language}", f"{lb['impact']}: {lb[impact]}")
 
 
 def _badge(slug: str, alt: str) -> str:
@@ -369,17 +372,16 @@ def _badge(slug: str, alt: str) -> str:
     )
 
 
-def _details(finding: Finding, lb: dict[str, str], fold: bool) -> list[str]:
-    """Render the detail fields of a finding, in the order all outputs share.
+def _details(finding: Finding, lb: dict[str, str]) -> list[str]:
+    """Render the detail fields of a finding for GitHub.
 
     The problem, the completion conditions, and the other locations are what
-    a fix needs, so they always show. The evidence behind the finding is long,
-    so GitHub gets it folded and the chat, which cannot fold, leaves it out.
+    a fix needs, so they always show. The evidence behind the finding comes
+    after them in a collapsed block.
 
     Args:
         finding: A validated finding.
         lb: The labels of the output language.
-        fold: Whether to add the evidence in a collapsed block, for GitHub.
     """
     parts = [
         finding["problem"].strip(),
@@ -388,9 +390,6 @@ def _details(finding: Finding, lb: dict[str, str], fold: bool) -> list[str]:
     if finding.get("other_locations"):
         locations = ", ".join(f"`{loc}`" for loc in finding["other_locations"])
         parts.append(f"**{lb['other_locations']}**: {locations}")
-    notes = [f"{lb['notes']}: {note}" for note in finding.get("notes", [])]
-    if not fold:
-        return [*parts, *notes]
 
     if finding["origin"] == "finder":
         label = lb["execution_path"]
@@ -408,7 +407,7 @@ def _details(finding: Finding, lb: dict[str, str], fold: bool) -> list[str]:
     if finding["proof"] == "reproduced":
         label += lb["and"] + lb["reproduction"].lower()
         folded.append(_reproduction(finding["reproduction"]))
-    folded.extend(notes)
+    folded.extend(f"{lb['notes']}: {note}" for note in finding.get("notes", []))
     return [
         *parts,
         f"<details>\n<summary>{label}</summary>\n\n"
@@ -436,8 +435,8 @@ def render_comments(
         body = "\n\n".join(
             [
                 f"{n}: **{f['summary']}**",
-                _assessment(f, language, badges=True),
-                *_details(f, lb, fold=True),
+                _impact_badge(f, language),
+                *_details(f, lb),
                 "---",
                 f"Commented by {data['reviewer']} ({data['model']})",
             ]
@@ -492,18 +491,97 @@ def _table(
     return "\n".join(lines)
 
 
+def _needs_change(finding: Finding) -> bool:
+    return finding["impact"] == "high" or (
+        finding["impact"] == "medium" and finding["proof"] == "reproduced"
+    )
+
+
+def render_report(data: Document, findings: list[Finding]) -> str:
+    """Render the chat report, conclusion first and each finding in one place.
+
+    Args:
+        data: The validated findings document.
+        findings: Findings already ordered and numbered by position, which are
+            the numbers of the inline comments.
+
+    Returns:
+        The Markdown report.
+    """
+    language = data["language"]
+    lb = LABELS[language]
+    numbered = list(enumerate(findings, start=1))
+    required = [(n, f) for n, f in numbered if _needs_change(f)]
+    reference = [(n, f) for n, f in numbered if not _needs_change(f)]
+
+    conclusion = (
+        lb["required_count"].format(count=len(required))
+        if required
+        else lb["no_required"]
+    )
+    lead = [f"**{conclusion}**"]
+    if reference:
+        besides = lb["besides"] if required else ""
+        lead.append(besides + lb["reference_count"].format(count=len(reference)))
+    parts = [" ".join(lead), *data.get("notes", [])]
+
+    if required:
+        parts.append(f"**{lb['required']}**")
+    for n, f in required:
+        conditions = _sentences(f["completion_conditions"], language)
+        lines = [
+            f"**{n}. {f['summary']}** ({lb['impact']}: {lb[f['impact']]})",
+            _location(f),
+            f["problem"].strip(),
+            f"→ **{lb['completion_conditions']}**: {conditions}",
+        ]
+        if f.get("other_locations"):
+            lines.append(_same_problem(f, lb))
+        lines.extend(f"{lb['notes']}: {note}" for note in f.get("notes", []))
+        parts.append("\n".join(lines))
+
+    if reference:
+        parts.append(f"**{lb['reference']}**")
+        items = []
+        for n, f in reference:
+            item = (
+                f"**{n}.** {f['summary']} ({lb['impact']}: {lb[f['impact']]})"
+                f" {_location(f)}"
+            )
+            if f.get("other_locations"):
+                item += f" / {_same_problem(f, lb)}"
+            items.append(item)
+        parts.append(_bullets(items))
+
+    parts.append(f"{lb['target']}: `{data['commit'][:7]}`")
+    return "\n\n".join(parts) + "\n"
+
+
+def _sentences(conditions: list[str | Condition], language: str) -> str:
+    """Join completion conditions, with their notes, into one line."""
+    stop, space = ("。", "") if language == "ja" else (".", " ")
+    sentences = []
+    for raw in conditions:
+        texts = [raw] if isinstance(raw, str) else [raw["text"], raw.get("note", "")]
+        sentences.extend(t.strip().rstrip("。.") + stop for t in texts if t.strip())
+    return space.join(sentences)
+
+
+def _same_problem(finding: Finding, lb: dict[str, str]) -> str:
+    locations = ", ".join(f"`{loc}`" for loc in finding.get("other_locations", []))
+    return f"{lb['same_problem']}: {locations}"
+
+
 def render_body(
     data: Document,
     findings: list[Finding],
     verdict: str,
     urls: dict[int, str],
-    fold: bool,
 ) -> str:
     """Render the findings table followed by the findings that need their details here.
 
-    This is the review body posted to GitHub (with SVG ``<picture>`` badges and
-    folded evidence), and with no URLs and ``fold=False``, the plain-text
-    report shown in the chat, without the evidence.
+    This is the review body posted to GitHub, with SVG ``<picture>`` badges and
+    folded evidence.
 
     Args:
         data: The validated findings document.
@@ -512,8 +590,6 @@ def render_body(
         verdict: APPROVE or REQUEST_CHANGES.
         urls: Inline comment URLs by finding number. A finding missing here
             has no inline comment, so its details follow the table.
-        fold: Whether to format for GitHub (SVG ``<picture>`` badges and folded
-            evidence) rather than plain text for the chat.
 
     Returns:
         The Markdown body.
@@ -521,16 +597,11 @@ def render_body(
     language = data["language"]
     lb = LABELS[language]
     numbered = list(enumerate(findings, start=1))
-    verdict_body = (
-        _badge(f"verdict-{verdict.lower().replace('_', '-')}", verdict)
-        if fold
-        else verdict
-    )
     parts = [
         "# PR Review",
         "\n".join([data["summary"].strip(), *data.get("notes", [])]),
         f"## {lb['verdict']}",
-        verdict_body,
+        _badge(f"verdict-{verdict.lower().replace('_', '-')}", verdict),
         f"## {lb['findings']}",
         _table(numbered, urls, lb) if numbered else lb["none"],
     ]
@@ -542,13 +613,14 @@ def render_body(
             [
                 f"### {heading} {f['summary']}",
                 _location(f),
-                _assessment(f, language, badges=fold),
-                *_details(f, lb, fold),
+                _impact_badge(f, language),
+                *_details(f, lb),
             ]
         )
     # GitHub links a bare full SHA and displays its short form.
-    commit = data["commit"] if fold else f"`{data['commit'][:7]}`"
-    parts.append(f"---\n\nReviewed by {data['reviewer']} ({data['model']}) at {commit}")
+    parts.append(
+        f"---\n\nReviewed by {data['reviewer']} ({data['model']}) at {data['commit']}"
+    )
     return "\n\n".join(parts) + "\n"
 
 
@@ -601,16 +673,11 @@ def main() -> int:
             ORIGINS.index(f["origin"]),
         ),
     )
-    needs_changes = any(
-        f["impact"] == "high"
-        or (f["impact"] == "medium" and f["proof"] == "reproduced")
-        for f in findings
-    )
-    verdict = "REQUEST_CHANGES" if needs_changes else "APPROVE"
+    verdict = "REQUEST_CHANGES" if any(map(_needs_change, findings)) else "APPROVE"
     args.out_dir.mkdir(parents=True, exist_ok=True)
     if args.posted is None:
         (args.out_dir / "report.md").write_text(
-            render_body(data, findings, verdict, {}, fold=False), encoding="utf-8"
+            render_report(data, findings), encoding="utf-8"
         )
         (args.out_dir / "comments.json").write_text(
             json.dumps(render_comments(data, findings), ensure_ascii=False, indent=2)
@@ -627,7 +694,7 @@ def main() -> int:
             print(f"{args.posted}: {exc}", file=sys.stderr)
             return 2
         (args.out_dir / "body.md").write_text(
-            render_body(data, findings, verdict, inline_urls(posted), fold=True),
+            render_body(data, findings, verdict, inline_urls(posted)),
             encoding="utf-8",
         )
     print(verdict)

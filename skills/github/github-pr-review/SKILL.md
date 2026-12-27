@@ -100,6 +100,7 @@ Skill toolで`snapshot-review`を呼び、Claimを起動させて次の入力を
 
 - VerdictとPhase 3.1で決まるGitHub API event
 - `<review-temp-dir>/report.md`の全文
+- 参考の指摘があれば、`参考<件数>件も、GitHubへは詳細付きで投稿します。`の1行
 - 投稿後にdismissする既存レビュー件数とresolveする既存thread件数
 
 「修正して再提示」は`findings.json`へ反映して手順4から再実行、「キャンセル」はPhase 3を省きPhase 4へ進む。
@@ -149,7 +150,6 @@ bash "<skill-dir>/scripts/resolve_review_threads.sh" \
 
 専用worktree・一時Git ref・`<review-temp-dir>`を削除する(中断時も同様)。`<latest-commit-sha>`に対する結果として次をまとめて提示する。
 
-- Verdict・言い直した変更の意図・`report.md`全文
-- 件数内訳: 要修正と参考の由来別件数、PR主張の一致・未実行件数、verifier破棄(`refuted` / `uncertain`)件数、既存判断重複による破棄件数
+- `report.md`全文
 - レビューURL(head更新で`COMMENT`投稿した旨、または未投稿なら理由)
 - dismissしたレビュー件数とresolveしたthread件数(Phase 3.3実行時のみ)
