@@ -40,7 +40,7 @@ Run Logの`feature:`行へ`review=<周回数>`、`reject=`、`fixes=<件数>`、
 1. 手順2の後、HEADを控えて次の依頼文(パスはすべて絶対パス)で頼む。呼び出し元の指示に別agentへの依頼方法があればそれを使い、無ければユーザーへ依頼文を示して結果を待つ。自分のSubAgentで代用しない
 
    ```text
-   <worktree> にあるbranch <branch-name> の変更を、self-review skillでレビューしてください。引数は --base <base-branch> --spec <run-dir>/contract.md です。ファイルは変更しないでください。self-reviewが出力した結果は、要約せずに全文を報告に含めてください。
+   <worktree> にあるbranch <branch-name> の変更を、self-review skillでレビューしてください。引数は --base <base-branch> --spec <run-dir>/contract.md です。ファイルは変更しないでください。要修正の各指摘の証拠の全文(発生経路または根拠と、再現のコマンド列と出力)も求めます。self-reviewが出力した結果は、要約せずに全文を報告に含めてください。
    ```
 
 2. 届いた結果を`<repo-root>/.mjun/evidence/<branch-name>/external-review-<回>.md`へ保存する。届かない・レビュー失敗時は原因を示してユーザーへ確認する
@@ -96,7 +96,7 @@ Run Logの`feature:`行へ`review=<周回数>`、`reject=`、`fixes=<件数>`、
 - **Source / Branch / PR**: Issue番号とタイトル(またはsourceパス)、branch名、PR URL(`--no-pr`・`--merge`・`PARTIAL`は状況とbranch名)
 - **変更概要**: `git diff --stat <base>..HEAD`のファイル数と増減行数
 - **Checks**: チェック数と結果、`review-only`の番号と理由
-- **AC coverage**: 紐付け済み完了条件数、`reviewer`が試した入力数と`review.log`パス(`--external-review`は回数・最終Verdict・結果パス、`verifier`起動時は判定内訳・非`PASS`の詳細・結果パス)
+- **AC coverage**: 紐付け済み完了条件数、`reviewer`が試した入力数と`review.log`パス(`--external-review`は回数・最後に残った`要修正`の件数・結果パス、`verifier`起動時は判定内訳・非`PASS`の詳細・結果パス)
 - **Validation**: 判定(`PARTIAL`は未実施)、`INCONCLUSIVE`の理由と手動手順、`review-only`の手動確認項目と画像パス、検証手順と機能マップの更新結果
 - **Base sync / Run Log / 未達の完了条件**: 同期結果、レビュー周回・差し戻し要約・修正件数、未達条件の番号・原因・再開条件
 - **Follow-ups**: 今回対象外の懸念・`NOTES`・外レビューの`参考`と見送り指摘を1行ずつ(contractが触らないと決めたものは除く)
