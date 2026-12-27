@@ -116,8 +116,7 @@ bash "<skill-dir>/scripts/self_review_hunk.sh" show --metadata "$metadata_path" 
 
 - **Verdict**: 要修正1件以上なら`CHANGES_REQUIRED`、0件なら`PASS` (参考件数はVerdictに影響しない)。
 - **並び順**: 影響(高→中→低) → 証明(再現→追跡) → 由来(Finder→Claim)の順で1から連番を振る。0件なら表の代わりに`なし`。
-- **証拠**: 各指摘の証拠は1行で示す。証明が`再現`なら`再現済み`、`追跡`なら`コードの追跡のみ (<再現できなかった理由を1文>)`。
-- **証拠の全文**: 依頼が証拠も求めている場合と、出力後にユーザーが求めた場合は、該当する指摘の完了条件の後に`**発生経路**` (Claim由来は説明・仕様を引用した`**根拠**`)と`**再現**` (Verifierが実行したコマンド列と出力)を載せる。
+- **証拠**: 依頼が証拠も求めている場合だけ、各指摘の完了条件の後に`**発生経路**` (Claim由来は説明・仕様を引用した`**根拠**`)と`**再現**` (Verifierが実行したコマンド列と出力。`追跡`なら再現できなかった理由)を載せる。
 - **メタ行**: `Range`にSHA先頭7文字(branch modeはbase ref・PR番号・未commit有無を添える)、`Reviewer`に実行agent名(Claude Codeなら`Claude`)とsystem promptのmodel名、`Dropped`に`--prior`指定時のみ末尾へ`, prior <n>`を足す。Verifierの検証過程や破棄内容は出さない。
 
 ```markdown
@@ -139,7 +138,7 @@ Reviewer: <レビュワー名> (<model>)
 
 `path:line`
 
-影響: 高 / 証拠: 再現済み
+影響: 高
 
 <問題>
 

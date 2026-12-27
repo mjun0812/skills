@@ -99,7 +99,7 @@ Skill toolで`snapshot-review`を呼び、Claimを起動させて次の入力を
 `--auto`未指定時のみ、次を提示してAskUserQuestionで「投稿する / 修正して再提示 / キャンセル」を確認する。
 
 - VerdictとPhase 3.1で決まるGitHub API event
-- `<review-temp-dir>/report.md`の全文(発生経路と再現ログは`comments.json`に入る。ユーザーが求めた指摘の分だけ示す)
+- `<review-temp-dir>/report.md`の全文
 - 投稿後にdismissする既存レビュー件数とresolveする既存thread件数
 
 「修正して再提示」は`findings.json`へ反映して手順4から再実行、「キャンセル」はPhase 3を省きPhase 4へ進む。

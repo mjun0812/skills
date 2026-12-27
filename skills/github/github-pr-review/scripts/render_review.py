@@ -10,7 +10,7 @@ Usage:
 <pr.md> holds the PR title and body. Without --findings, prints the output
 language (ja or en) decided from it. With --findings, writes <dir>/report.md
 and <dir>/comments.json. report.md shows every finding as plain text for the
-chat, naming the kind of evidence instead of printing it. The inline comments
+chat, without its evidence. The inline comments
 in comments.json show impact as an SVG <picture> badge and fold the evidence.
 Adding --posted writes
 <dir>/body.md with a badge for the verdict and a plain-text
@@ -113,9 +113,6 @@ LABELS = {
         "execution_path": "発生経路",
         "basis": "根拠",
         "reproduction": "再現",
-        "evidence": "証拠",
-        "reproduced": "再現済み",
-        "traced": "コードの追跡のみ",
         "and": "と",
         "other_locations": "他の該当箇所",
         "notes": "補足",
@@ -135,9 +132,6 @@ LABELS = {
         "execution_path": "Execution path",
         "basis": "Basis",
         "reproduction": "Reproduction",
-        "evidence": "Evidence",
-        "reproduced": "Reproduced",
-        "traced": "Traced in code only",
         "and": " and ",
         "other_locations": "Other locations",
         "notes": "Notes",
@@ -346,9 +340,7 @@ def _location(finding: Finding) -> str:
 
 
 def _assessment(finding: Finding, language: str, *, badges: bool) -> str:
-    """Render the assessment line that follows a finding's heading.
-
-    The chat also names the kind of evidence, since it leaves the evidence out.
+    """Render the impact line that follows a finding's heading.
 
     Args:
         finding: A validated finding.
@@ -359,7 +351,7 @@ def _assessment(finding: Finding, language: str, *, badges: bool) -> str:
     if badges:
         return _localized_badge("impact", impact, language)
     lb = LABELS[language]
-    return f"{lb['impact']}: {lb[impact]} / {lb['evidence']}: {lb[finding['proof']]}"
+    return f"{lb['impact']}: {lb[impact]}"
 
 
 def _localized_badge(kind: str, level: str, language: str) -> str:
