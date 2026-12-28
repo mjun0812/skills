@@ -6,7 +6,7 @@
 #   fetch_prior_findings.sh --repo <owner/repo> --pr <number>
 #
 # Output: JSON array, oldest thread first:
-#   [{"thread_id", "review_id", "is_resolved", "path", "line", "created_at", "finding",
+#   [{"thread_id", "review_id", "is_resolved", "path", "line", "url", "created_at", "finding",
 #     "replies": [{"author", "created_at", "body"}]}]
 
 set -euo pipefail
@@ -64,7 +64,7 @@ while :; do
                 path
                 originalLine
                 comments(first: 50) {
-                  nodes { author { login } body createdAt pullRequestReview { fullDatabaseId } }
+                  nodes { author { login } body createdAt url pullRequestReview { fullDatabaseId } }
                 }
               }
             }
@@ -82,6 +82,7 @@ while :; do
         is_resolved: .isResolved,
         path: .path,
         line: .originalLine,
+        url: .comments.nodes[0].url,
         created_at: .comments.nodes[0].createdAt,
         finding: .comments.nodes[0].body,
         replies: [ .comments.nodes[1:][] | {

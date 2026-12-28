@@ -114,7 +114,7 @@ Skill toolで`snapshot-review`を呼び、Claimを起動させて次の入力を
 
 - VerdictとPhase 3.1で決まるGitHub API event
 - `<review-temp-dir>/report.md`の全文
-- 投稿後にdismissする既存レビュー件数とresolveする既存thread件数
+- 投稿後に片付ける(dismissまたは折りたたむ)既存レビュー件数とresolveする既存thread件数
 
 「修正して再提示」は`findings.json`へ反映して手順4から再実行、「キャンセル」はPhase 3を省きPhase 4へ進む。
 
@@ -146,12 +146,12 @@ bash "<skill-dir>/scripts/post_review.sh" \
   --out-dir "<review-temp-dir>"
 ```
 
-#### Phase 3.3: 既存レビューのdismissとthreadのresolve
+#### Phase 3.3: 既存レビューの片付けとthreadのresolve
 
 Phase 3.2の投稿成功後だけ実行する(対象ID一覧が空ならscriptを呼ばない)。
 
 ```bash
-bash "<skill-dir>/scripts/dismiss_my_reviews.sh" \
+bash "<skill-dir>/scripts/retire_my_reviews.sh" \
   --repo "<owner/repo>" --pr "<number>" \
   --review-id "<id1>" --review-id "<id2>"
 
@@ -165,4 +165,4 @@ bash "<skill-dir>/scripts/resolve_review_threads.sh" \
 
 - `report.md`全文
 - レビューURL(head更新で`COMMENT`投稿した旨、または未投稿なら理由)
-- dismissしたレビュー件数とresolveしたthread件数(Phase 3.3実行時のみ)
+- dismiss・折りたたみをしたレビュー件数とresolveしたthread件数(Phase 3.3実行時のみ)

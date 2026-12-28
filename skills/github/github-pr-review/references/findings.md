@@ -29,6 +29,7 @@
 | `basis`                 | string[]                    | `claim`で必須。PR本文の該当記述の引用                                                                                            |
 | `other_locations`       | string[]                    | 任意。同じ問題を持つ他の`file:line`                                                                                              |
 | `notes`                 | string[]                    | 任意。変更前や踏襲元との比較など判断に役立つ補足事実                                                                             |
+| `previous_url`          | string                      | 前回の指摘が直っていない場合に必須。`snapshot-review`が返した元の指摘のURL                                                       |
 | `completion_conditions` | `(string\|{text, note})[]`  | 1件以上。実装方法ではなく解消を判断できる状態を1条件1文で書く(補足ありだけ`{text, note}`)                                        |
 
 ## 記述規則

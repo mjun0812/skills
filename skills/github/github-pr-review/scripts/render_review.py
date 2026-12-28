@@ -77,6 +77,7 @@ class Finding(TypedDict):
     basis: NotRequired[list[str]]
     other_locations: NotRequired[list[str]]
     notes: NotRequired[list[str]]
+    previous_url: NotRequired[str]
     completion_conditions: list[str | Condition]
 
 
@@ -110,6 +111,8 @@ LABELS = {
         "count": "指摘が{count}件あります。",
         "no_findings": "指摘はありません。",
         "same_problem": "同じ問題",
+        "unfixed": "前回から未修正",
+        "previous": "[前回の指摘]({url})が、まだ直っていません。",
         "target": "対象",
     },
     "en": {
@@ -129,6 +132,8 @@ LABELS = {
         "count": "Findings: {count}.",
         "no_findings": "No findings.",
         "same_problem": "Same problem",
+        "unfixed": "not fixed since the last review",
+        "previous": "The [previous finding]({url}) has not been fixed yet.",
         "target": "Reviewed commit",
     },
 }
@@ -270,6 +275,10 @@ def validate(data: object, language: str) -> list[str]:
         for key in ("other_locations", "notes"):
             if key in f and not _is_str_list(f[key]):
                 errors.append(f"{where}.{key}: must be a list of non-empty strings")
+        if "previous_url" in f and not (
+            isinstance(f["previous_url"], str) and f["previous_url"].strip()
+        ):
+            errors.append(f"{where}.previous_url: must be a non-empty string")
         conditions = f.get("completion_conditions")
         if not (
             isinstance(conditions, list)
@@ -352,7 +361,10 @@ def _details(finding: Finding, lb: dict[str, str]) -> list[str]:
         finding: A validated finding.
         lb: The labels of the output language.
     """
-    parts = [
+    parts = []
+    if "previous_url" in finding:
+        parts.append(lb["previous"].format(url=finding["previous_url"]))
+    parts += [
         finding["problem"].strip(),
         f"**{lb['completion_conditions']}**\n\n{_conditions(finding)}",
     ]
@@ -454,6 +466,8 @@ def _table(
         number = f"[{n}]({urls[n]})" if n in urls else str(n)
         # A pipe or a line break in a cell would end it early.
         summary = " ".join(f["summary"].split()).replace("|", "\\|")
+        if "previous_url" in f:
+            summary += f" (**{lb['unfixed']}**)"
         lines.append(f"| {number} | {_location(f)} | {summary} |")
     return "\n".join(lines)
 
@@ -479,7 +493,8 @@ def render_report(data: Document, findings: list[Finding]) -> str:
     for n, f in enumerate(findings, start=1):
         conditions = _sentences(f["completion_conditions"], language)
         lines = [
-            f"**{n}. {f['summary']}**",
+            f"**{n}. {f['summary']}**"
+            + (f" ({lb['unfixed']})" if "previous_url" in f else ""),
             _location(f),
             f["problem"].strip(),
             f"→ **{lb['completion_conditions']}**: {conditions}",
