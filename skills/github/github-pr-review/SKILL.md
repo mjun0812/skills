@@ -96,7 +96,7 @@ Skill toolで`snapshot-review`を呼び、Claimを起動させて次の入力を
    ```
 
 2. [確定指摘の書き方とfindings.json](references/findings.md)に従い、確定指摘を出力言語で校正して`<review-temp-dir>/findings.json`へ書き出す(件数・順序・採否・意味・対象範囲・`path` / `line` / `side`は変えない。確定指摘の内部レコードも保持する)
-   - `baseline`と`prBaseline`が異なる場合だけ、`side`が`LEFT`の指摘を、原因に最も近いhead側の行へ移して`RIGHT`にする(GitHubの`LEFT`の行番号はPR全体のdiffのもので、今回のdiffとは一致しないため)。また、対象が前回レビューしたcommitより後の変更と、まだ直っていない以前の指摘であることを`notes`へ1行で書く
+   - `baseline`と`prBaseline`が異なる場合だけ、`side`が`LEFT`の指摘を、原因に最も近いhead側の行へ移して`RIGHT`にする(GitHubの`LEFT`の行番号はPR全体のdiffのもので、今回のdiffとは一致しないため)。また、前回レビューしたcommitより後の変更を対象にし、前回の指摘と、それより前の未解決の指摘が直ったかを確かめたことを`notes`へ1行で書く
 3. **公開境界**: public repositoryへ投稿するとき、private(internal含む) repositoryの情報を書かない(公開状態不明ならprivate扱い)。repository名・番号・URL・branch・固有パス・固有名詞を伏せ、確認した事実だけ残す
 4. レポート(`report.md`)とinline comments(`comments.json`)を生成し、標準出力のVerdictを受け取る(検証エラー時は`findings.json`を直して再実行)
 
