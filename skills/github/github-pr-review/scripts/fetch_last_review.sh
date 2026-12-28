@@ -7,7 +7,7 @@
 #     --prior-findings <output of fetch_prior_findings.sh>
 #
 # Output: null without such a review, otherwise a JSON object:
-#   {"commit": sha the review covered, "url", "body", "threads": [prior findings]}
+#   {"commit": sha the review covered, "baseline": sha the PR started at then, or null, "url", "body", "threads": [prior findings]}
 # The body carries the details of findings that got no inline comment, so the
 # threads alone do not hold every finding.
 
@@ -52,11 +52,11 @@ gh api "repos/${REPO}/pulls/${PR}/reviews?per_page=100" --paginate --jq '.[]' |
         map(select(.user.login == $viewer and .state != "PENDING")
             | . as $review
             | .body
-            | capture("Reviewed by .+ at (?<commit>[0-9a-f]{40})\\s*$")
+            | capture("Reviewed by .+ at (?<commit>[0-9a-f]{40})( from (?<baseline>[0-9a-f]{40}))?\\s*$")
             | . + {id: $review.id, url: $review.html_url, body: $review.body})
         | last
         | if . == null then null
           else . as $last
-            | {commit, url, body, threads: [$prior[0][] | select(.review_id == $last.id)]}
+            | {commit, baseline, url, body, threads: [$prior[0][] | select(.review_id == $last.id)]}
           end
     '

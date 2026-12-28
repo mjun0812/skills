@@ -19,6 +19,7 @@ snapshotの作成・削除と結果の出力・投稿は呼び出し元が行い
 | -------------------------- | ------------------------------------------ |
 | `<target-kind>`            | 対象種別                                   |
 | `<change-description>`     | 変更目的・説明                             |
+| `<review-scope>`           | レビュー対象の範囲についての補足           |
 | `<spec-file>`              | 完了条件を書いた仕様のファイルパス         |
 | `<changed-files-file>`     | 変更ファイル一覧のファイルパス             |
 | `<diff-file>`              | diffのファイルパス                         |
@@ -57,6 +58,7 @@ Finder 2体を並列にSubAgentとして起動する。呼び出し元がClaim�
 - 対象種別: <target-kind>
 - 変更目的・説明: <change-description>
 - 変更の意図: <intent>
+- 対象の範囲: <review-scope>
 - 変更ファイル一覧: <changed-files-file>
 - diff: <diff-file>
 - 変更履歴: <change-history>
@@ -99,6 +101,7 @@ Finder 2体を並列にSubAgentとして起動する。呼び出し元がClaim�
 対象変更:
 - 対象種別: <target-kind>
 - 変更目的・説明: <change-description>
+- 対象の範囲: <review-scope>
 - 変更ファイル一覧: <changed-files-file>
 - diff: <diff-file>
 - snapshotの絶対パス: <snapshot-path>
@@ -112,7 +115,7 @@ Finder 2体を並列にSubAgentとして起動する。呼び出し元がClaim�
 ```
 
 - `<candidate-type>`には`Finder`か`Claim`、`<candidate>`には候補1件の全文、`<related-thread>`にはPhase 3で見つけた以前の指摘と返信(無ければ`なし`)を入れる。Claim候補で`<spec-file>`がある場合は「対象変更」に`- 仕様: <spec-file>`を足す。
-- `<open-findings-file>`から加えた候補(まとめたものを含む)では、「対象変更」のbaseline識別子を`<open-findings-baseline>`に、変更ファイル一覧とdiffを「snapshotで`git diff <open-findings-baseline> <head-id>`を実行して読む」に替える。前回の指摘は今回のdiffより前の変更が原因なので、今回のdiffだけでは「対象変更が導入していない」と誤って反証されるためである。
+- `<open-findings-file>`から加えた候補(まとめたものを含む)では、「対象変更」のbaseline識別子を`<open-findings-baseline>`に、変更ファイル一覧とdiffを「snapshotで`git diff <open-findings-baseline> <head-id>`を実行して読む」に、対象の範囲を`なし`に替える。前回の指摘は今回のdiffより前の変更が原因なので、今回の範囲のままでは「対象外」「対象変更が導入していない」と誤って反証されるためである。
 - `confirmed`だけを確定指摘とし、`refuted`と`uncertain`は破棄する。
 
 ### Phase 5: 呼び出し元へ戻る

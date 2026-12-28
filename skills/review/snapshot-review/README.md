@@ -18,6 +18,7 @@ The calling skill passes the following values. A value that is not passed is tre
 | ----------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | Target kind                   | `GitHub PR #123`, `Local branch changes`, and so on                                                                     |
 | Purpose and description       | The PR title and body, a commit message, and so on                                                                      |
+| Scope                         | A note when the review covers only part of the change                                                                   |
 | Spec                          | Path of a spec file that lists the completion criteria                                                                  |
 | Changed files                 | File path                                                                                                               |
 | Diff                          | File path                                                                                                               |

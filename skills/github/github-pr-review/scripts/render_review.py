@@ -88,6 +88,7 @@ class Document(TypedDict):
     reviewer: str
     model: str
     commit: str
+    baseline: str
     summary: str
     notes: NotRequired[list[str]]
     findings: list[Finding]
@@ -208,7 +209,7 @@ def validate(data: object, language: str) -> list[str]:
             f"language: must be {language!r}, decided from the PR title and body; "
             "rewrite every text field in that language"
         )
-    for key in ("reviewer", "model", "commit", "summary"):
+    for key in ("reviewer", "model", "commit", "baseline", "summary"):
         if not (isinstance(data.get(key), str) and data[key].strip()):
             errors.append(f"{key}: must be a non-empty string")
     if "notes" in data and not _is_str_list(data["notes"]):
@@ -561,9 +562,11 @@ def render_body(
                 *_details(f, lb),
             ]
         )
-    # GitHub links a bare full SHA and displays its short form.
+    # GitHub links a bare full SHA and displays its short form. The next review
+    # reads both from here to decide its range (fetch_last_review.sh).
     parts.append(
-        f"---\n\nReviewed by {data['reviewer']} ({data['model']}) at {data['commit']}"
+        f"---\n\nReviewed by {data['reviewer']} ({data['model']})"
+        f" at {data['commit']} from {data['baseline']}"
     )
     return "\n\n".join(parts) + "\n"
 

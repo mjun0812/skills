@@ -10,6 +10,7 @@
 | `reviewer` | string    | レビュワー名(Claude Codeは`Claude`)                          |
 | `model`    | string    | system promptにある実行中model名                             |
 | `commit`   | string    | 対象の`<latest-commit-sha>`                                  |
+| `baseline` | string    | `<pr-baseline-sha>`                                          |
 | `summary`  | string    | PRの変更内容だけを1〜2文で書く(レビュー結果や件数は書かない) |
 | `notes`    | string[]  | 任意。CI失敗時に1行追加                                      |
 | `findings` | finding[] | 確定指摘(0件なら空配列)                                      |
@@ -46,6 +47,7 @@
   "reviewer": "Claude",
   "model": "Opus 5.5",
   "commit": "0123456789abcdef0123456789abcdef01234567",
+  "baseline": "89abcdef0123456789abcdef0123456789abcdef",
   "summary": "session refresh を logout と独立した非同期処理に分離する。",
   "notes": ["CI: `test (unit)` が失敗している"],
   "findings": [

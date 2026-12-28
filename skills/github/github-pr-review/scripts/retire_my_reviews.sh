@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Retire the authenticated user's earlier reviews on a PR once a new review
+# Retire the earlier reviews this skill posted on a PR once a new review
 # replaces them.
 #
 # Usage:
@@ -9,10 +9,11 @@
 #     --review-id <id> [--review-id <id>]...
 #
 # Behavior:
-#   - Dismisses the reviews that approved or requested changes. GitHub refuses
-#     to dismiss a review posted as a comment, such as a self review.
-#   - Folds the reviews this skill posted as outdated, whatever their state.
-#     Reviews the user wrote by hand stay open.
+#   - Folds the reviews as outdated, and dismisses the ones that approved or
+#     requested changes. GitHub refuses to dismiss a review posted as a
+#     comment, such as a self review.
+#   - Leaves the reviews the user wrote by hand as they are, because the new
+#     review does not check whether their findings were fixed.
 #   - Touches exactly the review IDs passed with --review-id. Pass IDs captured
 #     before posting the replacement review so that the new one stays intact.
 #
@@ -56,25 +57,24 @@ for review_id in "${REVIEW_IDS[@]}"; do
     # The footer render_review.py writes marks the reviews this skill posted.
     IFS=$'\t' read -r state node_id is_ours < <(
         gh api "repos/${REPO}/pulls/${PR}/reviews/${review_id}" \
-            --jq '[.state, .node_id, (.body | test("Reviewed by .+ at [0-9a-f]{40}\\s*$"))] | @tsv'
+            --jq '[.state, .node_id, (.body | test("Reviewed by .+ at [0-9a-f]{40}"))] | @tsv'
     )
+    [[ $is_ours == true ]] || continue
     if [[ $state == APPROVED || $state == CHANGES_REQUESTED ]]; then
         gh api -X PUT \
             "repos/${REPO}/pulls/${PR}/reviews/${review_id}/dismissals" \
             -f message="Superseded by new review" > /dev/null
         DISMISSED_COUNT=$((DISMISSED_COUNT + 1))
     fi
-    if [[ $is_ours == true ]]; then
-        # shellcheck disable=SC2016 # GraphQL variable, not a shell expansion.
-        gh api graphql \
-            -f query='mutation($id: ID!) {
-              minimizeComment(input: {subjectId: $id, classifier: OUTDATED}) {
-                minimizedComment { isMinimized }
-              }
-            }' \
-            -f id="$node_id" > /dev/null
-        FOLDED_COUNT=$((FOLDED_COUNT + 1))
-    fi
+    # shellcheck disable=SC2016 # GraphQL variable, not a shell expansion.
+    gh api graphql \
+        -f query='mutation($id: ID!) {
+          minimizeComment(input: {subjectId: $id, classifier: OUTDATED}) {
+            minimizedComment { isMinimized }
+          }
+        }' \
+        -f id="$node_id" > /dev/null
+    FOLDED_COUNT=$((FOLDED_COUNT + 1))
 done
 
 echo "Dismissed ${DISMISSED_COUNT} and folded ${FOLDED_COUNT} review(s)." >&2

@@ -8,7 +8,7 @@
 #     --base-ref <fetched base branch ref> \
 #     --head <head commit sha> \
 #     --out-dir <dir> \
-#     [--since <commit sha the last review covered>]
+#     [--last-review <output of fetch_last_review.sh>]
 #
 # Behavior:
 #   - The baseline starts at the merge-base of --base-ref and --head, so
@@ -17,17 +17,18 @@
 #   - If the head of another open PR sits between that merge-base and
 #     --head (a stacked PR whose dependency is not merged yet), the nearest
 #     such head becomes the baseline and its changes are left to that PR.
-#   - With --since, the baseline moves up to that commit so that only later
-#     changes are covered. It is ignored when there are none, when the branch
-#     was rewritten, or when base or dependency changes were merged in since,
-#     because the diff would then include changes that are not the PR's.
+#   - With --last-review, the baseline moves up to the commit that review
+#     covered so that only later changes are covered. The whole PR is covered
+#     instead when there are none, when the branch was rewritten, or when the
+#     PR no longer starts where it did in that review, because changes that no
+#     review covered may have become part of the PR.
 #   - Writes <out-dir>/diff.patch, <out-dir>/changed-files.txt (name-status)
 #     and <out-dir>/commits.txt (one commit per line) for that range.
 #
 # Prints a JSON object to stdout:
 #   {"mergeBase": sha, "prBaseline": sha, "baseline": sha, "dependencyPr": number|null}
 # prBaseline is where the whole PR starts. It differs from baseline only when
-# --since took effect.
+# --last-review took effect.
 
 set -euo pipefail
 
@@ -36,7 +37,7 @@ PR=""
 BASE_REF=""
 HEAD=""
 OUT_DIR=""
-SINCE=""
+LAST_REVIEW=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
@@ -60,8 +61,8 @@ while [[ $# -gt 0 ]]; do
         OUT_DIR="$2"
         shift 2
         ;;
-    --since)
-        SINCE="$2"
+    --last-review)
+        LAST_REVIEW="$2"
         shift 2
         ;;
     *)
@@ -97,11 +98,14 @@ done < <(gh pr list --repo "$REPO" --state open --limit 200 \
     --json number,headRefOid --jq '.[] | [.number, .headRefOid] | @tsv')
 
 BASELINE="$PR_BASELINE"
-if [[ -n $SINCE && $SINCE != "$HEAD" ]] &&
-    git cat-file -e "${SINCE}^{commit}" 2> /dev/null &&
-    git merge-base --is-ancestor "$SINCE" "$HEAD" &&
-    git merge-base --is-ancestor "$PR_BASELINE" "$SINCE"; then
-    BASELINE="$SINCE"
+if [[ -n $LAST_REVIEW ]]; then
+    SINCE=$(jq -r '.commit // empty' "$LAST_REVIEW")
+    LAST_PR_BASELINE=$(jq -r '.baseline // empty' "$LAST_REVIEW")
+    if [[ -n $SINCE && $SINCE != "$HEAD" && $LAST_PR_BASELINE == "$PR_BASELINE" ]] &&
+        git cat-file -e "${SINCE}^{commit}" 2> /dev/null &&
+        git merge-base --is-ancestor "$SINCE" "$HEAD"; then
+        BASELINE="$SINCE"
+    fi
 fi
 
 mkdir -p "$OUT_DIR"

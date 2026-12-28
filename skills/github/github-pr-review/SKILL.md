@@ -37,7 +37,7 @@ PRのhead commitを専用worktreeへcheckoutし、Skill toolで`snapshot-review`
 bash "<skill-dir>/scripts/fetch_prior_findings.sh" --repo "<owner/repo>" --pr "<number>"
 ```
 
-出力はPhase 1.3で`<review-temp-dir>/prior-findings.json`へ保存し、未resolve(`is_resolved == false`)のthread IDを`<existing-thread-ids>`、既存レビューIDを`<existing-review-ids>`として控える。
+出力はPhase 1.3で`<review-temp-dir>/prior-findings.json`へ保存し、このskillが投稿した未resolveのthread(`by_skill == true`かつ`is_resolved == false`)のIDを`<existing-thread-ids>`、既存レビューIDを`<existing-review-ids>`として控える。
 
 #### Phase 1.3: worktreeと入力ファイルの準備
 
@@ -51,16 +51,16 @@ bash "<skill-dir>/scripts/fetch_last_review.sh" --repo "<owner/repo>" --pr "<num
   --prior-findings "<review-temp-dir>/prior-findings.json" > "<review-temp-dir>/last-review.json"
 ```
 
-5. レビュー範囲・diff・変更ファイル・履歴を出力し、標準出力JSONの`baseline`を`<baseline-sha>`、`prBaseline`を`<pr-baseline-sha>`として控える。前回のレビューがあり`--full`でなければ、`last-review.json`の`commit`を`--since`へ渡す
+5. レビュー範囲・diff・変更ファイル・履歴を出力し、標準出力JSONの`baseline`を`<baseline-sha>`、`prBaseline`を`<pr-baseline-sha>`として控える。`--full`でなければ`--last-review`を渡す
 
 ```bash
 bash "<skill-dir>/scripts/resolve_review_range.sh" \
   --repo "<owner/repo>" --pr "<number>" \
   --base-ref "<fetched-base-ref>" --head "<latest-commit-sha>" \
-  --out-dir "<review-temp-dir>" [--since "<last-review-commit>"]
+  --out-dir "<review-temp-dir>" [--last-review "<review-temp-dir>/last-review.json"]
 ```
 
-`<pr-title-and-body>`の末尾へ、当てはまるものを1行ずつ追記する。
+当てはまるものを1行ずつ書き、`<review-scope>`とする(無ければ`なし`)。
 
 - 積み上げPRで`dependencyPr`が返った: 依存PRの変更はレビュー対象外とする
 - `baseline`と`prBaseline`が異なる: 今回の対象は`<baseline-sha>`より後の変更だけで、本文はPR全体の説明なので、対象外の変更についての主張は確かめない
@@ -75,6 +75,7 @@ Skill toolで`snapshot-review`を呼び、Claimを起動させて次の入力を
 | -------------------------- | ------------------------------------------------------------ |
 | `<target-kind>`            | `GitHub PR #<number>`                                        |
 | `<change-description>`     | `<pr-title-and-body>`                                        |
+| `<review-scope>`           | Phase 1.3で書いた`<review-scope>`                            |
 | `<changed-files-file>`     | `<review-temp-dir>/changed-files.txt`                        |
 | `<diff-file>`              | `<review-temp-dir>/diff.patch`                               |
 | `<change-history>`         | `<review-temp-dir>/commits.txt`                              |

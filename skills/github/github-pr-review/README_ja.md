@@ -29,7 +29,7 @@ GitHubのPull Requestを敵対的にコードレビューし、検証を通過�
 
 - 1回の実行で扱うPRは1件だけ。PR headを専用worktreeにdetachedでcheckoutし、レビューはこのsnapshotだけを読む。
 - レビュー範囲は`scripts/resolve_review_range.sh`が決める。base branchとのmerge-baseからPR headまでを対象にし、未mergeの別のopen PRに積み上げたPRでは、そのPRのheadから先だけを対象にする。diffなどの大きな入力は一時directoryのファイルで渡す。
-- 同じPRを再びレビューするときは、前回レビューしたcommitより後の変更だけから新しい指摘を探し、前回の指摘が直ったかを1件ずつ確かめる。直っていない指摘は、「前回から未修正」の印と前回の指摘へのリンクを付けて投稿し直す。初回に見落とした問題は拾わないので、全体を見直すには`--full`を付ける。前回から新しいcommitが無い、履歴が書き換えられた、base branchや依存PRの変更を取り込んだ、のどれかに当たれば、PR全体をレビューする。前回のレビューは`scripts/fetch_last_review.sh`が、review本文の末尾にあるcommitから見つける。
+- 同じPRを再びレビューするときは、前回レビューしたcommitより後の変更だけから新しい指摘を探し、前回の指摘が直ったかを1件ずつ確かめる。直っていない指摘は、「前回から未修正」の印と前回の指摘へのリンクを付けて投稿し直す。初回に見落とした問題は拾わないので、全体を見直すには`--full`を付ける。前回から新しいcommitが無い、履歴が書き換えられた、base branchや依存PRの変更によってPRの起点が変わった、のどれかに当たれば、PR全体をレビューする。前回のレビューは`scripts/fetch_last_review.sh`が、review本文の末尾にあるcommitと起点から見つける。
 - レビューは[`snapshot-review`](../../review/snapshot-review/README_ja.md) skillが行う。PRのタイトルと本文、変更履歴、diff、snapshot、失敗したCIの結果、以前の指摘を渡し、確定指摘を受け取る。Claimは常に起動させる。
 - チャット用の`report.md`は、結論(指摘の件数)、指摘、レビューしたcommitの順に載せる。各指摘には場所、問題、完了条件を載せる。番号はGitHubのinline commentと同じである。
 - GitHubへ投稿する`body.md`では、`# PR Review`の直下に概要文を置き、次に判定を載せる。
@@ -44,7 +44,7 @@ GitHubのPull Requestを敵対的にコードレビューし、検証を通過�
 - 投稿前に、Verdict、チャット用レポート、片付けるreviewとresolveするthreadの件数を提示し、投稿・修正して再提示・キャンセルを確認する。`--auto`ではこの確認を省く。
 - 投稿は`scripts/post_review.sh`で行う。inline commentを下書きのreviewとして先に作り、そのURLへリンクする一覧表を本文にして公開する。公開前に失敗した場合は下書きを削除する。diffに含まれない`(path, line, side)`の指摘はinline commentにできないため、詳細をreview本文に載せる。
 - self reviewでは、自分のPRにはapproveやrequest changesを投稿できないため、`COMMENT` eventで投稿する。本文のVerdict表記は変えない。
-- 投稿に成功した後に限り、同じreviewerの以前のreviewを`scripts/retire_my_reviews.sh`で片付け、そのthreadをresolve(`scripts/resolve_review_threads.sh`)する。approveとrequest changesのreviewはdismissし、このskillが投稿したreviewはoutdatedとして折りたたむ。手で書いたreviewは折りたたまない。投稿に失敗した場合は何もしない。
+- 投稿に成功した後に限り、このskillが投稿した以前のreviewを`scripts/retire_my_reviews.sh`で片付け、そのthreadをresolve(`scripts/resolve_review_threads.sh`)する。outdatedとして折りたたみ、approveとrequest changesのreviewはdismissもする。手で書いたreviewとthreadは、直ったかを確かめていないので、そのまま残す。投稿に失敗した場合は何もしない。
 - レビュー中にPRのheadが進んだ場合は、確定指摘をレビューしたcommitに対する`COMMENT`として投稿し、以前のreviewには手を付けない。指摘が0件なら何も投稿しない。
 - worktree、一時ref、一時directoryは、中断した場合も含めて最後に削除する。
 - public repositoryへ投稿するレビューには、private repositoryの情報を書かない。
