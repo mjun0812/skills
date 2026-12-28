@@ -16,7 +16,7 @@
 # run with. <dir> must hold the comments.json it wrote; this script writes
 # posted.json and body.md there.
 #
-# To dismiss existing reviews, use scripts/dismiss_my_reviews.sh separately.
+# To retire existing reviews, use scripts/retire_my_reviews.sh separately.
 # To resolve threads replaced by this review, use scripts/resolve_review_threads.sh.
 #
 # - The inline comments are created in a pending review first, so their URLs

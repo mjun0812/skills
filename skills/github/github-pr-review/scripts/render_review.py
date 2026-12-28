@@ -9,21 +9,16 @@ Usage:
 
 <pr.md> holds the PR title and body. Without --findings, prints the output
 language (ja or en) decided from it. With --findings, writes <dir>/report.md
-and <dir>/comments.json. report.md is the chat report: the
-conclusion, the required changes, then one line per reference finding, without
-evidence. The inline comments
-in comments.json show impact as an SVG <picture> badge and fold the evidence.
-Adding --posted writes
-<dir>/body.md with a badge for the verdict and a plain-text
-table that links to the inline comments in <posted.json>. Findings without
-posted comments keep their details in the body, including their badges and
-folded evidence.
+and <dir>/comments.json. report.md is the chat report: the conclusion, then
+the findings without evidence. The inline comments in comments.json fold the
+evidence. Adding --posted writes <dir>/body.md with a badge for the verdict and
+a plain-text table that links to the inline comments in <posted.json>. Findings
+without posted comments keep their details in the body, including their folded
+evidence.
 
-Each run prints the verdict (APPROVE or REQUEST_CHANGES) to stdout. A finding
-decides the verdict when its impact is high, or when its impact is medium and
-the code reproduced it; every other finding is listed without changing the
-verdict. Validation errors, including a language that does not match the
-PR text, are printed to stderr, one per line, with exit code 2.
+Each run prints the verdict to stdout: REQUEST_CHANGES with one or more
+findings, otherwise APPROVE. Validation errors, including a language that does
+not match the PR text, are printed to stderr, one per line, with exit code 2.
 
 The findings JSON is documented in references/findings.md. Every layout
 decision (ordering, numbering, field labels, footers) lives here so the
@@ -39,7 +34,6 @@ from typing import NotRequired, TypedDict, cast
 
 ORIGINS = ("finder", "claim")
 PROOFS = ("reproduced", "traced")
-IMPACTS = ("high", "medium", "low")
 SIDES = ("RIGHT", "LEFT")
 BADGE_BASE_URL = (
     "https://raw.githubusercontent.com/mjun0812/skills/main/assets/github-pr-review"
@@ -76,7 +70,6 @@ class Finding(TypedDict):
     path: str
     line: int
     side: NotRequired[str]
-    impact: str
     summary: str
     problem: str
     execution_path: NotRequired[list[str]]
@@ -84,6 +77,7 @@ class Finding(TypedDict):
     basis: NotRequired[list[str]]
     other_locations: NotRequired[list[str]]
     notes: NotRequired[list[str]]
+    previous_url: NotRequired[str]
     completion_conditions: list[str | Condition]
 
 
@@ -94,6 +88,7 @@ class Document(TypedDict):
     reviewer: str
     model: str
     commit: str
+    baseline: str
     summary: str
     notes: NotRequired[list[str]]
     findings: list[Finding]
@@ -105,10 +100,6 @@ LABELS = {
         "findings": "指摘事項",
         "none": "なし",
         "finding_heading": "指摘{number}.",
-        "high": "高",
-        "medium": "中",
-        "low": "低",
-        "impact": "影響",
         "location": "場所",
         "finding": "指摘",
         "execution_path": "発生経路",
@@ -118,13 +109,11 @@ LABELS = {
         "other_locations": "他の該当箇所",
         "notes": "補足",
         "completion_conditions": "完了条件",
-        "required": "要修正",
-        "reference": "参考",
-        "required_count": "要修正が{count}件あります。",
-        "besides": "ほかに",
-        "no_required": "要修正の指摘はありません。",
-        "reference_count": "参考が{count}件あります。",
+        "count": "指摘が{count}件あります。",
+        "no_findings": "指摘はありません。",
         "same_problem": "同じ問題",
+        "unfixed": "前回から未修正",
+        "previous": "[前回の指摘]({url})が、まだ直っていません。",
         "target": "対象",
     },
     "en": {
@@ -132,10 +121,6 @@ LABELS = {
         "findings": "Findings",
         "none": "N/A",
         "finding_heading": "Finding {number}.",
-        "high": "High",
-        "medium": "Medium",
-        "low": "Low",
-        "impact": "Impact",
         "location": "Location",
         "finding": "Finding",
         "execution_path": "Execution path",
@@ -145,13 +130,11 @@ LABELS = {
         "other_locations": "Other locations",
         "notes": "Notes",
         "completion_conditions": "Completion condition",
-        "required": "Required changes",
-        "reference": "For reference",
-        "required_count": "Required changes: {count}.",
-        "besides": "",
-        "no_required": "No required changes.",
-        "reference_count": "For reference: {count}.",
+        "count": "Findings: {count}.",
+        "no_findings": "No findings.",
         "same_problem": "Same problem",
+        "unfixed": "not fixed since the last review",
+        "previous": "The [previous finding]({url}) has not been fixed yet.",
         "target": "Reviewed commit",
     },
 }
@@ -226,7 +209,7 @@ def validate(data: object, language: str) -> list[str]:
             f"language: must be {language!r}, decided from the PR title and body; "
             "rewrite every text field in that language"
         )
-    for key in ("reviewer", "model", "commit", "summary"):
+    for key in ("reviewer", "model", "commit", "baseline", "summary"):
         if not (isinstance(data.get(key), str) and data[key].strip()):
             errors.append(f"{key}: must be a non-empty string")
     if "notes" in data and not _is_str_list(data["notes"]):
@@ -266,8 +249,6 @@ def validate(data: object, language: str) -> list[str]:
         for key in ("path", "summary", "problem"):
             if not (isinstance(f.get(key), str) and f[key].strip()):
                 errors.append(f"{where}.{key}: must be a non-empty string")
-        if f.get("impact") not in IMPACTS:
-            errors.append(f"{where}.impact: must be one of {list(IMPACTS)}")
         if not (isinstance(f.get("line"), int) and f["line"] >= 1):
             errors.append(f"{where}.line: must be an integer >= 1")
         if f.get("side", "RIGHT") not in SIDES:
@@ -295,6 +276,10 @@ def validate(data: object, language: str) -> list[str]:
         for key in ("other_locations", "notes"):
             if key in f and not _is_str_list(f[key]):
                 errors.append(f"{where}.{key}: must be a list of non-empty strings")
+        if "previous_url" in f and not (
+            isinstance(f["previous_url"], str) and f["previous_url"].strip()
+        ):
+            errors.append(f"{where}.previous_url: must be a non-empty string")
         conditions = f.get("completion_conditions")
         if not (
             isinstance(conditions, list)
@@ -356,12 +341,6 @@ def _location(finding: Finding) -> str:
     return f"{loc} (LEFT)" if finding.get("side") == "LEFT" else loc
 
 
-def _impact_badge(finding: Finding, language: str) -> str:
-    impact = finding["impact"]
-    lb = LABELS[language]
-    return _badge(f"impact-{impact}-{language}", f"{lb['impact']}: {lb[impact]}")
-
-
 def _badge(slug: str, alt: str) -> str:
     """Keep the tag on one line so CommonMark parses it as inline HTML."""
     return (
@@ -383,7 +362,10 @@ def _details(finding: Finding, lb: dict[str, str]) -> list[str]:
         finding: A validated finding.
         lb: The labels of the output language.
     """
-    parts = [
+    parts = []
+    if "previous_url" in finding:
+        parts.append(lb["previous"].format(url=finding["previous_url"]))
+    parts += [
         finding["problem"].strip(),
         f"**{lb['completion_conditions']}**\n\n{_conditions(finding)}",
     ]
@@ -428,14 +410,12 @@ def render_comments(
     Returns:
         One entry per finding with path, line, side, and body.
     """
-    language = data["language"]
-    lb = LABELS[language]
+    lb = LABELS[data["language"]]
     comments: list[dict[str, str | int]] = []
     for n, f in enumerate(findings, start=1):
         body = "\n\n".join(
             [
                 f"{n}: **{f['summary']}**",
-                _impact_badge(f, language),
                 *_details(f, lb),
                 "---",
                 f"Commented by {data['reviewer']} ({data['model']})",
@@ -480,21 +460,17 @@ def _table(
         lb: The labels of the output language.
     """
     lines = [
-        f"| # | {lb['location']} | {lb['finding']} | {lb['impact']} |",
-        "| --- | --- | --- | --- |",
+        f"| # | {lb['location']} | {lb['finding']} |",
+        "| --- | --- | --- |",
     ]
     for n, f in rows:
         number = f"[{n}]({urls[n]})" if n in urls else str(n)
         # A pipe or a line break in a cell would end it early.
         summary = " ".join(f["summary"].split()).replace("|", "\\|")
-        lines.append(f"| {number} | {_location(f)} | {summary} | {lb[f['impact']]} |")
+        if "previous_url" in f:
+            summary += f" (**{lb['unfixed']}**)"
+        lines.append(f"| {number} | {_location(f)} | {summary} |")
     return "\n".join(lines)
-
-
-def _needs_change(finding: Finding) -> bool:
-    return finding["impact"] == "high" or (
-        finding["impact"] == "medium" and finding["proof"] == "reproduced"
-    )
 
 
 def render_report(data: Document, findings: list[Finding]) -> str:
@@ -510,48 +486,25 @@ def render_report(data: Document, findings: list[Finding]) -> str:
     """
     language = data["language"]
     lb = LABELS[language]
-    numbered = list(enumerate(findings, start=1))
-    required = [(n, f) for n, f in numbered if _needs_change(f)]
-    reference = [(n, f) for n, f in numbered if not _needs_change(f)]
-
     conclusion = (
-        lb["required_count"].format(count=len(required))
-        if required
-        else lb["no_required"]
+        lb["count"].format(count=len(findings)) if findings else lb["no_findings"]
     )
-    lead = [f"**{conclusion}**"]
-    if reference:
-        besides = lb["besides"] if required else ""
-        lead.append(besides + lb["reference_count"].format(count=len(reference)))
-    parts = [" ".join(lead), *data.get("notes", [])]
+    parts = [f"**{conclusion}**", *data.get("notes", [])]
 
-    if required:
-        parts.append(f"**{lb['required']}**")
-    for n, f in required:
+    for n, f in enumerate(findings, start=1):
         conditions = _sentences(f["completion_conditions"], language)
         lines = [
-            f"**{n}. {f['summary']}** ({lb['impact']}: {lb[f['impact']]})",
+            f"**{n}. {f['summary']}**"
+            + (f" ({lb['unfixed']})" if "previous_url" in f else ""),
             _location(f),
             f["problem"].strip(),
             f"→ **{lb['completion_conditions']}**: {conditions}",
         ]
         if f.get("other_locations"):
-            lines.append(_same_problem(f, lb))
+            locations = ", ".join(f"`{loc}`" for loc in f["other_locations"])
+            lines.append(f"{lb['same_problem']}: {locations}")
         lines.extend(f"{lb['notes']}: {note}" for note in f.get("notes", []))
         parts.append("\n".join(lines))
-
-    if reference:
-        parts.append(f"**{lb['reference']}**")
-        items = []
-        for n, f in reference:
-            item = (
-                f"**{n}.** {f['summary']} ({lb['impact']}: {lb[f['impact']]})"
-                f" {_location(f)}"
-            )
-            if f.get("other_locations"):
-                item += f" / {_same_problem(f, lb)}"
-            items.append(item)
-        parts.append(_bullets(items))
 
     parts.append(f"{lb['target']}: `{data['commit'][:7]}`")
     return "\n\n".join(parts) + "\n"
@@ -567,11 +520,6 @@ def _sentences(conditions: list[str | Condition], language: str) -> str:
     return space.join(sentences)
 
 
-def _same_problem(finding: Finding, lb: dict[str, str]) -> str:
-    locations = ", ".join(f"`{loc}`" for loc in finding.get("other_locations", []))
-    return f"{lb['same_problem']}: {locations}"
-
-
 def render_body(
     data: Document,
     findings: list[Finding],
@@ -580,13 +528,12 @@ def render_body(
 ) -> str:
     """Render the findings table followed by the findings that need their details here.
 
-    This is the review body posted to GitHub, with SVG ``<picture>`` badges and
-    folded evidence.
+    This is the review body posted to GitHub, with an SVG ``<picture>`` badge for
+    the verdict and folded evidence.
 
     Args:
         data: The validated findings document.
-        findings: Findings already ordered and numbered by position, the
-            highest impact first.
+        findings: Findings already ordered and numbered by position.
         verdict: APPROVE or REQUEST_CHANGES.
         urls: Inline comment URLs by finding number. A finding missing here
             has no inline comment, so its details follow the table.
@@ -594,8 +541,7 @@ def render_body(
     Returns:
         The Markdown body.
     """
-    language = data["language"]
-    lb = LABELS[language]
+    lb = LABELS[data["language"]]
     numbered = list(enumerate(findings, start=1))
     parts = [
         "# PR Review",
@@ -613,13 +559,14 @@ def render_body(
             [
                 f"### {heading} {f['summary']}",
                 _location(f),
-                _impact_badge(f, language),
                 *_details(f, lb),
             ]
         )
-    # GitHub links a bare full SHA and displays its short form.
+    # GitHub links a bare full SHA and displays its short form. The next review
+    # reads both from here to decide its range (fetch_last_review.sh).
     parts.append(
-        f"---\n\nReviewed by {data['reviewer']} ({data['model']}) at {data['commit']}"
+        f"---\n\nReviewed by {data['reviewer']} ({data['model']})"
+        f" at {data['commit']} from {data['baseline']}"
     )
     return "\n\n".join(parts) + "\n"
 
@@ -667,13 +614,9 @@ def main() -> int:
 
     findings = sorted(
         data["findings"],
-        key=lambda f: (
-            IMPACTS.index(f["impact"]),
-            PROOFS.index(f["proof"]),
-            ORIGINS.index(f["origin"]),
-        ),
+        key=lambda f: (PROOFS.index(f["proof"]), ORIGINS.index(f["origin"])),
     )
-    verdict = "REQUEST_CHANGES" if any(map(_needs_change, findings)) else "APPROVE"
+    verdict = "REQUEST_CHANGES" if findings else "APPROVE"
     args.out_dir.mkdir(parents=True, exist_ok=True)
     if args.posted is None:
         (args.out_dir / "report.md").write_text(

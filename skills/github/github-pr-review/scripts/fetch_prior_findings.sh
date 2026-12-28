@@ -6,8 +6,9 @@
 #   fetch_prior_findings.sh --repo <owner/repo> --pr <number>
 #
 # Output: JSON array, oldest thread first:
-#   [{"thread_id", "is_resolved", "path", "line", "created_at", "finding",
+#   [{"thread_id", "review_id", "by_skill", "is_resolved", "path", "line", "url", "created_at", "finding",
 #     "replies": [{"author", "created_at", "body"}]}]
+# by_skill tells the findings this skill posted from the ones the user wrote by hand.
 
 set -euo pipefail
 
@@ -64,7 +65,7 @@ while :; do
                 path
                 originalLine
                 comments(first: 50) {
-                  nodes { author { login } body createdAt }
+                  nodes { author { login } body createdAt url pullRequestReview { fullDatabaseId body } }
                 }
               }
             }
@@ -78,9 +79,12 @@ while :; do
     | map(select(.comments.nodes[0].author.login == $viewer))
     | map({
         thread_id: .id,
+        review_id: (.comments.nodes[0].pullRequestReview.fullDatabaseId | tonumber),
+        by_skill: (.comments.nodes[0].pullRequestReview.body | test("Reviewed by .+ at [0-9a-f]{40}")),
         is_resolved: .isResolved,
         path: .path,
         line: .originalLine,
+        url: .comments.nodes[0].url,
         created_at: .comments.nodes[0].createdAt,
         finding: .comments.nodes[0].body,
         replies: [ .comments.nodes[1:][] | {

@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-commit済みの変更を別のagentにレビューさせ、要修正の指摘がなくなるまで、修正と再レビューを繰り返す。直すのは呼び出したagentで、レビューするagentはファイルを変更しない。1回だけのレビューには[`self-review`](../../review/self-review/README_ja.md)を、PRに付いたレビューコメントへの対応には[`github-pr-fix`](../../github/github-pr-fix/README_ja.md)を使う。
+commit済みの変更を別のagentにレビューさせ、指摘がなくなるまで、修正と再レビューを繰り返す。直すのは呼び出したagentで、レビューするagentはファイルを変更しない。1回だけのレビューには[`self-review`](../../review/self-review/README_ja.md)を、PRに付いたレビューコメントへの対応には[`github-pr-fix`](../../github/github-pr-fix/README_ja.md)を使う。
 
 ## 使い方
 
@@ -17,7 +17,7 @@ commit済みの変更を別のagentにレビューさせ、要修正の指摘が
 
 次の経路からも使える。
 
-- [`mjun-start`](../mjun-start/README_ja.md): 着手時の質問で「別のagentと、要修正がなくなるまで繰り返す」を選ぶ
+- [`mjun-start`](../mjun-start/README_ja.md): 着手時の質問で「別のagentと、指摘がなくなるまで繰り返す」を選ぶ
 - [`mjun-implement`](../mjun-implement/README_ja.md): `--external-review`を付ける。PRの作成はloopが終わってから行う
 - [`mjun-orchestrate`](../mjun-orchestrate/README_ja.md): workerへの依頼で、このskillか`--external-review`を使うように頼む。レビューするagentはorchestratorが起動する
 
@@ -39,9 +39,9 @@ commit済みの変更を別のagentにレビューさせ、要修正の指摘が
   - HerdrかRexのpaneの中: 隣のpaneにレビューするagentを起動し、結果をファイルで受け取る。loopが終わったらpaneを閉じる
   - それ以外: 依頼文をユーザーに示し、結果を待つ
 - 隣のpaneのagentは、通常の権限設定で起動する。確認の画面で止まったら、ユーザーに伝えて待つ。
-- 要修正の指摘は、再現のコマンドで確かめてから、直すか見送るかを決める。見送った理由は記録し、次のレビューにも渡す。参考の指摘は直さずに報告する。
+- 指摘は、再現のコマンドか、再現できなかった指摘なら発生経路のコードで確かめてから、直すか見送るかを決める。見送った理由は記録し、次のレビューにも渡す。
 - 直すたびにcommitする。対象のbranchにopen PRがあればpushもする。
-- 要修正が0件になるか、その回の要修正をすべて見送ったら終え、見送った指摘と理由を報告する。上限の回数に達したときと、直したはずの指摘と同じ根本原因の要修正がまた出たときは、残った指摘を示して続けるかを確認する。
+- 指摘が0件になるか、その回の指摘をすべて見送ったら終え、見送った指摘と理由を報告する。その回に直したのが文書とコードのコメントだけなら、直ったことを再現のコマンドで確かめ、レビューし直さずに終える。SKILL.mdやpromptのように動作を変えるファイルの修正は、レビューし直す。上限の回数に達したときと、直したはずの指摘と同じ根本原因の指摘がまた出たときは、残った指摘を示して続けるかを確認する。
 - 依頼文、レビュー結果、指摘への対応は`.mjun/evidence/<branch名>/review-loop-<日時>/`に残す。
 
 ## 依存

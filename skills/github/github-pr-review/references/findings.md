@@ -10,6 +10,7 @@
 | `reviewer` | string    | レビュワー名(Claude Codeは`Claude`)                          |
 | `model`    | string    | system promptにある実行中model名                             |
 | `commit`   | string    | 対象の`<latest-commit-sha>`                                  |
+| `baseline` | string    | `<pr-baseline-sha>`                                          |
 | `summary`  | string    | PRの変更内容だけを1〜2文で書く(レビュー結果や件数は書かない) |
 | `notes`    | string[]  | 任意。CI失敗時に1行追加                                      |
 | `findings` | finding[] | 確定指摘(0件なら空配列)                                      |
@@ -22,7 +23,6 @@
 | `proof`                 | `reproduced`/`traced`       | verifierの`証明`(`再現`→`reproduced`、`追跡`→`traced`、`claim`は`reproduced`のみ)                                                |
 | `reproduction`          | `{command, output}`         | `reproduced`で必須。実行用コピーのrootで動くコマンドと、問題を示す行だけに絞った出力                                             |
 | `path`, `line`, `side`  | string, int, `RIGHT`/`LEFT` | 指摘位置(`side`省略時は`RIGHT`、削除行など変更前側は`LEFT`)                                                                      |
-| `impact`                | `high`/`medium`/`low`       | verifierの`影響`(`高`→`high`、`中`→`medium`、`低`→`low`)                                                                         |
 | `summary`               | string                      | 実害だけを1文で書く(原因は`problem`)                                                                                             |
 | `problem`               | string                      | `finder`: 発生条件・原因・具体的実害を順に3文以内の1段落 / `claim`: PR本文の主張と観察結果の食い違いを順に書く                   |
 | `execution_path`        | string[]                    | `finder`で必須。起点`path:line`〜実害位置を最大3ホップ、`file:line (説明)`形式で書く                                             |
@@ -30,6 +30,7 @@
 | `basis`                 | string[]                    | `claim`で必須。PR本文の該当記述の引用                                                                                            |
 | `other_locations`       | string[]                    | 任意。同じ問題を持つ他の`file:line`                                                                                              |
 | `notes`                 | string[]                    | 任意。変更前や踏襲元との比較など判断に役立つ補足事実                                                                             |
+| `previous_url`          | string                      | 前回の指摘が直っていない場合に必須。`snapshot-review`が返した元の指摘のURL                                                       |
 | `completion_conditions` | `(string\|{text, note})[]`  | 1件以上。実装方法ではなく解消を判断できる状態を1条件1文で書く(補足ありだけ`{text, note}`)                                        |
 
 ## 記述規則
@@ -46,6 +47,7 @@
   "reviewer": "Claude",
   "model": "Opus 5.5",
   "commit": "0123456789abcdef0123456789abcdef01234567",
+  "baseline": "89abcdef0123456789abcdef0123456789abcdef",
   "summary": "session refresh を logout と独立した非同期処理に分離する。",
   "notes": ["CI: `test (unit)` が失敗している"],
   "findings": [
@@ -58,7 +60,6 @@
       },
       "path": "src/auth/session.ts",
       "line": 142,
-      "impact": "high",
       "summary": "logout 後も古い session が有効なまま残る",
       "problem": "logout と refresh が同時に走ると、refresh が logout 後に完了して古い session を書き戻す。書き戻された session はそのまま有効なので、利用者は logout したつもりで認証済みのままになる。",
       "execution_path": [
