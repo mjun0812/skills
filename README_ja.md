@@ -203,7 +203,6 @@ apm update
 | [duckdb](skills/tools/duckdb/README_ja.md)                     |      ○      | レコード型のデータファイルを、DuckDB CLIでschemaを確かめてから集計・変換する |
 | [ghostty-control](skills/tools/ghostty-control/README_ja.md)   |      ○      | macOSのGhosttyのwindow・tab・terminalをAppleScriptで操作する                 |
 | [terminal-browser](skills/tools/terminal-browser/README_ja.md) |      ○      | terminal-browserでページをターミナルのpaneに表示し、開いているタブを操作する |
-| [wezterm-control](skills/tools/wezterm-control/README_ja.md)   |      ○      | weztermのpane・tab・windowを `wezterm cli` で操作する                        |
 | [x-read](skills/tools/x-read/README_ja.md)                     |      ○      | Xの投稿をURLから無料で読み、検索とブックマークの取得だけX APIを使う          |
 
 ### Skill's Dependencies
@@ -255,7 +254,6 @@ flowchart LR
 | `duckdb`                    | `duckdb` CLI (1.5+)                                  | -                                 |
 | `ghostty-control`           | macOS, Ghostty (1.4+)                                | -                                 |
 | `terminal-browser`          | `terminal-browser` CLI, kitty graphics対応のterminal | -                                 |
-| `wezterm-control`           | `wezterm` CLI                                        | -                                 |
 | `x-read`                    | `curl`, `jq`                                         | `xurl` (検索とブックマークの取得) |
 
 ## ローカルでのテスト
