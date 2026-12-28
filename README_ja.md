@@ -139,7 +139,7 @@ apm update
 
 ### [mjun](skills/mjun)
 
-依頼の振り分けからbriefの作成、実装、検証までをつなぐ開発フローの一式。作業用の文書は、利用先repositoryの`.mjun/`に置く。互いのファイルを相対パスで読むため、6つをまとめてinstallする。
+依頼の振り分けからbriefの作成、実装、検証までをつなぐ開発フローの一式。作業用の文書は、利用先repositoryの`.mjun/`に置く。互いのファイルを相対パスで読むため、7つをまとめてinstallする。
 
 | skill                                                         | auto-invoke | 説明                                                                                                              |
 | ------------------------------------------------------------- | :---------: | ----------------------------------------------------------------------------------------------------------------- |
@@ -147,6 +147,7 @@ apm update
 | [mjun-grilling](skills/mjun/mjun-grilling/README_ja.md)       |      ○      | 計画・設計に残る意思決定を、ユーザーへの質問で解決する                                                            |
 | [mjun-implement](skills/mjun/mjun-implement/README_ja.md)     |      ○      | briefや設計docを、実装からcommit、PR作成まで進める                                                                |
 | [mjun-orchestrate](skills/mjun/mjun-orchestrate/README_ja.md) |      ×      | HerdrかRexのpaneで複数のworker agentを動かし、ユーザーの代わりに依頼と応答を行う                                  |
+| [mjun-review-loop](skills/mjun/mjun-review-loop/README_ja.md) |      ○      | 別のagentのレビューと修正を、要修正の指摘がなくなるまで繰り返す                                                   |
 | [mjun-principles](skills/mjun/mjun-principles/README_ja.md)   |      ×      | mjun-*のskillが共有する、コードの書き方と作業の進め方の原則と索引。ほかのmjun-*のskillが読む                      |
 | [mjun-rule-lint](skills/mjun/mjun-rule-lint/README_ja.md)     |      ○      | 文章で書かれたコード規約を、repositoryに含めないlocalのlintに変換する                                             |
 
@@ -213,8 +214,9 @@ flowchart LR
     github-pr-create --> git-commit
     github-pr-fix --> git-fix-conflict & github-fix-ci & github-resolve-pr-comment
     github-pr-review & self-review --> snapshot-review
-    mjun-start --> mjun-implement & git-commit & github-pr-create
-    mjun-implement --> mjun-start & mjun-rule-lint & git-commit & github-pr-create
+    mjun-start --> mjun-implement & mjun-review-loop & git-commit & github-pr-create
+    mjun-implement --> mjun-start & mjun-review-loop & mjun-rule-lint & git-commit & github-pr-create
+    mjun-review-loop --> self-review & git-commit
     mjun-implement -.-> agent-browser
     mjun-orchestrate -.-> herdr & rex
     cognitive-rhythm-writing --> japanese-tech-writing
@@ -245,6 +247,7 @@ flowchart LR
 | `mjun-start`                | `git`, `gh`, `zsh`                                   | -                                 |
 | `mjun-implement`            | `git`, `gh`, `zsh`, `shasum`                         | `gitleaks`, `curl`, `tmux`        |
 | `mjun-orchestrate`          | `herdr`か`rex`, `git`, `jq`, `zsh`                   | -                                 |
+| `mjun-review-loop`          | `git`, `gh`, `zsh`                                   | `herdr`か`rex`, `jq`              |
 | `mjun-principles`           | -                                                    | -                                 |
 | `mjun-rule-lint`            | `ast-grep`, `git`, `zsh`                             | -                                 |
 | `writing-skills`            | -                                                    | `claude` CLI, `codex` CLI, `git`  |

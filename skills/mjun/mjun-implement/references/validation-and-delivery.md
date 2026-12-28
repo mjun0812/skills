@@ -21,7 +21,7 @@
    - **`FIXES`**: 示された場所と形だけ直し(上の1〜3は不要)、production codeの振る舞いを変えない。振る舞いが変わるものや事実誤認の指摘は直さず理由を`progress.md`の`## 実装の記録`へ残す。テスト修正で実装の誤りが見つかった場合は実装も直し、動作修正として手順7へ進む
    - 全チェック(`<name>`は`review`)を通して`commit_checked.sh`でcommitする。`FINDINGS`と`FAIL`が無く`FIXES`だけで振る舞いも変えていなければ、手順7を省き手順8へ進む
 7. **差分の再確認**: 動作を直したときだけ行う
-   - `reviewer`: `--external-review`は下の手順4に従う。それ以外は継続(不可なら前回の`## Review Verdict`を渡して新規起動)し、`ROUND`・基準commit・前回指摘ごとの対応(崩れた前提・方針・比べた入力数、`FIXES`結果)・最新summaryと`mechanical.md`のパスを渡す
+   - `reviewer`: `--external-review`では`mjun-review-loop`が再レビューを頼むので、ここでは何もしない。それ以外は継続(不可なら前回の`## Review Verdict`を渡して新規起動)し、`ROUND`・基準commit・前回指摘ごとの対応(崩れた前提・方針・比べた入力数、`FIXES`結果)・最新summaryと`mechanical.md`のパスを渡す
    - `verifier`: 起動済みなら継続し、前回`FAIL`および今回の修正で振る舞いが変わりうる完了条件だけを再確認させる
    - 完了後に手順4と同様に回収する。`FINDINGS`か`FAIL`が残れば手順6から繰り返す(差し戻しは合計2周まで)。前回と同じ指摘の反復やテスト・contractの誤りを示す指摘なら、2周を待たずPhase 3.1'のdebuggerへ進む。収束しなければ中止する
 8. **判定**
@@ -35,18 +35,12 @@ Run Logの`feature:`行へ`review=<周回数>`、`reject=`、`fixes=<件数>`、
 
 ### 外のレビューを使う
 
-`--external-review`時は`reviewer`を起動せず別agentへ依頼する(`mechanical.md`のテスト弱体化候補は親が確認し、正当な理由が無ければ自分で戻す)。
+`--external-review`時は`reviewer`を起動しない(`mechanical.md`のテスト弱体化候補は親が確認し、正当な理由が無ければ自分で戻す)。
 
-1. 手順2の後、HEADを控えて次の依頼文(パスはすべて絶対パス)で頼む。呼び出し元の指示に別agentへの依頼方法があればそれを使い、無ければユーザーへ依頼文を示して結果を待つ。自分のSubAgentで代用しない
-
-   ```text
-   <worktree> にあるbranch <branch-name> の変更を、self-review skillでレビューしてください。引数は --base <base-branch> --spec <run-dir>/contract.md です。ファイルは変更しないでください。要修正の各指摘の証拠の全文(発生経路または根拠と、再現のコマンド列と出力)も求めます。self-reviewが出力した結果は、要約せずに全文を報告に含めてください。
-   ```
-
-2. 届いた結果を`<repo-root>/.mjun/evidence/<branch-name>/external-review-<回>.md`へ保存する。届かない・レビュー失敗時は原因を示してユーザーへ確認する
-3. `要修正`を`FINDINGS`として手順4〜6へ進む(contractが定めた振る舞い自体を誤りとする指摘は見送り、理由を残す)。`参考`はPhase 5のFollow-upsへ残す
-4. 手順7のたびに、親が`再現`コマンドで修正を確認したうえで再レビューを頼む。これまでの`要修正`(要約・場所・対応)を`<run-dir>/review/prior-findings.md`へ追記し、`--base <前回依頼時のHEAD> --spec <run-dir>/contract.md --prior <run-dir>/review/prior-findings.md`で依頼する
-5. 合計3回(初回+再レビュー2回)までとし、3回目でも`要修正`が残ればdebuggerへ進み、修正後は親が再現コマンドと全チェックで確認する
+1. 手順2の後、Skill toolで`mjun-review-loop`を`<branch-name> --base <base-branch> --spec <run-dir>/contract.md`で呼ぶ。依頼がレビュー役や回数を指定していれば`--reviewer`・`--max`も渡す。未commitの変更があれば、呼ぶ前に`commit_checked.sh`でcommitする
+2. loopの中の修正・検証・commitは、直すと決めた`要修正`を`FINDINGS`として手順6に従う。pushはしない
+3. `要修正`が0件か、残りがすべて見送りで戻ったら、`verifier`の結果を回収して手順8へ進む(修正で振る舞いが変わりうる完了条件は`verifier`に再確認させる)。`参考`と、見送った指摘とその理由はPhase 5のFollow-upsへ残す
+4. 上限の回数か同じ根本原因の再発で戻ったら、ユーザーが続行を選んだ場合を除いてdebuggerへ進み、修正後は親が再現コマンドと全チェックで確認する
 
 ### 規約指摘のlocal lint化
 

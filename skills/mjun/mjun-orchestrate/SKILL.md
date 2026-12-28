@@ -99,7 +99,7 @@ paneを閉じる前に、各agent自身の終了コマンドで終わらせる(d
 
 依頼元workerが`Status: NEEDS_AGENT`で止まり`## Request`へ依頼文を書いた場合、次の3条件をすべて満たすときだけ依頼先workerへ中継する(満たさなければ依頼元を`needs-user`にして要旨を伝え、ユーザー指示を待つ)。
 
-- 依頼元taskの依頼文が別agentへの依頼を求めている
+- 依頼元taskの依頼文が別agentへの依頼を求めている(それを行うskillの呼び出しを含む)
 - `## Request`がファイル変更・commit・push・merge・外部投稿を求めていない
 - 依頼元taskに`For`が無い(連鎖中継を防ぐ)
 
@@ -110,13 +110,13 @@ zsh <skill-dir>/scripts/relay.sh request <run-dir> <依頼元slug> <依頼先slu
 zsh <skill-dir>/scripts/relay.sh check <run-dir> <依頼先slug> <依頼元checkout>   # unchanged | changed
 ```
 
-- **初回**: `relay.sh request`で依存無しのtaskを追加し、Phase 3のkind `tab`手順(`--cwd`は依頼元checkout)でpaneを作って起動・dispatchする
+- **初回**: `relay.sh request`で依存無しのtaskを追加し、Phase 3のkind `tab`手順(`--cwd`は依頼元checkout)でpaneを作って起動・dispatchする。依頼元taskの依頼文が依頼先のagent種別を指定していれば`Agent=`で渡す
 - **結果返却**: 依頼先が`DONE`か`DONE_WITH_CONCERNS`ならPhase 6へ進まず`relay.sh check`を実行する
   - `unchanged`: 依頼元へ`herdr agent prompt <依頼元worker> "Task <依頼先slug> finished. Its report is at <依頼先報告ファイルの絶対パス>."`を送り、`zsh <skill-dir>/scripts/board.sh set <run-dir> <依頼元slug> Status=running`とする
   - `changed`: 結果を返さず依頼元を`needs-user`にし、`git -C <依頼元checkout> status --short`と今のHEADを伝える
   - どちらも依頼先workerは閉じず`running`のまま保つ(他の値で止まったら通常taskと同様に扱う)
 - **2回目以降**: 同じ依頼先slugで`zsh <skill-dir>/scripts/relay.sh request`を実行し、`zsh <skill-dir>/scripts/dispatch.sh <run-dir> <依頼先slug>`で同じworkerへ送る
-- **上限**: 依頼先の`Run`が3なら中継せず依頼元を`needs-user`にして伝える(ユーザー指示があれば続行)
+- **上限**: 依頼先の`Run`が3なら中継せず依頼元を`needs-user`にして伝える(依頼元taskの依頼文が回数の上限を外しているか、ユーザー指示があれば続行)
 - **片付け**: 依頼元が`DONE` / `DONE_WITH_CONCERNS`で終わったら、`For`が依頼元のtaskを依頼元より先にPhase 6で片付ける
 
 ## 常駐worker

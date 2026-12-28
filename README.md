@@ -139,7 +139,7 @@ Skills marked × in the `auto-invoke` column run only when the user names them.
 
 ### [mjun](skills/mjun)
 
-A development flow that connects routing a request, writing a brief, implementing it, and verifying it. Working documents live under `.mjun/` in the target repository. The skills read each other's files by relative path, so install all six together.
+A development flow that connects routing a request, writing a brief, implementing it, and verifying it. Working documents live under `.mjun/` in the target repository. The skills read each other's files by relative path, so install all seven together.
 
 | skill                                            | auto-invoke | Description                                                                                                                                     |
 | ------------------------------------------------ | :---------: | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -147,6 +147,7 @@ A development flow that connects routing a request, writing a brief, implementin
 | [mjun-grilling](skills/mjun/mjun-grilling)       |      ○      | Resolve the open decisions in a plan or design by asking the user                                                                               |
 | [mjun-implement](skills/mjun/mjun-implement)     |      ○      | Carry a brief or design doc from implementation through commit and PR creation                                                                  |
 | [mjun-orchestrate](skills/mjun/mjun-orchestrate) |      ×      | Drive several worker agents in Herdr or Rex panes, sending requests and answering on the user's behalf                                          |
+| [mjun-review-loop](skills/mjun/mjun-review-loop) |      ○      | Repeat another agent's review and the fixes until no finding requires a fix                                                                     |
 | [mjun-principles](skills/mjun/mjun-principles)   |      ×      | Hold the principles for writing code and running work that the mjun-* skills share, with their index; read by the other mjun-* skills           |
 | [mjun-rule-lint](skills/mjun/mjun-rule-lint)     |      ○      | Turn written code conventions into local lints that stay out of the repository                                                                  |
 
@@ -213,8 +214,9 @@ flowchart LR
     github-pr-create --> git-commit
     github-pr-fix --> git-fix-conflict & github-fix-ci & github-resolve-pr-comment
     github-pr-review & self-review --> snapshot-review
-    mjun-start --> mjun-implement & git-commit & github-pr-create
-    mjun-implement --> mjun-start & mjun-rule-lint & git-commit & github-pr-create
+    mjun-start --> mjun-implement & mjun-review-loop & git-commit & github-pr-create
+    mjun-implement --> mjun-start & mjun-review-loop & mjun-rule-lint & git-commit & github-pr-create
+    mjun-review-loop --> self-review & git-commit
     mjun-implement -.-> agent-browser
     mjun-orchestrate -.-> herdr & rex
     cognitive-rhythm-writing --> japanese-tech-writing
@@ -245,6 +247,7 @@ External tools each skill depends on are listed below. Without an optional tool,
 | `mjun-start`                | `git`, `gh`, `zsh`                                     | -                                |
 | `mjun-implement`            | `git`, `gh`, `zsh`, `shasum`                           | `gitleaks`, `curl`, `tmux`       |
 | `mjun-orchestrate`          | `herdr` or `rex`, `git`, `jq`, `zsh`                   | -                                |
+| `mjun-review-loop`          | `git`, `gh`, `zsh`                                     | `herdr` or `rex`, `jq`           |
 | `mjun-principles`           | -                                                      | -                                |
 | `mjun-rule-lint`            | `ast-grep`, `git`, `zsh`                               | -                                |
 | `writing-skills`            | -                                                      | `claude` CLI, `codex` CLI, `git` |
