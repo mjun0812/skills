@@ -134,7 +134,7 @@ Skills marked × in the `auto-invoke` column run only when the user names them.
 
 | skill                                            | auto-invoke | Description                                                                                                                                   |
 | ------------------------------------------------ | :---------: | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| [self-review](skills/review/self-review)         |      ○      | Adversarially review your own branch changes or one commit and report only verified findings without posting to GitHub                        |
+| [self-review](skills/review/self-review)         |      ×      | Adversarially review your own branch changes or one commit and report only verified findings without posting to GitHub                        |
 | [snapshot-review](skills/review/snapshot-review) |      ○      | Adversarially review a snapshot prepared by a calling skill and return only verified findings. Called by `github-pr-review` and `self-review` |
 
 ### [mjun](skills/mjun)

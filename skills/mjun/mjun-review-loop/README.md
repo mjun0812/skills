@@ -47,7 +47,8 @@ It can also be used through the following routes.
 ## Dependencies
 
 - Skill: [`git-commit`](../../git/git-commit/README.md)
-- Skill used by the reviewing agent: [`self-review`](../../review/self-review/README.md). It must be installed for the reviewing agent
+- Review procedure: [`self-review`](../../review/self-review/README.md). The reviewing agent is given the path of its `SKILL.md` to read. It must be installed together with this skill
+- Skill used by the reviewing agent: [`snapshot-review`](../../review/snapshot-review/README.md). It must be installed for the reviewing agent
 - Optional: the `herdr` or `rex` CLI, and `jq` (used to run the reviewing agent in the adjacent pane)
 - On Rex, `scripts/rex.sh` of `mjun-orchestrate` is used by relative path, so `mjun-orchestrate` must be installed together with this skill
 - `git`, `gh`, and `zsh`

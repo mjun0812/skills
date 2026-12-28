@@ -6,11 +6,9 @@
 
 PRがあっても、レビューやcommentはGitHubへ投稿しない。PRを他人の立場でレビューして投稿するには`github-pr-review`を使う。
 
-## 使い方
+`disable-model-invocation: true`のskillである。ユーザーが名前で指定したときだけ実行し、実行中のagentが依頼文から自発的に選ぶことはない。
 
-- 「自分の変更を厳しくレビューして」
-- 「PRを出す前にself reviewして」
-- 「このcommitをself reviewして」
+## 使い方
 
 ```text
 /self-review
@@ -18,6 +16,8 @@ PRがあっても、レビューやcommentはGitHubへ投稿しない。PRを他
 /self-review HEAD~1
 /self-review --spec .mjun/briefs/add-export.md
 ```
+
+Codexでは`$self-review`で指定する。
 
 ## 引数
 

@@ -47,7 +47,8 @@ commit済みの変更を別のagentにレビューさせ、指摘がなくなる
 ## 依存
 
 - Skill: [`git-commit`](../../git/git-commit/README_ja.md)
-- レビューするagentが使うskill: [`self-review`](../../review/self-review/README_ja.md)。レビューするagentの側にinstallされている必要がある
+- レビューの手順: [`self-review`](../../review/self-review/README_ja.md)。レビューするagentに、`SKILL.md`のパスを渡して読ませる。このskillと一緒にinstallする必要がある
+- レビューするagentが使うskill: [`snapshot-review`](../../review/snapshot-review/README_ja.md)。レビューするagentの側にinstallされている必要がある
 - 任意: `herdr`か`rex`のCLIと`jq`(レビューするagentを隣のpaneで動かすときに使う)
 - Rexでは`mjun-orchestrate`の`scripts/rex.sh`を相対パスで使うため、`mjun-orchestrate`も一緒にinstallする必要がある
 - `git`、`gh`、`zsh`
