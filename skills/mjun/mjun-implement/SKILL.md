@@ -5,7 +5,7 @@ description: >-
   ユーザーが「#Nを実装して」「このbriefを実装して」「実装してPRまで」のように依頼したときに使うこと。
   briefや設計docが無い作業依頼やbrief作成には使わない (mjun-startが扱う)。
   SubAgentやworkerは、呼び出し元の指示が明示したときだけ使うこと。
-allowed-tools: Task, Read, Write, Edit, Glob, Grep, Bash(gh:*), Bash(git:*), Bash(jq:*), Bash(cd:*), Bash(cat:*), Bash(ls:*), Bash(shasum:*), Bash(zsh:*), AskUserQuestion, Skill(git-commit), Skill(github-pr-create), Skill(mjun-start)
+allowed-tools: Task, Read, Write, Edit, Glob, Grep, Bash(gh:*), Bash(git:*), Bash(jq:*), Bash(cd:*), Bash(cat:*), Bash(ls:*), Bash(shasum:*), Bash(zsh:*), AskUserQuestion, Skill(git-commit), Skill(github-pr-create), Skill(mjun-start), Skill(mjun-review-loop)
 ---
 
 # mjun-implement
@@ -23,7 +23,7 @@ briefや単発の設計docを実装・検証・独立レビューし、選ばれ
 
 - `source` (必須): GitHub Issue番号(`#123` / `123`)、`.mjun/briefs/<slug>.md`、または単発Markdownのパス
 - `--pr` / `--no-pr` / `--merge` (任意): 届け方。未指定ならworktree作成前に確認する
-- `--external-review` (任意): Phase 3.2で`reviewer` SubAgentの代わりに別agentへレビューを任せる(依頼文が同じ内容を求めている場合も含む)
+- `--external-review` (任意): Phase 3.2で`reviewer` SubAgentの代わりに`mjun-review-loop`で別agentへレビューを任せる(依頼文が同じ内容を求めている場合も含む)
 
 ### sourceの扱い
 

@@ -20,7 +20,7 @@ SubAgentを使わずこのセッションで直接直す。
 4. **自動チェック**: repositoryの自動化(CI・タスクランナー・manifest)から変更ファイルに関係するlint・型チェック・テストを選ぶ。worktree外に`mktemp -d`で`<run-dir>`を作り、コマンドを`<run-dir>/commands`へ1行ずつ書く。`.mjun/lint/`があれば`zsh <skill-dir>/../mjun-rule-lint/scripts/run_local_lint.sh <repo-root> HEAD`も加える。`zsh <skill-dir>/../mjun-implement/scripts/run_checks.sh <repo-root> <run-dir> direct <run-dir>/commands`で実行し、範囲内で直せなければ重い種類へ切り替える
 5. **実物確認**: 新しい振る舞いを足したときは、`.mjun/verify/README.md`(無ければREADME等の起動方法)でアプリを1回動かし、依頼の例どおりに観察する
 6. **IDチェックと差分確認**: `zsh <skill-dir>/../mjun-implement/scripts/check_internal_ids.sh diff HEAD`を実行する。差分全体を読み、不要な変更や既存振る舞いの変化が無いことを確かめる(変化があれば重い種類へ切り替える)
-7. **commit・PR**: Skill toolで`git-commit`を呼び(commit本文に決めたことと直した規約違反を書く)、PRを作る場合は続けてSkill toolで`github-pr-create`を呼ぶ(Issue起点なら番号を`spec`へ渡す)。worktreeとbranchは残し、絶対パスとbranch名を結果へ添える
+7. **commit・PR**: Skill toolで`git-commit`を呼び(commit本文に決めたことと直した規約違反を書く)、依頼が別のagentのレビューを求めていればSkill toolで`mjun-review-loop`を呼ぶ。PRを作る場合は続けてSkill toolで`github-pr-create`を呼ぶ(Issue起点なら番号を`spec`へ渡す)。worktreeとbranchは残し、絶対パスとbranch名を結果へ添える
 8. **報告**: agentが決めたことを1行ずつ並べて報告する
 
 ## 重い種類へ切り替える合図

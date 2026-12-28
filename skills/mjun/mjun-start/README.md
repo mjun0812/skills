@@ -39,6 +39,7 @@ It is also used when [`mjun-implement`](../mjun-implement/README.md) hands over 
   - A request that mixes kinds is split and done in order when it can be split, and otherwise handled as the heavier kind.
 - When the request is an Issue number, it fetches the Issue with `gh issue view` and stops if it is closed. If an active brief under `.mjun/briefs/` has `Source: #N`, the work continues that brief and goes to `mjun-implement`.
 - How far to go (up to a PR, or up to a commit) is taken from the request when the request states it, and asked once at the start only when it does not. For a small change you choose from "create a PR / commit only", and otherwise from `--pr` / `--no-pr` / `--merge` of `mjun-implement`. Without a GitHub remote, the PR option is not offered.
+- Except for a small change, the same screen also asks whether to finish the review inside the implementation or to repeat it with another agent until no finding requires a fix ([`mjun-review-loop`](../mjun-review-loop/README.md)). The latter is passed to `mjun-implement` as `--external-review`. It is not asked when the request already states it or when running as a worker of `mjun-orchestrate`; the request is followed.
 - A small change is fixed without subagents in this order.
   1. Create a dedicated worktree from the current commit. Reuse a clean linked worktree prepared for this task on a non-base branch. Ask first if the target files have uncommitted changes. Keep the worktree and report its path and branch.
   2. Points the request leaves open are decided from the code and documents, and noted. When new behavior is added, a test that checks it through the public interface is written before the fix and confirmed to fail. No test is written for a wording or setting-value change.
@@ -46,7 +47,7 @@ It is also used when [`mjun-implement`](../mjun-implement/README.md) hands over 
   4. Run the lint, type checks, and tests relevant to the change, chosen from the repository's automation (CI config, task runner, manifests). If `.mjun/lint/` exists, the local lint is added too.
   5. When new behavior is added, run the app once and observe the behavior as in the request's example.
   6. Check that no `.mjun/` path is left in the repository, and reread the diff.
-  7. Commit with `git-commit`. When creating a PR, call `github-pr-create` next.
+  7. Commit with `git-commit`. When the request asks for a review by another agent, call `mjun-review-loop`. When creating a PR, call `github-pr-create` next.
   8. List the decisions it made, one per line, in the report.
 - For every kind except a small change, it writes the facts collected from the request into `.mjun/briefs/<slug>.md` and hands it to `mjun-implement`. The brief's `完了条件` (completion criteria) is the definition of success, and `範囲` (scope) bounds what may be changed. What is collected for each kind is below. The brief is kept after the work ends, and `mjun-implement` appends a Run Log to it.
   - Before writing the brief, it checks only the technical assumptions that would change the approach if they were wrong (how an API or library behaves, what existing code outputs, the shape of stored data) with the smallest run that can check them, and writes the command and the result in the brief's background.
@@ -62,7 +63,7 @@ It is also used when [`mjun-implement`](../mjun-implement/README.md) hands over 
 
 ## Dependencies
 
-- Skills: [`mjun-implement`](../mjun-implement/README.md), [`git-commit`](../../git/git-commit/README.md), [`github-pr-create`](../../github/github-pr-create/README.md)
+- Skills: [`mjun-implement`](../mjun-implement/README.md), [`mjun-review-loop`](../mjun-review-loop/README.md), [`git-commit`](../../git/git-commit/README.md), [`github-pr-create`](../../github/github-pr-create/README.md)
 - It reads `templates/kind-*.md`, `scripts/run_checks.sh`, and `scripts/check_internal_ids.sh` of `mjun-implement`, `scripts/run_local_lint.sh` of [`mjun-rule-lint`](../mjun-rule-lint/README.md), and `principles/` of `mjun-principles`, by relative path, so `mjun-implement`, `mjun-rule-lint`, and `mjun-principles` must be installed together
 - `git`, `zsh`, `mktemp`, and `gh` (to fetch Issues and to check for a GitHub remote)
 
