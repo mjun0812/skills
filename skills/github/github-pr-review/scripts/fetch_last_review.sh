@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Print the last review this skill posted on a PR as the authenticated user,
-# with every finding it raised.
+# with every finding that the next review has to recheck.
 #
 # Usage:
 #   fetch_last_review.sh --repo <owner/repo> --pr <number> \
@@ -8,6 +8,8 @@
 #
 # Output: null without such a review, otherwise a JSON object:
 #   {"commit": sha the review covered, "baseline": sha the PR started at then, or null, "url", "body", "threads": [prior findings]}
+# threads holds the findings of that review and any older finding of this skill
+# whose thread is unresolved, for example because someone reopened it.
 # The body carries the details of findings that got no inline comment, so the
 # threads alone do not hold every finding.
 
@@ -57,6 +59,6 @@ gh api "repos/${REPO}/pulls/${PR}/reviews?per_page=100" --paginate --jq '.[]' |
         | last
         | if . == null then null
           else . as $last
-            | {commit, baseline, url, body, threads: [$prior[0][] | select(.review_id == $last.id)]}
+            | {commit, baseline, url, body, threads: [$prior[0][] | select(.review_id == $last.id or (.by_skill and (.is_resolved | not)))]}
           end
     '

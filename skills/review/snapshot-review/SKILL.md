@@ -29,7 +29,7 @@ snapshotの作成・削除と結果の出力・投稿は呼び出し元が行い
 | `<head-id>`                | snapshot識別子                             |
 | `<additional-evidence>`    | 失敗したCIなどの検証結果                   |
 | `<prior-findings-file>`    | 以前の指摘と対応を書いたファイルのパス     |
-| `<open-findings-file>`     | 直ったかを確かめる前回の指摘のファイルパス |
+| `<open-findings-file>`     | 直ったかを確かめる以前の指摘のファイルパス |
 | `<open-findings-baseline>` | 前回の指摘を検証するときのbaseline識別子   |
 | Claimを起動するかどうか    | 呼び出し元が決める                         |
 

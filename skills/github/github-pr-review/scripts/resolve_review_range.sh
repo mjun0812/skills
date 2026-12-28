@@ -19,9 +19,10 @@
 #     such head becomes the baseline and its changes are left to that PR.
 #   - With --last-review, the baseline moves up to the commit that review
 #     covered so that only later changes are covered. The whole PR is covered
-#     instead when there are none, when the branch was rewritten, or when the
-#     PR no longer starts where it did in that review, because changes that no
-#     review covered may have become part of the PR.
+#     instead when there are none, when the branch was rewritten, when the PR no
+#     longer starts where it did in that review, or when base branch changes
+#     were merged in, because the later changes would then leave out some of the
+#     PR's changes or include changes that are not the PR's.
 #   - Writes <out-dir>/diff.patch, <out-dir>/changed-files.txt (name-status)
 #     and <out-dir>/commits.txt (one commit per line) for that range.
 #
@@ -103,7 +104,8 @@ if [[ -n $LAST_REVIEW ]]; then
     LAST_PR_BASELINE=$(jq -r '.baseline // empty' "$LAST_REVIEW")
     if [[ -n $SINCE && $SINCE != "$HEAD" && $LAST_PR_BASELINE == "$PR_BASELINE" ]] &&
         git cat-file -e "${SINCE}^{commit}" 2> /dev/null &&
-        git merge-base --is-ancestor "$SINCE" "$HEAD"; then
+        git merge-base --is-ancestor "$SINCE" "$HEAD" &&
+        git merge-base --is-ancestor "$MERGE_BASE" "$SINCE"; then
         BASELINE="$SINCE"
     fi
 fi

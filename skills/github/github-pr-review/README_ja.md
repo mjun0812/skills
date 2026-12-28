@@ -29,7 +29,7 @@ GitHubのPull Requestを敵対的にコードレビューし、検証を通過�
 
 - 1回の実行で扱うPRは1件だけ。PR headを専用worktreeにdetachedでcheckoutし、レビューはこのsnapshotだけを読む。
 - レビュー範囲は`scripts/resolve_review_range.sh`が決める。base branchとのmerge-baseからPR headまでを対象にし、未mergeの別のopen PRに積み上げたPRでは、そのPRのheadから先だけを対象にする。diffなどの大きな入力は一時directoryのファイルで渡す。
-- 同じPRを再びレビューするときは、前回レビューしたcommitより後の変更だけから新しい指摘を探し、前回の指摘が直ったかを1件ずつ確かめる。直っていない指摘は、「前回から未修正」の印と前回の指摘へのリンクを付けて投稿し直す。初回に見落とした問題は拾わないので、全体を見直すには`--full`を付ける。前回から新しいcommitが無い、履歴が書き換えられた、base branchや依存PRの変更によってPRの起点が変わった、のどれかに当たれば、PR全体をレビューする。前回のレビューは`scripts/fetch_last_review.sh`が、review本文の末尾にあるcommitと起点から見つける。
+- 同じPRを再びレビューするときは、前回レビューしたcommitより後の変更だけから新しい指摘を探し、前回の指摘と、それより前の指摘のうちthreadが未解決のものが直ったかを1件ずつ確かめる。直っていない指摘は、「前回から未修正」の印と前回の指摘へのリンクを付けて投稿し直す。初回に見落とした問題は拾わないので、全体を見直すには`--full`を付ける。前回から新しいcommitが無い、履歴が書き換えられた、base branchの変更を取り込んだ、依存PRの変更によってPRの起点が変わった、のどれかに当たれば、PR全体をレビューする。前回のレビューは`scripts/fetch_last_review.sh`が、review本文の末尾にあるcommitと起点から見つける。
 - レビューは[`snapshot-review`](../../review/snapshot-review/README_ja.md) skillが行う。PRのタイトルと本文、変更履歴、diff、snapshot、失敗したCIの結果、以前の指摘を渡し、確定指摘を受け取る。Claimは常に起動させる。
 - チャット用の`report.md`は、結論(指摘の件数)、指摘、レビューしたcommitの順に載せる。各指摘には場所、問題、完了条件を載せる。番号はGitHubのinline commentと同じである。
 - GitHubへ投稿する`body.md`では、`# PR Review`の直下に概要文を置き、次に判定を載せる。
