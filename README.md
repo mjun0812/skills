@@ -126,7 +126,7 @@ Skills marked × in the `auto-invoke` column run only when the user names them.
 
 | skill                                              | auto-invoke | Description                                                                                                     |
 | -------------------------------------------------- | :---------: | --------------------------------------------------------------------------------------------------------------- |
-| [experiment-plan](skills/planning/experiment-plan) |      ○      | Refine a machine learning experiment plan through dialogue and save it                                          |
+| [experiment-plan](skills/planning/experiment-plan) |      ×      | Refine a machine learning experiment plan through dialogue and save it                                          |
 | [grill-me](skills/planning/grill-me)               |      ○      | Keep questioning the user until every decision point in a plan or design is resolved                            |
 | [grill-self](skills/planning/grill-self)           |      ○      | Resolve every decision point through the agent's own research and self-questioning, then present a decision log |
 

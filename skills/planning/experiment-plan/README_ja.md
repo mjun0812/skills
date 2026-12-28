@@ -6,10 +6,16 @@
 
 一般的な計画や設計には[`grill-me`](../grill-me/README_ja.md)または[`grill-self`](../grill-self/README_ja.md)を使う。計画の完了処理や結果の記入にも使わない。
 
+`disable-model-invocation: true`のskillである。ユーザーが名前で指定したときだけ実行し、実行中のagentが依頼文から自発的に選ぶことはない。
+
 ## 使い方
 
-- "機械学習の実験計画を作って"
-- "評価実験を計画書にして"
+```text
+/experiment-plan
+/experiment-plan 蒸留モデルとベースラインの比較
+```
+
+Codexでは`$experiment-plan`で指定する。
 
 ## 動作
 

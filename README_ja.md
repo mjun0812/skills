@@ -126,7 +126,7 @@ apm update
 
 | skill                                                           | auto-invoke | 説明                                                                      |
 | --------------------------------------------------------------- | :---------: | ------------------------------------------------------------------------- |
-| [experiment-plan](skills/planning/experiment-plan/README_ja.md) |      ○      | 機械学習の実験計画を対話で詰めて保存する                                  |
+| [experiment-plan](skills/planning/experiment-plan/README_ja.md) |      ×      | 機械学習の実験計画を対話で詰めて保存する                                  |
 | [grill-me](skills/planning/grill-me/README_ja.md)               |      ○      | 計画・設計の分岐点が解消されるまでユーザーへ質問を繰り返す                |
 | [grill-self](skills/planning/grill-self/README_ja.md)           |      ○      | 計画・設計の分岐点をagentが調査と自己問答で解消し、意思決定ログを提示する |
 
