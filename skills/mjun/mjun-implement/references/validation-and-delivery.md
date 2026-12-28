@@ -38,8 +38,8 @@ Run Logの`feature:`行へ`review=<周回数>`、`reject=`、`fixes=<件数>`、
 `--external-review`時は`reviewer`を起動しない(`mechanical.md`のテスト弱体化候補は親が確認し、正当な理由が無ければ自分で戻す)。
 
 1. 手順2の後、Skill toolで`mjun-review-loop`を`<branch-name> --base <base-branch> --spec <run-dir>/contract.md`で呼ぶ。依頼がレビュー役や回数を指定していれば`--reviewer`・`--max`も渡す。未commitの変更があれば、呼ぶ前に`commit_checked.sh`でcommitする
-2. loopの中の修正・検証・commitは、直すと決めた`要修正`を`FINDINGS`として手順6に従う。pushはしない
-3. `要修正`が0件か、残りがすべて見送りで戻ったら、`verifier`の結果を回収して手順8へ進む(修正で振る舞いが変わりうる完了条件は`verifier`に再確認させる)。`参考`と、見送った指摘とその理由はPhase 5のFollow-upsへ残す
+2. loopの中の修正・検証・commitは、直すと決めた指摘を`FINDINGS`として手順6に従う。pushはしない
+3. 指摘が0件か、残りがすべて見送りで戻ったら、`verifier`の結果を回収して手順8へ進む(修正で振る舞いが変わりうる完了条件は`verifier`に再確認させる)。見送った指摘とその理由はPhase 5のFollow-upsへ残す
 4. 上限の回数か同じ根本原因の再発で戻ったら、ユーザーが続行を選んだ場合を除いてdebuggerへ進み、修正後は親が再現コマンドと全チェックで確認する
 
 ### 規約指摘のlocal lint化
@@ -90,10 +90,10 @@ Run Logの`feature:`行へ`review=<周回数>`、`reject=`、`fixes=<件数>`、
 - **Source / Branch / PR**: Issue番号とタイトル(またはsourceパス)、branch名、PR URL(`--no-pr`・`--merge`・`PARTIAL`は状況とbranch名)
 - **変更概要**: `git diff --stat <base>..HEAD`のファイル数と増減行数
 - **Checks**: チェック数と結果、`review-only`の番号と理由
-- **AC coverage**: 紐付け済み完了条件数、`reviewer`が試した入力数と`review.log`パス(`--external-review`は回数・最後に残った`要修正`の件数・結果パス、`verifier`起動時は判定内訳・非`PASS`の詳細・結果パス)
+- **AC coverage**: 紐付け済み完了条件数、`reviewer`が試した入力数と`review.log`パス(`--external-review`は回数・最後に残った指摘の件数・結果パス、`verifier`起動時は判定内訳・非`PASS`の詳細・結果パス)
 - **Validation**: 判定(`PARTIAL`は未実施)、`INCONCLUSIVE`の理由と手動手順、`review-only`の手動確認項目と画像パス、検証手順と機能マップの更新結果
 - **Base sync / Run Log / 未達の完了条件**: 同期結果、レビュー周回・差し戻し要約・修正件数、未達条件の番号・原因・再開条件
-- **Follow-ups**: 今回対象外の懸念・`NOTES`・外レビューの`参考`と見送り指摘を1行ずつ(contractが触らないと決めたものは除く)
+- **Follow-ups**: 今回対象外の懸念・`NOTES`・外レビューの見送り指摘を1行ずつ(contractが触らないと決めたものは除く)
 - **Lint / model指定**: `lint-author`の作成結果・見送り理由、指定できなかったrole
 
 ## Phase 6: worktreeクリーンアップ

@@ -147,7 +147,7 @@ A development flow that connects routing a request, writing a brief, implementin
 | [mjun-grilling](skills/mjun/mjun-grilling)       |      ○      | Resolve the open decisions in a plan or design by asking the user                                                                               |
 | [mjun-implement](skills/mjun/mjun-implement)     |      ○      | Carry a brief or design doc from implementation through commit and PR creation                                                                  |
 | [mjun-orchestrate](skills/mjun/mjun-orchestrate) |      ×      | Drive several worker agents in Herdr or Rex panes, sending requests and answering on the user's behalf                                          |
-| [mjun-review-loop](skills/mjun/mjun-review-loop) |      ○      | Repeat another agent's review and the fixes until no finding requires a fix                                                                     |
+| [mjun-review-loop](skills/mjun/mjun-review-loop) |      ○      | Repeat another agent's review and the fixes until no findings remain                                                                            |
 | [mjun-principles](skills/mjun/mjun-principles)   |      ×      | Hold the principles for writing code and running work that the mjun-* skills share, with their index; read by the other mjun-* skills           |
 | [mjun-rule-lint](skills/mjun/mjun-rule-lint)     |      ○      | Turn written code conventions into local lints that stay out of the repository                                                                  |
 

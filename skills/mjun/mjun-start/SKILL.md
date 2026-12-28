@@ -36,7 +36,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, Bash(git:*), Bash
 3. **種類を伝える**: 選んだ種類と理由を1行で伝えて進む。判断に迷うときだけAskUserQuestionで確認する
 4. **到達点とレビューを決める**: 次の2つを1回のAskUserQuestionでまとめて聞く。依頼に書いてあるものは聞かない
    - 到達点: PR作成までかcommitまでか(小さな変更は「PRを作る / commitまで」、それ以外は`--pr` / `--no-pr` / `--merge`。`gh repo view`が失敗するならPRの選択肢を出さない)
-   - レビュー: 「実装の中で済ませる」か「別のagentと、要修正がなくなるまで繰り返す」か。後者なら`mjun-implement`へ`--external-review`を渡す。小さな変更と、依頼が`NEEDS_AGENT`での報告を定めている場合(orchestratorのworker)は聞かず、依頼が求めているときだけ使う
+   - レビュー: 「実装の中で済ませる」か「別のagentと、指摘がなくなるまで繰り返す」か。後者なら`mjun-implement`へ`--external-review`を渡す。小さな変更と、依頼が`NEEDS_AGENT`での報告を定めている場合(orchestratorのworker)は聞かず、依頼が求めているときだけ使う
 5. **進める**: 種類ごとのreferenceを読んで実行する
 6. **報告する**: 選んだ種類と理由、途中の切り替え経緯(あれば)、成果(PR URL・commit)、briefパスを示す
 

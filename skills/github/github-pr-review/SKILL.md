@@ -100,7 +100,6 @@ Skill toolで`snapshot-review`を呼び、Claimを起動させて次の入力を
 
 - VerdictとPhase 3.1で決まるGitHub API event
 - `<review-temp-dir>/report.md`の全文
-- 参考の指摘があれば、`参考<件数>件も、GitHubへは詳細付きで投稿します。`の1行
 - 投稿後にdismissする既存レビュー件数とresolveする既存thread件数
 
 「修正して再提示」は`findings.json`へ反映して手順4から再実行、「キャンセル」はPhase 3を省きPhase 4へ進む。

@@ -147,7 +147,7 @@ apm update
 | [mjun-grilling](skills/mjun/mjun-grilling/README_ja.md)       |      ○      | 計画・設計に残る意思決定を、ユーザーへの質問で解決する                                                            |
 | [mjun-implement](skills/mjun/mjun-implement/README_ja.md)     |      ○      | briefや設計docを、実装からcommit、PR作成まで進める                                                                |
 | [mjun-orchestrate](skills/mjun/mjun-orchestrate/README_ja.md) |      ×      | HerdrかRexのpaneで複数のworker agentを動かし、ユーザーの代わりに依頼と応答を行う                                  |
-| [mjun-review-loop](skills/mjun/mjun-review-loop/README_ja.md) |      ○      | 別のagentのレビューと修正を、要修正の指摘がなくなるまで繰り返す                                                   |
+| [mjun-review-loop](skills/mjun/mjun-review-loop/README_ja.md) |      ○      | 別のagentのレビューと修正を、指摘がなくなるまで繰り返す                                                           |
 | [mjun-principles](skills/mjun/mjun-principles/README_ja.md)   |      ×      | mjun-*のskillが共有する、コードの書き方と作業の進め方の原則と索引。ほかのmjun-*のskillが読む                      |
 | [mjun-rule-lint](skills/mjun/mjun-rule-lint/README_ja.md)     |      ○      | 文章で書かれたコード規約を、repositoryに含めないlocalのlintに変換する                                             |
 

@@ -22,7 +22,6 @@
 | `proof`                 | `reproduced`/`traced`       | verifierの`証明`(`再現`→`reproduced`、`追跡`→`traced`、`claim`は`reproduced`のみ)                                                |
 | `reproduction`          | `{command, output}`         | `reproduced`で必須。実行用コピーのrootで動くコマンドと、問題を示す行だけに絞った出力                                             |
 | `path`, `line`, `side`  | string, int, `RIGHT`/`LEFT` | 指摘位置(`side`省略時は`RIGHT`、削除行など変更前側は`LEFT`)                                                                      |
-| `impact`                | `high`/`medium`/`low`       | verifierの`影響`(`高`→`high`、`中`→`medium`、`低`→`low`)                                                                         |
 | `summary`               | string                      | 実害だけを1文で書く(原因は`problem`)                                                                                             |
 | `problem`               | string                      | `finder`: 発生条件・原因・具体的実害を順に3文以内の1段落 / `claim`: PR本文の主張と観察結果の食い違いを順に書く                   |
 | `execution_path`        | string[]                    | `finder`で必須。起点`path:line`〜実害位置を最大3ホップ、`file:line (説明)`形式で書く                                             |
@@ -58,7 +57,6 @@
       },
       "path": "src/auth/session.ts",
       "line": 142,
-      "impact": "high",
       "summary": "logout 後も古い session が有効なまま残る",
       "problem": "logout と refresh が同時に走ると、refresh が logout 後に完了して古い session を書き戻す。書き戻された session はそのまま有効なので、利用者は logout したつもりで認証済みのままになる。",
       "execution_path": [

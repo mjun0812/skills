@@ -2,7 +2,7 @@
 
 [日本語](README_ja.md)
 
-Have another agent review committed changes, and repeat fixing and re-reviewing until no finding requires a fix. The agent that called the skill makes the fixes; the reviewing agent does not change files. For a single review use [`self-review`](../../review/self-review/README.md), and to handle review comments on a PR use [`github-pr-fix`](../../github/github-pr-fix/README.md).
+Have another agent review committed changes, and repeat fixing and re-reviewing until no findings remain. The agent that called the skill makes the fixes; the reviewing agent does not change files. For a single review use [`self-review`](../../review/self-review/README.md), and to handle review comments on a PR use [`github-pr-fix`](../../github/github-pr-fix/README.md).
 
 ## Usage
 
@@ -17,7 +17,7 @@ Have another agent review committed changes, and repeat fixing and re-reviewing 
 
 It can also be used through the following routes.
 
-- [`mjun-start`](../mjun-start/README.md): choose "repeat with another agent until no finding requires a fix" in the question asked at the start
+- [`mjun-start`](../mjun-start/README.md): choose "repeat with another agent until no findings remain" in the question asked at the start
 - [`mjun-implement`](../mjun-implement/README.md): add `--external-review`. The PR is created after the loop ends
 - [`mjun-orchestrate`](../mjun-orchestrate/README.md): ask the worker to use this skill or `--external-review`. The orchestrator starts the reviewing agent
 
@@ -39,9 +39,9 @@ It can also be used through the following routes.
   - Inside a Herdr or Rex pane: the reviewing agent is started in the adjacent pane, and the result is received as a file. The pane is closed when the loop ends
   - Anywhere else: the request is shown to the user, and the run waits for the result
 - The agent in the adjacent pane is started with its normal permission settings. When it stops at a confirmation screen, the user is told and the run waits.
-- Each finding that requires a fix is checked with its reproduction command before deciding whether to fix it or leave it. The reason for leaving a finding is recorded and passed to the next review. Findings for reference are reported without being fixed.
+- Each finding is checked with its reproduction command, or by reading its execution path when it was not reproduced, before deciding whether to fix it or leave it. The reason for leaving a finding is recorded and passed to the next review.
 - Each round of fixes is committed. If the branch has an open PR, it is also pushed.
-- The loop ends when no finding requires a fix, or when every finding of the round that requires a fix was left as is; the findings left and the reasons are reported. When the maximum number of reviews is reached, or when a finding with the same root cause as a fixed one appears again, the remaining findings are shown and the user is asked whether to continue.
+- The loop ends when no findings remain, or when every finding of the round was left as is; the findings left and the reasons are reported. When the maximum number of reviews is reached, or when a finding with the same root cause as a fixed one appears again, the remaining findings are shown and the user is asked whether to continue.
 - The requests, the review results, and what was done about each finding are kept in `.mjun/evidence/<branch name>/review-loop-<date and time>/`.
 
 ## Dependencies

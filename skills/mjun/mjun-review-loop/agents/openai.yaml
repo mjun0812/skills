@@ -1,4 +1,4 @@
 interface:
   display_name: "mjun-review-loop"
-  short_description: "別のagentのレビューと修正を、要修正の指摘がなくなるまで繰り返す"
-  default_prompt: "$mjun-review-loop を使って、現在のbranchの変更を別のagentにレビューさせ、要修正の指摘がなくなるまで修正と再レビューを繰り返してください。"
+  short_description: "別のagentのレビューと修正を、指摘がなくなるまで繰り返す"
+  default_prompt: "$mjun-review-loop を使って、現在のbranchの変更を別のagentにレビューさせ、指摘がなくなるまで修正と再レビューを繰り返してください。"
