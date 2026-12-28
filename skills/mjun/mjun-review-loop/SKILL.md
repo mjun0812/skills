@@ -21,7 +21,7 @@ commit済みの変更を別のagent(以下、レビュー役)に`self-review`で
 
 ## Task
 
-`<skill-dir>`はこのSKILL.mdのディレクトリ。依頼文と報告に書くパスはすべて絶対パスにする。
+`<skill-dir>`はこのSKILL.mdのディレクトリ。`<self-review>`は`<skill-dir>/../self-review/SKILL.md`で、無ければ`<skill-dir>/../../review/self-review/SKILL.md`。依頼文と報告に書くパスはすべて絶対パスにする。
 
 ### Phase 1: 対象の準備
 
@@ -31,10 +31,10 @@ commit済みの変更を別のagent(以下、レビュー役)に`self-review`で
 
 ### Phase 2: レビューの依頼
 
-1. HEADを控え、次の依頼文を`<out-dir>/request-<回>.md`へ書く。2回目以降は`--base`を前回依頼時のHEADに替え、`--prior <out-dir>/prior-findings.md`を足す
+1. HEADを控え、次の依頼文を`<out-dir>/request-<回>.md`へ書く。2回目以降は`--base`を前回依頼時のHEADに替え、`--prior <out-dir>/prior-findings.md`を足す。`self-review`はユーザーが名前で指定したときしか起動できないため、レビュー役にはskillの名前ではなくファイルを渡す
 
    ```text
-   <worktree> にあるbranch <branch名> の変更を、self-review skillでレビューしてください。引数は --base <base> --spec <spec> です。
+   <self-review> を読み、その手順に従って、<worktree> にあるbranch <branch名> の変更をレビューしてください。引数は --base <base> --spec <spec> です。
    対象を選ぶ質問はせず、branchの変更をレビューしてください。ファイルの変更・commit・push・投稿はしないでください。
    各指摘には、証拠の全文(発生経路または根拠と、再現のコマンド列と出力)も付けてください。self-reviewの出力は要約せず、全文を報告してください。
    ```

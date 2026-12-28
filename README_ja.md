@@ -134,7 +134,7 @@ apm update
 
 | skill                                                         | auto-invoke | 説明                                                                                                                           |
 | ------------------------------------------------------------- | :---------: | ------------------------------------------------------------------------------------------------------------------------------ |
-| [self-review](skills/review/self-review/README_ja.md)         |      ○      | 自分のbranchの変更または1 commitを敵対的にレビューし、検証を通過した指摘だけをGitHubへ投稿せずに返す                           |
+| [self-review](skills/review/self-review/README_ja.md)         |      ×      | 自分のbranchの変更または1 commitを敵対的にレビューし、検証を通過した指摘だけをGitHubへ投稿せずに返す                           |
 | [snapshot-review](skills/review/snapshot-review/README_ja.md) |      ○      | 呼び出し元のskillが用意したsnapshotを敵対的にレビューし、検証を通過した指摘だけを返す。`github-pr-review`と`self-review`が呼ぶ |
 
 ### [mjun](skills/mjun)

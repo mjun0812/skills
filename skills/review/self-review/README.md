@@ -6,11 +6,9 @@ Adversarially review changes you wrote yourself and return only verified finding
 
 Even when a PR exists, nothing is posted to GitHub as a review or comment. To review a PR as a reviewer and post the review, use `github-pr-review` instead.
 
-## Usage
+The skill has `disable-model-invocation: true`. It runs only when the user names it; the running agent never picks it from the request on its own.
 
-- "自分の変更を厳しくレビューして"
-- "PRを出す前にself reviewして"
-- "このcommitをself reviewして"
+## Usage
 
 ```text
 /self-review
@@ -18,6 +16,8 @@ Even when a PR exists, nothing is posted to GitHub as a review or comment. To re
 /self-review HEAD~1
 /self-review --spec .mjun/briefs/add-export.md
 ```
+
+In Codex, name it with `$self-review`.
 
 ## Arguments
 
