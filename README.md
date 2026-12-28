@@ -203,7 +203,6 @@ The `japanese-writing` skill merges the rules of `japanese-tech-writing` and `st
 | [duckdb](skills/tools/duckdb)                     |      ○      | Check the schema of record-based data files with the DuckDB CLI before aggregating or converting them |
 | [ghostty-control](skills/tools/ghostty-control)   |      ○      | Control Ghostty windows, tabs, and terminals on macOS via AppleScript                                 |
 | [terminal-browser](skills/tools/terminal-browser) |      ○      | Show pages to the user in a terminal pane with terminal-browser and drive the open tab                |
-| [wezterm-control](skills/tools/wezterm-control)   |      ○      | Control wezterm panes, tabs, and windows via `wezterm cli`                                            |
 | [x-read](skills/tools/x-read)                     |      ○      | Read X posts from their URL for free, and use the X API only for search and bookmarks                 |
 
 ### Skill's Dependencies
@@ -255,7 +254,6 @@ External tools each skill depends on are listed below. Without an optional tool,
 | `duckdb`                    | `duckdb` CLI (1.5+)                                    | -                                |
 | `ghostty-control`           | macOS, Ghostty (1.4+)                                  | -                                |
 | `terminal-browser`          | `terminal-browser` CLI, a terminal with kitty graphics | -                                |
-| `wezterm-control`           | `wezterm` CLI                                          | -                                |
 | `x-read`                    | `curl`, `jq`                                           | `xurl` (search and bookmarks)    |
 
 ## Local testing
