@@ -14,6 +14,7 @@ To grade your own changes without posting anything, use `self-review` instead.
 /github-pr-review
 /github-pr-review 123
 /github-pr-review 123 --auto
+/github-pr-review 123 --full
 ```
 
 ## Arguments
@@ -22,11 +23,13 @@ To grade your own changes without posting anything, use `self-review` instead.
 | ----------- | ------------------------------------------------------------------------------ |
 | `PR number` | PR to review. Defaults to the current branch's PR, or asks when there is none. |
 | `--auto`    | Skip asking the user for confirmation before posting.                          |
+| `--full`    | Review the whole PR instead of only the changes since the last review.         |
 
 ## Behavior
 
 - One PR per run. The PR head is checked out detached in a dedicated worktree, and all review reads that snapshot.
 - `scripts/resolve_review_range.sh` decides the review range: from the merge-base with the base branch to the PR head. For a PR stacked on another unmerged open PR, only the commits after that PR's head are reviewed. Large inputs such as the diff are passed as files in the temp directory.
+- When the same PR is reviewed again, new findings are looked for only in the changes after the commit the last review covered, and each finding of the last review is checked for whether it was fixed. Findings that were not fixed are posted again. Problems the first review missed are not picked up, so add `--full` to review everything again. The whole PR is also reviewed when there are no new commits since the last review, when the history was rewritten, or when changes from the base branch or a dependency PR were merged in. `scripts/fetch_last_review.sh` finds the last review by the commit at the end of the review body.
 - The review itself is done by the [`snapshot-review`](../../review/snapshot-review/README.md) skill. This skill passes the PR title and body, the change history, the diff, the snapshot, failed CI results, and earlier findings, and receives the confirmed findings. Claim is always launched.
 - The chat report (`report.md`) lists the conclusion (the number of findings), the findings, and the reviewed commit, in that order. Each finding shows its location, problem, and completion conditions. The numbers match the inline comments on GitHub.
 - In `body.md`, which is posted to GitHub, the summary appears directly below `# PR Review`, followed by the verdict.

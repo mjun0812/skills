@@ -14,6 +14,7 @@ PRのhead commitを専用worktreeへcheckoutし、Skill toolで`snapshot-review`
 
 - `PR number`: 対象PR番号(省略時は現在ブランチのPR)
 - `--auto`: Phase 2.3の投稿前確認を省く
+- `--full`: 前回のレビュー以降の差分に絞らず、PR全体をレビューする(依頼文が全体の見直しを求めている場合も含む)
 
 ## Task
 
@@ -43,16 +44,26 @@ bash "<skill-dir>/scripts/fetch_prior_findings.sh" --repo "<owner/repo>" --pr "<
 1. 専用worktree pathを`<repo-root>/.tmp/<repo-name>-worktrees/pr-<number>-review`とする。既存worktreeに未commit変更があれば中止し、cleanなら作り直す
 2. PRの最新head commitとbase branchを取得し、head commitをdetached状態でcheckoutする(以降の参照はすべてこのsnapshot内から行う)
 3. `mktemp -d`で一意な`<review-temp-dir>`を作り、`<review-temp-dir>/prior-findings.json`を書き出す
-4. レビュー範囲・diff・変更ファイル・履歴を出力し、標準出力JSONの`baseline`を`<baseline-sha>`として控える
+4. このskillの前回のレビューと、その指摘を取得する(無ければ`null`)
+
+```bash
+bash "<skill-dir>/scripts/fetch_last_review.sh" --repo "<owner/repo>" --pr "<number>" \
+  --prior-findings "<review-temp-dir>/prior-findings.json" > "<review-temp-dir>/last-review.json"
+```
+
+5. レビュー範囲・diff・変更ファイル・履歴を出力し、標準出力JSONの`baseline`を`<baseline-sha>`、`prBaseline`を`<pr-baseline-sha>`として控える。前回のレビューがあり`--full`でなければ、`last-review.json`の`commit`を`--since`へ渡す
 
 ```bash
 bash "<skill-dir>/scripts/resolve_review_range.sh" \
   --repo "<owner/repo>" --pr "<number>" \
   --base-ref "<fetched-base-ref>" --head "<latest-commit-sha>" \
-  --out-dir "<review-temp-dir>"
+  --out-dir "<review-temp-dir>" [--since "<last-review-commit>"]
 ```
 
-積み上げPRで`dependencyPr`が返った場合は、依存PRの変更をレビュー対象外とする旨を`<pr-title-and-body>`の末尾へ1行追記する。
+`<pr-title-and-body>`の末尾へ、当てはまるものを1行ずつ追記する。
+
+- 積み上げPRで`dependencyPr`が返った: 依存PRの変更はレビュー対象外とする
+- `baseline`と`prBaseline`が異なる: 今回の対象は`<baseline-sha>`より後の変更だけで、本文はPR全体の説明なので、対象外の変更についての主張は確かめない
 
 ### Phase 2: レビューとレポート生成
 
@@ -60,18 +71,20 @@ bash "<skill-dir>/scripts/resolve_review_range.sh" \
 
 Skill toolで`snapshot-review`を呼び、Claimを起動させて次の入力を渡す。レビュー失敗時は投稿・dismiss・resolveをせずPhase 4へ進み原因を報告する。
 
-| 入力                    | 値                                                     |
-| ----------------------- | ------------------------------------------------------ |
-| `<target-kind>`         | `GitHub PR #<number>`                                  |
-| `<change-description>`  | `<pr-title-and-body>`                                  |
-| `<changed-files-file>`  | `<review-temp-dir>/changed-files.txt`                  |
-| `<diff-file>`           | `<review-temp-dir>/diff.patch`                         |
-| `<change-history>`      | `<review-temp-dir>/commits.txt`                        |
-| `<snapshot-path>`       | 専用worktreeの絶対パス                                 |
-| `<baseline-id>`         | `<baseline-sha>`                                       |
-| `<head-id>`             | `<latest-commit-sha>`                                  |
-| `<additional-evidence>` | 失敗CIのサマリ・check名・URL・関連ログ(無ければ`なし`) |
-| `<prior-findings-file>` | `<review-temp-dir>/prior-findings.json`                |
+| 入力                       | 値                                                           |
+| -------------------------- | ------------------------------------------------------------ |
+| `<target-kind>`            | `GitHub PR #<number>`                                        |
+| `<change-description>`     | `<pr-title-and-body>`                                        |
+| `<changed-files-file>`     | `<review-temp-dir>/changed-files.txt`                        |
+| `<diff-file>`              | `<review-temp-dir>/diff.patch`                               |
+| `<change-history>`         | `<review-temp-dir>/commits.txt`                              |
+| `<snapshot-path>`          | 専用worktreeの絶対パス                                       |
+| `<baseline-id>`            | `<baseline-sha>`                                             |
+| `<head-id>`                | `<latest-commit-sha>`                                        |
+| `<additional-evidence>`    | 失敗CIのサマリ・check名・URL・関連ログ(無ければ`なし`)       |
+| `<prior-findings-file>`    | `<review-temp-dir>/prior-findings.json`                      |
+| `<open-findings-file>`     | `<review-temp-dir>/last-review.json`(中身が`null`なら`なし`) |
+| `<open-findings-baseline>` | `<pr-baseline-sha>`                                          |
 
 #### Phase 2.2: 校正とレポート生成
 
@@ -82,6 +95,7 @@ Skill toolで`snapshot-review`を呼び、Claimを起動させて次の入力を
    ```
 
 2. [確定指摘の書き方とfindings.json](references/findings.md)に従い、確定指摘を出力言語で校正して`<review-temp-dir>/findings.json`へ書き出す(件数・順序・採否・意味・対象範囲・`path` / `line` / `side`は変えない。確定指摘の内部レコードも保持する)
+   - `baseline`と`prBaseline`が異なる場合だけ、`side`が`LEFT`の指摘を、原因に最も近いhead側の行へ移して`RIGHT`にする(GitHubの`LEFT`の行番号はPR全体のdiffのもので、今回のdiffとは一致しないため)。また、対象が前回レビューしたcommitより後の変更と前回の指摘であることを`notes`へ1行で書く
 3. **公開境界**: public repositoryへ投稿するとき、private(internal含む) repositoryの情報を書かない(公開状態不明ならprivate扱い)。repository名・番号・URL・branch・固有パス・固有名詞を伏せ、確認した事実だけ残す
 4. レポート(`report.md`)とinline comments(`comments.json`)を生成し、標準出力のVerdictを受け取る(検証エラー時は`findings.json`を直して再実行)
 

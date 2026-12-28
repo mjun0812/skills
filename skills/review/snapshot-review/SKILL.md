@@ -15,20 +15,22 @@ snapshotの作成・削除と結果の出力・投稿は呼び出し元が行い
 
 呼び出し元から次を受け取る(未指定の値は`なし`)。
 
-| placeholder             | 内容                                   |
-| ----------------------- | -------------------------------------- |
-| `<target-kind>`         | 対象種別                               |
-| `<change-description>`  | 変更目的・説明                         |
-| `<spec-file>`           | 完了条件を書いた仕様のファイルパス     |
-| `<changed-files-file>`  | 変更ファイル一覧のファイルパス         |
-| `<diff-file>`           | diffのファイルパス                     |
-| `<change-history>`      | 変更履歴                               |
-| `<snapshot-path>`       | snapshotの絶対パス                     |
-| `<baseline-id>`         | baseline識別子                         |
-| `<head-id>`             | snapshot識別子                         |
-| `<additional-evidence>` | 失敗したCIなどの検証結果               |
-| `<prior-findings-file>` | 以前の指摘と対応を書いたファイルのパス |
-| Claimを起動するかどうか | 呼び出し元が決める                     |
+| placeholder                | 内容                                       |
+| -------------------------- | ------------------------------------------ |
+| `<target-kind>`            | 対象種別                                   |
+| `<change-description>`     | 変更目的・説明                             |
+| `<spec-file>`              | 完了条件を書いた仕様のファイルパス         |
+| `<changed-files-file>`     | 変更ファイル一覧のファイルパス             |
+| `<diff-file>`              | diffのファイルパス                         |
+| `<change-history>`         | 変更履歴                                   |
+| `<snapshot-path>`          | snapshotの絶対パス                         |
+| `<baseline-id>`            | baseline識別子                             |
+| `<head-id>`                | snapshot識別子                             |
+| `<additional-evidence>`    | 失敗したCIなどの検証結果                   |
+| `<prior-findings-file>`    | 以前の指摘と対応を書いたファイルのパス     |
+| `<open-findings-file>`     | 直ったかを確かめる前回の指摘のファイルパス |
+| `<open-findings-baseline>` | 前回の指摘を検証するときのbaseline識別子   |
+| Claimを起動するかどうか    | 呼び出し元が決める                         |
 
 ## Task
 
@@ -81,6 +83,7 @@ Finder 2体を並列にSubAgentとして起動する。呼び出し元がClaim�
 - SubAgentが出力した指摘をすべて候補とし、作者の意図や発生確率を理由にVerifier前で破棄しない。
 - 同じ根本原因の候補は異なる発生条件・証拠・再現手順を残して1件にまとめる(同じ行でも原因が違えば別件にする)。
 - `<prior-findings-file>`がある場合、同じ根本原因の以前の見送り・却下候補は「その判断の前提が対象変更で崩れたこと」を`file:line`で示していない限り破棄する。修正済みの指摘と同じ根本原因なら「修正が不十分」とみなしてVerifierへ渡し、該当する以前の指摘および返信を`<related-thread>`へ渡す。
+- `<open-findings-file>`がある場合、そこに載る指摘を、resolve済みかどうかに関わらず1件ずつ候補に加え、位置を今のsnapshotの行へ直す。見送り・却下された指摘は、上と同じ基準で破棄する。Finder・Claimが同じ根本原因の候補を出していれば1件にまとめる。
 - Claim出力の`一致`と`未確認`は候補にしない。
 
 ### Phase 4: 候補の検証
@@ -109,6 +112,7 @@ Finder 2体を並列にSubAgentとして起動する。呼び出し元がClaim�
 ```
 
 - `<candidate-type>`には`Finder`か`Claim`、`<candidate>`には候補1件の全文、`<related-thread>`にはPhase 3で見つけた以前の指摘と返信(無ければ`なし`)を入れる。Claim候補で`<spec-file>`がある場合は「対象変更」に`- 仕様: <spec-file>`を足す。
+- `<open-findings-file>`から加えた候補(まとめたものを含む)では、「対象変更」のbaseline識別子を`<open-findings-baseline>`に、変更ファイル一覧とdiffを「snapshotで`git diff <open-findings-baseline> <head-id>`を実行して読む」に替える。前回の指摘は今回のdiffより前の変更が原因なので、今回のdiffだけでは「対象変更が導入していない」と誤って反証されるためである。
 - `confirmed`だけを確定指摘とし、`refuted`と`uncertain`は破棄する。
 
 ### Phase 5: 呼び出し元へ戻る

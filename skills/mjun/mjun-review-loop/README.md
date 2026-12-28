@@ -41,7 +41,7 @@ It can also be used through the following routes.
 - The agent in the adjacent pane is started with its normal permission settings. When it stops at a confirmation screen, the user is told and the run waits.
 - Each finding is checked with its reproduction command, or by reading its execution path when it was not reproduced, before deciding whether to fix it or leave it. The reason for leaving a finding is recorded and passed to the next review.
 - Each round of fixes is committed. If the branch has an open PR, it is also pushed.
-- The loop ends when no findings remain, or when every finding of the round was left as is; the findings left and the reasons are reported. When the maximum number of reviews is reached, or when a finding with the same root cause as a fixed one appears again, the remaining findings are shown and the user is asked whether to continue.
+- The loop ends when no findings remain, or when every finding of the round was left as is; the findings left and the reasons are reported. When a round changed only documentation and code comments, the loop confirms the fixes with the reproduction commands and ends without another review. Fixes to files that change behavior, such as SKILL.md or a prompt, are reviewed again. When the maximum number of reviews is reached, or when a finding with the same root cause as a fixed one appears again, the remaining findings are shown and the user is asked whether to continue.
 - The requests, the review results, and what was done about each finding are kept in `.mjun/evidence/<branch name>/review-loop-<date and time>/`.
 
 ## Dependencies
