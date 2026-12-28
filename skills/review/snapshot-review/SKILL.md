@@ -30,7 +30,7 @@ snapshotの作成・削除と結果の出力・投稿は呼び出し元が行い
 | `<additional-evidence>`    | 失敗したCIなどの検証結果                   |
 | `<prior-findings-file>`    | 以前の指摘と対応を書いたファイルのパス     |
 | `<open-findings-file>`     | 直ったかを確かめる以前の指摘のファイルパス |
-| `<open-findings-baseline>` | 前回の指摘を検証するときのbaseline識別子   |
+| `<open-findings-baseline>` | 以前の指摘を検証するときのbaseline識別子   |
 | Claimを起動するかどうか    | 呼び出し元が決める                         |
 
 ## Task
@@ -115,7 +115,7 @@ Finder 2体を並列にSubAgentとして起動する。呼び出し元がClaim�
 ```
 
 - `<candidate-type>`には`Finder`か`Claim`、`<candidate>`には候補1件の全文、`<related-thread>`にはPhase 3で見つけた以前の指摘と返信(無ければ`なし`)を入れる。Claim候補で`<spec-file>`がある場合は「対象変更」に`- 仕様: <spec-file>`を足す。
-- `<open-findings-file>`から加えた候補(まとめたものを含む)では、「対象変更」のbaseline識別子を`<open-findings-baseline>`に、変更ファイル一覧とdiffを「snapshotで`git diff <open-findings-baseline> <head-id>`を実行して読む」に、対象の範囲を`なし`に替える。前回の指摘は今回のdiffより前の変更が原因なので、今回の範囲のままでは「対象外」「対象変更が導入していない」と誤って反証されるためである。
+- `<open-findings-file>`から加えた候補(まとめたものを含む)では、「対象変更」のbaseline識別子を`<open-findings-baseline>`に、変更ファイル一覧とdiffを「snapshotで`git diff <open-findings-baseline> <head-id>`を実行して読む」に、対象の範囲を`なし`に替える。以前の指摘は今回のdiffより前の変更が原因なので、今回の範囲のままでは「対象外」「対象変更が導入していない」と誤って反証されるためである。
 - `confirmed`だけを確定指摘とし、`refuted`と`uncertain`は破棄する。
 
 ### Phase 5: 呼び出し元へ戻る

@@ -20,9 +20,9 @@
 #   - With --last-review, the baseline moves up to the commit that review
 #     covered so that only later changes are covered. The whole PR is covered
 #     instead when there are none, when the branch was rewritten, when the PR no
-#     longer starts where it did in that review, or when base branch changes
-#     were merged in, because the later changes would then leave out some of the
-#     PR's changes or include changes that are not the PR's.
+#     longer starts where it did in that review, or when a merge commit was
+#     added, because the later changes would then leave out some of the PR's
+#     changes or include changes that are not the PR's.
 #   - Writes <out-dir>/diff.patch, <out-dir>/changed-files.txt (name-status)
 #     and <out-dir>/commits.txt (one commit per line) for that range.
 #
@@ -105,7 +105,7 @@ if [[ -n $LAST_REVIEW ]]; then
     if [[ -n $SINCE && $SINCE != "$HEAD" && $LAST_PR_BASELINE == "$PR_BASELINE" ]] &&
         git cat-file -e "${SINCE}^{commit}" 2> /dev/null &&
         git merge-base --is-ancestor "$SINCE" "$HEAD" &&
-        git merge-base --is-ancestor "$MERGE_BASE" "$SINCE"; then
+        [[ -z $(git rev-list --merges "${SINCE}..${HEAD}") ]]; then
         BASELINE="$SINCE"
     fi
 fi
