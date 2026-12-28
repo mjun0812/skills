@@ -6,10 +6,16 @@ Interview the user about a machine learning experiment (training or evaluating a
 
 For general plans or designs, use [`grill-me`](../grill-me/README.md) or [`grill-self`](../grill-self/README.md) instead. This skill is also not for marking a plan complete or filling in results.
 
+The skill has `disable-model-invocation: true`. It runs only when the user names it; the running agent never picks it from the request on its own.
+
 ## Usage
 
-- "機械学習の実験計画を作って"
-- "評価実験を計画書にして"
+```text
+/experiment-plan
+/experiment-plan 蒸留モデルとベースラインの比較
+```
+
+In Codex, name it with `$experiment-plan`.
 
 ## Behavior
 

@@ -2,8 +2,9 @@
 name: experiment-plan
 description: >-
   機械学習モデルの学習や評価に関する実験計画を、対話で詰めて `.mjun/experiments/` に保存するSkill。
-  ユーザーが「機械学習の実験計画を作って」「評価実験を計画書にして」のように依頼したら使うこと。
+  ユーザーがこのSkillを名前で指定したときだけ使うこと。
   一般的な計画や設計、計画の完了処理、結果の記入には使わない。
+disable-model-invocation: true
 ---
 
 # 機械学習の実験計画書を作成する
