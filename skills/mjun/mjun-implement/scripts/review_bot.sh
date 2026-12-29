@@ -8,7 +8,7 @@
 #   detect: 現在のrepositoryの直近10件のPRをレビューしたbotを、1行ずつ出力する。無ければ何も出力しない
 #   wait:   そのcommitのレビューが終わるまで待つ。stdoutは次のどれか
 #           done <n> = 終わった。nは、そのcommitにbotが付けた未解決のinline threadの件数
-#           running  = 上限まで待ってもレビューの途中
+#           running  = 上限まで待っても、レビューの途中か、失敗したか、前のcommitしか見ていない
 #           none     = 上限まで待ってもレビューが始まらない
 # exit: 0 = 成功・done、1 = running・none、2 = 使い方の誤り、その他 = ghかjqの失敗
 set -euo pipefail
@@ -29,9 +29,9 @@ def codex: [.comments.nodes[] | select(.author.login == "chatgpt-codex-connector
        running: (.code_review.status != "completed" or .security_review.status == "running")};
 def cubic($commit): $commit.checkSuites.nodes[] | select(.app.slug == "cubic-dev-ai") | .checkRuns.nodes[]
     | select(.conclusion != "SKIPPED")
-    | {bot: "cubic", sha: $commit.oid, running: (.status != "COMPLETED")};
+    | {bot: "cubic", sha: $commit.oid, running: (.conclusion != "SUCCESS")};
 '
-checks='oid checkSuites(first: 50) { nodes { app { slug } checkRuns(first: 5) { nodes { status conclusion } } } }'
+checks='oid checkSuites(first: 50) { nodes { app { slug } checkRuns(first: 5) { nodes { conclusion } } } }'
 
 command=${1:-}
 (($#)) && shift
@@ -62,14 +62,13 @@ wait)
             } }" |
             jq -r --arg sha $sha "$bots"'
                 .data.repository | .object as $commit | .pullRequest
-                | [codex, cubic($commit) | select(.sha == $sha) | .running] as $running
+                | [codex, cubic($commit) | .running or .sha != $sha] as $running
                 | [.reviewThreads.nodes[] | select(.isResolved | not) | .comments.nodes[0]
                     | select(.author.__typename == "Bot" and .originalCommit.oid == $sha)] as $findings
                 | if $running == [] then "none" elif any($running[]; .) then "running" else "done \($findings | length)" end')
         [[ $state == done* ]] && print -r -- $state && exit 0
         ((SECONDS >= deadline)) && print -r -- $state && exit 1
-        # 指摘が無いときのCodexはコメントを書き換えるだけでeventが届かないので、1分ごとに読み直す
-        gh event listen --resource $1 --event com.github.pull_request.review.submitted.v1,com.github.pull_request.check_suite.status.changed.v1 --timeout 1m >/dev/null 2>&1 || (($? == 8))
+        sleep 60
     done
     ;;
 *) usage ;;
