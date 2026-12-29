@@ -1,6 +1,6 @@
 # Validation and Delivery
 
-実装後の手順: Phase 3.2(独立レビュー・実物確認)とPhase 4〜6(配送・結果表示・片付け)。
+実装後の手順: Phase 3.2(独立レビュー・実物確認)とPhase 4〜6(実装後の操作・結果表示・片付け)。
 
 ## Phase 3.2: レビューと実物の確認
 
@@ -50,7 +50,7 @@ Run Logの`feature:`行へ`review=<周回数>`、`reject=`、`fixes=<件数>`、
 
 ## Phase 4: commitとPR作成・merge
 
-作業ディレクトリをworktreeの絶対パスへ切り替えて進める。外へ見せるsource参照はGitHub Issue番号だけとし、選ばれた到達点までで止める。
+作業ディレクトリをworktreeの絶対パスへ切り替えて進める。外へ見せるsource参照はGitHub Issue番号だけとし、選ばれた操作までで止める。
 
 1. **残り変更のcommit**: 未commitの変更があればSkill toolで`git-commit`を呼び、IDチェックを`log HEAD~1..HEAD`で実行する(検出時は`git commit --amend`)
 2. **baseへの再同期**(`--no-pr`・`--merge`でも実行): `git fetch`で`<base-branch>`を最新にし、`git rebase`(remoteに同名branchがあれば`git merge`)で取り込む。conflict時は自動解決せず中止し、worktreeとbranchを残して衝突ファイルを報告する。再同期後に全チェック(`<name>`は`base-sync`)を回し、失敗があれば親が直して`git-commit`する(振る舞いを変えて直したときだけPhase 3.2手順7で再確認)。Run Logへ`base-sync=<CLEAN | FIXED | CONFLICT>`を足す

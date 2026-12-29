@@ -65,9 +65,9 @@ contextを失ったら`Workers`・`Auto models`・各taskのフィールドをbo
   - `default` / `fixed`: 失敗した種別を飛ばし`claude` → `codex` → `opencode`の順で試す。切り替え先を`Agent`へ書き、`Effort=`と`Model source=default`を記録して既定モデル起動を伝える。尽きたら中止する
   - モデル不在: ユーザーへモデル名の再指定を求める
 
-## 仕上げ方
+## 実装後の操作
 
-ファイル変更taskの到達点(commit・PR作成・merge)をboardの`Finish`へ持つ(初期値`任せる`)。ユーザーが仕上げ方を指示したら、そのtask限定でない限り`Finish`を更新し以後も使う旨を1行で伝える。`Finish`が`任せる`以外ならファイル変更taskの依頼文へ含める(skill引数があれば`/mjun-implement #12 --pr`のように使い、無ければ文で書く)。ユーザーが言った範囲より広げない。
+ファイル変更taskの実装後の操作(commit・PR作成・merge)をboardの`Finish`へ持つ(初期値`任せる`)。ユーザーが実装後の操作を指示したら、そのtask限定でない限り`Finish`を更新し以後も使う旨を1行で伝える。`Finish`が`任せる`以外ならファイル変更taskの依頼文へ含める(skill引数があれば`/mjun-implement #12 --pr`のように使い、無ければ文で書く)。ユーザーが言った範囲より広げない。
 
 ## 名前とlabel
 
@@ -157,7 +157,7 @@ contextを失ったら`<repo-root>/.mjun/orchestrate/`から`Orchestrator`に`$H
 - Repository: <repo-root> (default branch <default branch>)
 - Workers: <agent種別> / <Auto、固定指定、または既定>
 - Auto models: <種別ごとの難易度割り当てJSON。未設定時は省略>
-- Finish: <仕上げ方。初期値は「任せる」>
+- Finish: <実装後の操作。初期値は「任せる」>
 - Worker workspace: <worker用workspace ID。作成前は省略>
 - Persistent worker: <worker名> / pane <pane-id> / <Agent> / <Effortまたは-> (persistent.shが書く)
 - Codex thread: <board.shが自動記録>
@@ -200,7 +200,7 @@ Phase 1完了後からユーザーの終了指示まで継続する(全task完�
 - **作業依頼**: 編集無しの調査・1コマンド確認も含め、すべてtaskとしてworkerへ流す(subagentやorchestrator直接実行にしない)
 - **調整記録から答えられる質問・状況確認**: workerへ送らず答え、状況確認なら状態表を出す
 - **実行中workerへの追加指示**: 対象worker(全員に関わるなら全員)へそのまま送る
-- **設定変更(種別・モデル・仕上げ方)**: boardを更新して以後起動するworkerから適用する。空いている常駐workerがあれば終了してtabを閉じ記録を消す
+- **設定変更(種別・モデル・実装後の操作)**: boardを更新して以後起動するworkerから適用する。空いている常駐workerがあれば終了してtabを閉じ記録を消す
 - **終了指示**: Phase 7・Phase 8を実行してmodeを抜ける
 
 worker対応中にユーザー発言が届いたら、先にユーザーへ答えてからworker対応へ戻る。

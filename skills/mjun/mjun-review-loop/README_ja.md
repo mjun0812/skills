@@ -17,19 +17,19 @@ commit済みの変更を別のagentにレビューさせ、指摘がなくなる
 
 次の経路からも使える。
 
-- [`mjun-start`](../mjun-start/README_ja.md): 着手時の質問で「別のagentと、指摘がなくなるまで繰り返す」を選ぶ
+- [`mjun-start`](../mjun-start/README_ja.md): 着手時の質問で、レビューするagentを選ぶ
 - [`mjun-implement`](../mjun-implement/README_ja.md): `--external-review`を付ける。PRの作成はloopが終わってから行う
 - [`mjun-orchestrate`](../mjun-orchestrate/README_ja.md): workerへの依頼で、このskillか`--external-review`を使うように頼む。レビューするagentはorchestratorが起動する
 
 ## 引数
 
-| 引数                                             | 動作                                                                                      |
-| ------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| `target`                                         | PR番号かbranch名。省略時は現在のbranch                                                    |
-| `--base <ref>`                                   | 初回レビューの起点。省略時はopen PRのbase、無ければdefault branch                         |
-| `--spec <path>`                                  | 完了条件を書いたファイル(briefや設計doc)                                                  |
-| `--reviewer <claude\|codex\|opencode>[:<model>]` | レビューするagent。省略時は、呼び出したagentがclaudeなら`codex`、それ以外なら`claude`     |
-| `--max <n>`                                      | レビュー回数の上限。既定は3回。依頼が「指摘がなくなるまで」と求めていれば、上限を設けない |
+| 引数                           | 動作                                                                                                                                                                         |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `target`                       | PR番号かbranch名。省略時は現在のbranch                                                                                                                                       |
+| `--base <ref>`                 | 初回レビューの起点。省略時はopen PRのbase、無ければdefault branch                                                                                                            |
+| `--spec <path>`                | 完了条件を書いたファイル(briefや設計doc)                                                                                                                                     |
+| `--reviewer <agent>[:<model>]` | レビューするagent。`scripts/reviewer.sh list`が出力する名前(対応するagentのうちPATHにあるもの)で指定する。省略時は、呼び出したagentがclaudeなら`codex`、それ以外なら`claude` |
+| `--max <n>`                    | レビュー回数の上限。既定は3回。依頼が「指摘がなくなるまで」と求めていれば、上限を設けない                                                                                    |
 
 ## 動作
 
