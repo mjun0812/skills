@@ -8,9 +8,9 @@
 #        reviewer.sh stop <pane>
 #   list:  起動できるagentの種類 (<kind>) のうち、PATHにあるものを1行ずつ出力する
 #   start: 自分のpaneの右に起動し、pane IDを出力する。入力を受け付ける状態にならなければ、IDを出力して終了コード1
-#   ask:   依頼文を送る
-#   wait:  結果のファイルが書かれるまで待つ。stdoutは次のどれか
-#          done    = 書かれた
+#   ask:   依頼文を送る。agentが受け取ったことを確かめられなければ、終了コード1
+#   wait:  結果のファイルが書かれ、agentの作業が終わるまで待つ。stdoutは次のどれか
+#          done    = 書かれて、作業も終わった (agentは報告を書いた後に、レビュー用のworktreeを片付ける)
 #          blocked = 確認の画面で止まった
 #          stopped = agentが終了した
 #          idle    = 書かれないまま、入力待ちが10分続いた (SubAgentを待つ間も入力待ちになるので、すぐには判定しない)
@@ -83,7 +83,9 @@ start)
 ask)
     (($# == 2)) && [[ -n $1 && -s $2 ]] || usage
     if [[ $mux == rex ]]; then
-        [[ $(zsh $rex_agent prompt $1 "$(<$2)") == (received|sent) ]]
+        # agyはサインイン中も入力待ちと報告し、その間に送った依頼は消えるので、受け取らなければ1回だけ送り直す
+        [[ $(zsh $rex_agent prompt $1 "$(<$2)") == received ]] ||
+            [[ $(zsh $rex_agent prompt $1 "$(<$2)") == received ]]
     else
         herdr agent prompt $1 "$(<$2)" >/dev/null
     fi
@@ -92,8 +94,9 @@ wait)
     (($# == 2)) && [[ -n $1 ]] || usage
     idle_since=
     while true; do
-        [[ -s $2 ]] && print done && exit 0
-        case $(state_of $1) in
+        state=$(state_of $1)
+        [[ -s $2 && $state == (idle|none) ]] && print done && exit 0
+        case $state in
         blocked) print blocked && exit 1 ;;
         none) print stopped && exit 1 ;;
         idle)
