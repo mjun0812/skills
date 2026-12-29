@@ -37,7 +37,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, Bash(git:*), Bash
 4. **実装後の操作とレビューを決める**: 次の2つを1回のAskUserQuestionでまとめて聞く。依頼に書いてあるものは聞かない
    - 実装後の操作: 「実装はどうしますか？」と聞く(小さな変更は「PRを作る / commitで止める」、それ以外は「PRを作る」(`--pr`) / 「commitで止める」(`--no-pr`) / 「baseへmergeする」(`--merge`)。`gh repo view`が失敗するならPRの選択肢を出さない)
    - レビュー: 「レビューはどうしますか？」と聞く。小さな変更と、依頼が`NEEDS_AGENT`での報告を定めている場合(orchestratorのworker)は聞かず、依頼が求めているときだけ使う。選択肢は次の順に並べ、4つまでにする
-     1. 「実装の中で済ませる」
+     1. 「実装の中で済ませる」: 実装に関わっていない`reviewer` SubAgentがレビューすると説明に書く
      2. 「PRのレビューbot(`<bot>`)に任せる」: 実装後の操作でPRを選べて、`zsh <skill-dir>/../mjun-implement/scripts/review_bot.sh detect`がbotを出力したときだけ出す。選ばれたら`--pr-review`を渡す。PRを作らない操作と一緒に選ばれたら「実装の中で済ませる」として扱い、その旨を伝える
      3. 「`<agent>`を起動し、指摘がなくなるまで繰り返す」: `zsh <skill-dir>/../mjun-review-loop/scripts/reviewer.sh list`が出力したagentを、自分と同じ種類を除いて出力順に並べる。並べきれないagentの名前と、`codex:<model>`の形でmodelも自由入力で指定できることを説明に書く。終了コードが3ならHerdrとRexのどちらの中でもなくagentを起動できないので、「別のagentと、指摘がなくなるまで繰り返す」の1つにする。選ばれたら`--external-review`と、レビュー役(`codex`や`codex:<model>`)を渡す
 5. **進める**: 種類ごとのreferenceを読んで実行する

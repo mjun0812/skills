@@ -36,7 +36,7 @@ It can also be used through the following routes.
 - The first review covers the whole branch. From the second on, the review covers the diff since the previous request, together with the previous findings and what was done about them. The same agent is asked each time.
 - How the request is delivered depends on where the skill runs.
   - A worker of `mjun-orchestrate`: the request is handed over through `NEEDS_AGENT` in the report, and the orchestrator relays the result
-  - Inside a Herdr or Rex pane: the reviewing agent is started in the adjacent pane, and the result is received as a file. The pane is closed when the loop ends
+  - Inside a Herdr or Rex pane: the reviewing agent is started in the adjacent pane, and the result is received as a file. The run waits for that agent to finish cleaning up before it goes on, and closes the pane when the loop ends
   - Anywhere else: the request is shown to the user, and the run waits for the result
 - The agent in the adjacent pane is started with its normal permission settings. When it stops at a confirmation screen, the user is told and the run waits.
 - Each finding is checked with its reproduction command, or by reading its execution path when it was not reproduced, before deciding whether to fix it or leave it. The reason for leaving a finding is recorded and passed to the next review.

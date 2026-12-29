@@ -53,7 +53,7 @@ commit済みの変更を別のagent(以下、レビュー役)に`self-review`で
    zsh <skill-dir>/scripts/reviewer.sh wait <pane> <out-dir>/review-<回>.md   # backgroundで実行する
    ```
 
-   `start`が終了コード1、または`wait`が`done`以外なら、隣のpaneで何が止まっているかをユーザーに伝えて待つ。確認画面には代わりに答えない
+   `start`か`ask`が終了コード1、または`wait`が`done`以外なら、隣のpaneで何が止まっているかをユーザーに伝えて待つ。確認画面には代わりに答えない
 
 ### Phase 3: 判定と修正
 
