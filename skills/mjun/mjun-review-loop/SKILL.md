@@ -16,7 +16,7 @@ commit済みの変更を別のagent(以下、レビュー役)に`self-review`で
 - `target`: PR番号かbranch名(省略時は現在のbranch)
 - `--base <ref>`: 初回レビューの起点(省略時はopen PRのbase、無ければdefault branch)
 - `--spec <path>`: 完了条件を書いたファイル(briefや設計doc)
-- `--reviewer <claude|codex|opencode>[:<model>]`: レビュー役(省略時は、自分がclaudeなら`codex`、それ以外なら`claude`)
+- `--reviewer <agent>[:<model>]`: レビュー役。`<agent>`は`zsh <skill-dir>/scripts/reviewer.sh list`が出力する名前(省略時は、自分がclaudeなら`codex`、それ以外なら`claude`)
 - `--max <n>`: レビュー回数の上限(既定3。依頼が「指摘がなくなるまで」と求めていれば上限なし)
 
 ## Task

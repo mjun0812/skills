@@ -34,9 +34,9 @@ allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, Bash(git:*), Bash
 1. **依頼を読む**: Issue番号なら`gh issue view <N> --json number,state,title,body,labels,comments,url`で取得し、closedなら中止して報告する。`.mjun/briefs/`に`Source: #N`を持つactiveなbriefがあれば、そのまま`mjun-implement`へ渡す
 2. **種類を決める**: 判断に必要な範囲だけコードを読み、調べれば分かることは聞かない
 3. **種類を伝える**: 選んだ種類と理由を1行で伝えて進む。判断に迷うときだけAskUserQuestionで確認する
-4. **到達点とレビューを決める**: 次の2つを1回のAskUserQuestionでまとめて聞く。依頼に書いてあるものは聞かない
-   - 到達点: PR作成までかcommitまでか(小さな変更は「PRを作る / commitまで」、それ以外は`--pr` / `--no-pr` / `--merge`。`gh repo view`が失敗するならPRの選択肢を出さない)
-   - レビュー: 「実装の中で済ませる」か「別のagentと、指摘がなくなるまで繰り返す」か。後者なら`mjun-implement`へ`--external-review`を渡す。小さな変更と、依頼が`NEEDS_AGENT`での報告を定めている場合(orchestratorのworker)は聞かず、依頼が求めているときだけ使う
+4. **実装後の操作とレビューを決める**: 次の2つを1回のAskUserQuestionでまとめて聞く。依頼に書いてあるものは聞かない
+   - 実装後の操作: 「実装はどうしますか？」と聞く(小さな変更は「PRを作る / commitで止める」、それ以外は「PRを作る」(`--pr`) / 「commitで止める」(`--no-pr`) / 「baseへmergeする」(`--merge`)。`gh repo view`が失敗するならPRの選択肢を出さない)
+   - レビュー: 「レビューはどうしますか？」と聞く。選択肢は「実装の中で済ませる」と、`zsh <skill-dir>/../mjun-review-loop/scripts/reviewer.sh list`が出力したagentごとの「`<agent>`を起動し、指摘がなくなるまで繰り返す」とする(自分と同じ種類は除き、出力順に3つまで。残りのagentの名前と、`codex:<model>`の形でmodelも自由入力で指定できることを説明に書く)。終了コードが3ならHerdrとRexのどちらの中でもなくagentを起動できないので、agentごとに分けず「別のagentと、指摘がなくなるまで繰り返す」の1つにする。agentを選ばれたら、`mjun-implement`へ`--external-review`と、レビュー役(`codex`や`codex:<model>`)を渡す。小さな変更と、依頼が`NEEDS_AGENT`での報告を定めている場合(orchestratorのworker)は聞かず、依頼が求めているときだけ使う
 5. **進める**: 種類ごとのreferenceを読んで実行する
 6. **報告する**: 選んだ種類と理由、途中の切り替え経緯(あれば)、成果(PR URL・commit)、briefパスを示す
 
@@ -46,7 +46,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, Bash(git:*), Bash
 
 briefを書く前に、選ぼうとしている方針が未確認の技術的前提(API・libraryの挙動、既存処理の返り値、保存データの形など)に立っていないかを確認する。外れると方針が変わる前提だけは、`mktemp -d`上の最小コマンド・scriptで確かめ、コマンドと結果を`## 背景`に書く。コードを読めば分かることや細部の前提は実行しない。
 
-`mjun-implement`はSkill toolで`mjun-implement .mjun/briefs/<slug>.md <到達点のflag>`として呼ぶ(別のagentのレビューを使うなら`--external-review`を足し、レビュー役や回数の指定があれば文で添える)。
+`mjun-implement`はSkill toolで`mjun-implement .mjun/briefs/<slug>.md <実装後の操作のflag>`として呼ぶ(別のagentのレビューを使うなら`--external-review`を足し、レビュー役や回数の指定があれば文で添える)。
 
 ## 重い種類へ切り替える
 

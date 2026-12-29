@@ -1,7 +1,7 @@
 ---
 name: mjun-implement
 description: >-
-  mjun-startが書いたbrief (`.mjun/briefs/` や対応するIssue番号) または設計docを起点に実装して届けるSkill。
+  mjun-startが書いたbrief (`.mjun/briefs/` や対応するIssue番号) または設計docを起点に実装し、PR作成やmergeまで行うSkill。
   ユーザーが「#Nを実装して」「このbriefを実装して」「実装してPRまで」のように依頼したときに使うこと。
   briefや設計docが無い作業依頼やbrief作成には使わない (mjun-startが扱う)。
   SubAgentやworkerは、呼び出し元の指示が明示したときだけ使うこと。
@@ -10,7 +10,7 @@ allowed-tools: Task, Read, Write, Edit, Glob, Grep, Bash(gh:*), Bash(git:*), Bas
 
 # mjun-implement
 
-briefや単発の設計docを実装・検証・独立レビューし、選ばれた方法(PR・local commit・fast-forward merge)で届けるSkill。メイン会話(以下、親)が実装・確認・commit・修正を担い、レビュー・実物検証・原因調査は実装に関わっていないfresh contextのSubAgentへ任せる。仕上げのcommitとPR作成はSkill toolで`git-commit`と`github-pr-create`を呼ぶ。
+briefや単発の設計docを実装・検証・独立レビューし、選ばれた操作(PR作成・local commit・fast-forward merge)まで行うSkill。メイン会話(以下、親)が実装・確認・commit・修正を担い、レビュー・実物検証・原因調査は実装に関わっていないfresh contextのSubAgentへ任せる。仕上げのcommitとPR作成はSkill toolで`git-commit`と`github-pr-create`を呼ぶ。
 
 ## 全Phase共通の約束
 
@@ -22,7 +22,7 @@ briefや単発の設計docを実装・検証・独立レビューし、選ばれ
 ## Arguments
 
 - `source` (必須): GitHub Issue番号(`#123` / `123`)、`.mjun/briefs/<slug>.md`、または単発Markdownのパス
-- `--pr` / `--no-pr` / `--merge` (任意): 届け方。未指定ならworktree作成前に確認する
+- `--pr` / `--no-pr` / `--merge` (任意): 実装後の操作。未指定ならworktree作成前に確認する
 - `--external-review` (任意): Phase 3.2で`reviewer` SubAgentの代わりに`mjun-review-loop`で別agentへレビューを任せる(依頼文が同じ内容を求めている場合も含む)
 
 ### sourceの扱い
@@ -47,7 +47,7 @@ sourceはどれもfrontmatterを除く本文をcontractとして扱う(doc mode)
    - 方針の判断に要る情報が欠けている → コードで分かる事実は自分で調べ、補えない項目を挙げて中止する(briefは種類ごとの節・`完了条件`・`範囲`があれば足りる)
    - 本文に未決の要確認事項が残っている → 一覧を示して続行可否を確認する
    - `Source: #N`のIssueがclosed → 実装済みの可能性を警告して続行を確認する
-4. **到達点の確認**: `--pr` / `--no-pr` / `--merge`が未指定ならAskUserQuestion(不可ならテキスト選択肢)で確認する。GitHub remoteが無ければ`--no-pr`と`--merge`の2択にする
+4. **実装後の操作の確認**: `--pr` / `--no-pr` / `--merge`が未指定ならAskUserQuestion(不可ならテキスト選択肢)で「実装はどうしますか？」と聞く。選択肢は「PRを作る」(`--pr`)・「commitで止める」(`--no-pr`)・「baseへmergeする」(`--merge`)とする。GitHub remoteが無ければ`--no-pr`と`--merge`の2択にする
 5. 実装方針を簡潔に示し、確認を取らずPhase 2へ進む
 
 ### Phase 2: worktreeの作成
@@ -127,6 +127,6 @@ mjun-implementの<role>として作業する。役割と手順は <run-dir>/<rol
 
 - [references/implementation.md](references/implementation.md): Phase 3.1(実装と全チェック)・Run Log形式。Phase 3開始前に読む
 - [references/recovery.md](references/recovery.md): Phase 3.1'(debugger)と未達時の扱い。同じ原因で2回以上直らない・contractと現実の矛盾・Phase 3.2の差し戻しが2周へ達したときに読む
-- [references/validation-and-delivery.md](references/validation-and-delivery.md): Phase 3.2(レビュー・実物検証)とPhase 4〜6(配送・結果表示・片付け)。Phase 3.1完了時に読む
+- [references/validation-and-delivery.md](references/validation-and-delivery.md): Phase 3.2(レビュー・実物検証)とPhase 4〜6(実装後の操作・結果表示・片付け)。Phase 3.1完了時に読む
 
 全完了条件の実装がcommitされ、Phase 3.2が`GO`または`MANUAL_VERIFY_REQUIRED`なら`COMPLETE`としてPhase 4〜6を行う。未達の完了条件が残る場合は`PARTIAL`としてPhase 5〜6だけを行う。エラーや中止での途中終了でもPhase 6は必ず実行する。

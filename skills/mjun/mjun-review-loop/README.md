@@ -17,19 +17,19 @@ Have another agent review committed changes, and repeat fixing and re-reviewing 
 
 It can also be used through the following routes.
 
-- [`mjun-start`](../mjun-start/README.md): choose "repeat with another agent until no findings remain" in the question asked at the start
+- [`mjun-start`](../mjun-start/README.md): choose the reviewing agent in the question asked at the start
 - [`mjun-implement`](../mjun-implement/README.md): add `--external-review`. The PR is created after the loop ends
 - [`mjun-orchestrate`](../mjun-orchestrate/README.md): ask the worker to use this skill or `--external-review`. The orchestrator starts the reviewing agent
 
 ## Arguments
 
-| Argument                                         | Effect                                                                                                                    |
-| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| `target`                                         | A PR number or a branch name. Defaults to the current branch                                                              |
-| `--base <ref>`                                   | Starting point of the first review. Defaults to the base of the open PR, or the default branch without one                |
-| `--spec <path>`                                  | A file with the completion conditions (a brief or a design doc)                                                           |
-| `--reviewer <claude\|codex\|opencode>[:<model>]` | The reviewing agent. Defaults to `codex` when the calling agent is claude, and to `claude` otherwise                      |
-| `--max <n>`                                      | Maximum number of reviews. Defaults to 3. There is no limit when the request asks to continue until there are no findings |
+| Argument                       | Effect                                                                                                                                                                                           |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `target`                       | A PR number or a branch name. Defaults to the current branch                                                                                                                                     |
+| `--base <ref>`                 | Starting point of the first review. Defaults to the base of the open PR, or the default branch without one                                                                                       |
+| `--spec <path>`                | A file with the completion conditions (a brief or a design doc)                                                                                                                                  |
+| `--reviewer <agent>[:<model>]` | The reviewing agent: a name printed by `scripts/reviewer.sh list`, which lists the supported agents on the PATH. Defaults to `codex` when the calling agent is claude, and to `claude` otherwise |
+| `--max <n>`                    | Maximum number of reviews. Defaults to 3. There is no limit when the request asks to continue until there are no findings                                                                        |
 
 ## Behavior
 

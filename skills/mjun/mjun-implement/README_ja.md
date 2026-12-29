@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-[`mjun-start`](../mjun-start/README_ja.md)が書いたbriefや単発の設計docを起点に、実装、Acceptance Criteriaの照合、commit、選ばれた方法での配送(PR作成、local commit、base branchへのfast-forward merge)までを一気通貫で行う。メイン会話が内容の確認、worktree、実装と検査、commit、指摘の修正を担い、レビューと独立検証・原因調査は実装に関わっていないfresh contextのSubAgentに任せる。brief・設計docのどちらも無い作業の依頼は、mjun-startが作業の種類へ振り分ける。
+[`mjun-start`](../mjun-start/README_ja.md)が書いたbriefや単発の設計docを起点に、実装、Acceptance Criteriaの照合、commit、選ばれた実装後の操作(PR作成、local commit、base branchへのfast-forward merge)までを一気通貫で行う。メイン会話が内容の確認、worktree、実装と検査、commit、指摘の修正を担い、レビューと独立検証・原因調査は実装に関わっていないfresh contextのSubAgentに任せる。brief・設計docのどちらも無い作業の依頼は、mjun-startが作業の種類へ振り分ける。
 
 ## 使い方
 
@@ -21,9 +21,9 @@
 | 引数                | 効果                                                                                                                             |
 | ------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `source`            | 実装対象(必須)。GitHub Issue番号(`#123`または`123`)、`.mjun/briefs/<slug>.md`のbrief、単発Markdownのパス。                       |
-| `--pr`              | 実装をPRとして届ける。                                                                                                           |
+| `--pr`              | 実装後にPRを作る。                                                                                                               |
 | `--no-pr`           | PRを作らず、local commitまでで終える。base branchへのmergeはしない。                                                             |
-| `--merge`           | base branchへfast-forward mergeして届ける。pushはしない。                                                                        |
+| `--merge`           | base branchへfast-forward mergeする。pushはしない。                                                                              |
 | `--external-review` | `reviewer` SubAgentの代わりに、`mjun-review-loop`で別のagentへレビューを任せる。依頼が同じことを文で求めているときも有効になる。 |
 
 ## 動作
@@ -39,7 +39,7 @@
   2. worktreeの作成: base branchから`<type>/<slug>`(Issue番号があれば`<type>/<N>-<slug>`)のbranchを常に新規に作る。呼び出し元がこの作業のために用意したworktreeならそれを使う。Git管理外の`.mjun`へのsymlinkを張る。[検証手順](#検証手順)(`.mjun/verify/README.md`)が無ければ、実装と並行して作らせる。
   3. 実装: メイン会話がcontractの全完了条件を実装して検査を作り、`scripts/full_checks.sh`で検査(`scripts/run_checks.sh`)と機械的な確認(`scripts/check_mechanical.sh`)を通してから`scripts/commit_checked.sh`でcommitする。完了条件に検査があるとみなすのは、検査のファイルに番号だけの行(`# 3`)があり、すぐ次の行がコマンドである場合だけである。実装したdecisionのうち、より単純な方法や既存の慣例を採らなかったものと、制約やtrade-offを受け入れたものは、理由をcommitの本文に書く。同じ原因で2回直しても検査を通せないときや完了条件を満たせないときは、fresh contextの`debugger` SubAgentが原因を分類する。それでも満たせない完了条件が残れば、満たした完了条件までをcommitして`PARTIAL`で終える。
   4. レビューと実物の確認: 実装の後に、実装に関わっていないfresh contextの`reviewer` SubAgentがbranch全体を1回レビューする。差分を読み、崩れそうだと見た入力を実物で試して、疑いは試してから判定する。検査を弱める変更(skip、assertの削除、警告の抑制、閾値の緩和)は、機械的な確認が挙げた候補と差分から拾い、確かめられなくなった振る舞いに完了条件上の理由があるかを判断する。候補は検査の移動や統合でも挙がるので、挙がっただけでは指摘にしない。検査の検出力が疑わしいときだけ、コピーの実装を書き換えてその検査が落ちるかを確かめる。画面の表示や操作を述べる完了条件のうち、検査が実物の画面を操作していないものがあるときだけ、`verifier` SubAgentがその完了条件を実物の操作で確かめる。指摘は、メイン会話がまとめて1回で直接直す。差し戻して確かめ直すのは、動作の誤り(完了条件の未達、回帰、範囲外の変更など)だけで、直した差分だけを見る(2周まで。収束しなければ`debugger`が原因を分類する)。検査の不足、規約の違反、事実と違う文書は、直した後に全検査を通して終え、レビューし直さない。引用できる規約の無い好みの指摘は出さない。動作の誤りを直すときは、指摘された入力だけでなく、崩れた前提を直し、入力の組み合わせを変更前の版と比べて、同じ原因の別の失敗を残さない。判定は`GO`、`MANUAL_VERIFY_REQUIRED`(人間が確かめることを結果に示す)、`NO-GO`(収束せずに中止)のどれかである。2回以上出た規約の指摘は、localのlintにする。`--external-review`では、`reviewer` SubAgentを起動せず、contractを仕様として[`mjun-review-loop`](../mjun-review-loop/README_ja.md)を呼び、別のagentのレビューを指摘がなくなるまで繰り返す。指摘は動作の誤りとしてメイン会話が直す。検査を弱める候補の確認と画面の確認は、メイン会話と`verifier`が行う。
-  5. 配送: 残りの変更をcommitし、base branchへ`git rebase`で再同期して検査をやり直す(conflictは自動で解決せず中止する)。`--pr`は、PRを作り、`Source: #N`があれば本文に`Closes #N`があることを確かめる。`--no-pr`は、commitで終える。`--merge`は、メインrepositoryがbase branchをcheckoutしていて未commit変更が無いときだけ`git merge --ff-only`で取り込み、pushはしない。配送を終えたbriefは`status: done`にし、以後の逆引きから外す。
+  5. 実装後の操作: 残りの変更をcommitし、base branchへ`git rebase`で再同期して検査をやり直す(conflictは自動で解決せず中止する)。`--pr`は、PRを作り、`Source: #N`があれば本文に`Closes #N`があることを確かめる。`--no-pr`は、commitで終える。`--merge`は、メインrepositoryがbase branchをcheckoutしていて未commit変更が無いときだけ`git merge --ff-only`で取り込み、pushはしない。この操作を終えたbriefは`status: done`にし、以後の逆引きから外す。
   6. 結果と後片付け: `## 実装結果`として、`COMPLETE`か`PARTIAL`、PR、検査、`reviewer`が実物で試した入力の件数、`verifier`を起動したときはAcceptance Criteriaの判定の件数と通らなかったもの、未達の完了条件、Follow-upsなどを示す。この実行で作ったworktreeは、成果を失わない範囲で片付ける。`--pr`と`--merge`で成功したときはworktreeとlocal branchを削除し、`--no-pr`ではworktreeだけを削除する。失敗や中止ではworktreeとbranchを残して報告する。
 
 ## 検証手順

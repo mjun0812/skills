@@ -1,10 +1,12 @@
 #!/usr/bin/env zsh
 # レビューするagentを隣のpaneで動かす。HerdrとRexの違いをここで吸収する。
 # 起動時に権限確認を外すoptionは付けない。確認の画面が出たら、隣のpaneを見ているユーザーが答える。
-# usage: reviewer.sh start <claude|codex|opencode>[:<model>] <作業dir>
+# usage: reviewer.sh list
+#        reviewer.sh start <kind>[:<model>] <作業dir>
 #        reviewer.sh ask <pane> <依頼文のファイル>
 #        reviewer.sh wait <pane> <結果のファイル>
 #        reviewer.sh stop <pane>
+#   list:  起動できるagentの種類 (<kind>) のうち、PATHにあるものを1行ずつ出力する
 #   start: 自分のpaneの右に起動し、pane IDを出力する。入力を受け付ける状態にならなければ、IDを出力して終了コード1
 #   ask:   依頼文を送る
 #   wait:  結果のファイルが書かれるまで待つ。stdoutは次のどれか
@@ -18,9 +20,11 @@ set -euo pipefail
 
 me=${0:t}
 usage() {
-    print -u2 "usage: $me start <kind>[:<model>] <dir> | $me ask <pane> <request-file> | $me wait <pane> <result-file> | $me stop <pane>"
+    print -u2 "usage: $me list | $me start <kind>[:<model>] <dir> | $me ask <pane> <request-file> | $me wait <pane> <result-file> | $me stop <pane>"
     exit 2
 }
+# Herdrの --kind と同じ名前。cursorとkiroは、同名のコマンドがエディタを開くので入れない
+kinds=(codex claude opencode agy gemini copilot amp grok droid devin qwen kimi cline kilo pi omp mastracode hermes qodercli letta maki muse)
 rex_agent=${0:A:h:h:h}/mjun-orchestrate/scripts/rex.sh
 
 if [[ ${HERDR_ENV:-} == 1 ]]; then
@@ -50,11 +54,18 @@ state_of() {
 command=${1:-}
 (($#)) && shift
 case $command in
+list)
+    (($# == 0)) || usage
+    for kind in $kinds; do
+        whence -p $kind >/dev/null && print -r -- $kind
+    done
+    exit 0
+    ;;
 start)
     (($# == 2)) && [[ -d $2 ]] || usage
     kind=${1%%:*} model= dir=${2:A}
     [[ $1 == *:* ]] && model=${1#*:}
-    [[ $kind == (claude|codex|opencode) ]] || usage
+    ((${kinds[(Ie)$kind]})) || usage
     args=()
     [[ -n $model ]] && args=(--model $model)
     if [[ $mux == rex ]]; then
