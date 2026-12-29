@@ -14,7 +14,7 @@ def count(skills_dir: Path) -> dict[str, int]:
     """categoryごとのskillの数を返す。"""
     counts: dict[str, int] = {}
     for skill in skills_dir.glob("*/*/SKILL.md"):
-        category = skill.parent.name
+        category = skill.parent.parent.name
         counts[category] = counts.get(category, 0) + 1
     return counts
 
@@ -24,7 +24,9 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--top", type=int)
     args = parser.parse_args()
-    ranked = sorted(count(ROOT / "skills").items(), key=lambda item: item[1])
+    ranked = sorted(
+        count(ROOT / "skills").items(), key=lambda item: item[1], reverse=True
+    )
     for category, n in ranked[: args.top]:
         print(f"{category}\t{n}")
 
