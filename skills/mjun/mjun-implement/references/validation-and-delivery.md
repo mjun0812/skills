@@ -8,7 +8,7 @@
 
 1. **verify-authorの合流**: Phase 2で起動していれば完了を待ち、`git worktree remove <worktree-path>-verify`で削除する(失敗時はパスと理由を報告)。作成できなかった場合は原因をPhase 5で示し、検証手順なしで続ける
 2. **verifierの起動**: 画面(GUI・TUI・Web)の表示や操作を述べる完了条件のうち、自動チェックが実物の画面を操作していないもの(`review-only`や画面を持たない単体テストだけのもの)を挙げる。1件以上あれば`verifier`を新規起動し(`<run-dir>/verify.md`と対象番号を渡す)、完了を待たず手順3へ進む。無ければ起動しない
-3. **reviewerの起動**: `--external-review`なら下の「外のレビューを使う」へ進む。それ以外は`reviewer`を新規起動し、共通形式に加えて`ROUND: 1`、`<run-dir>/checks/implement/summary.md`、`<run-dir>/mechanical.md`のパスを渡す
+3. **reviewerの起動**: `--external-review`なら下の「外のレビューを使う」へ進む。`--pr-review`なら起動せず、`mechanical.md`のテスト弱体化候補を親が確認し(正当な理由が無ければ自分で戻す)、手順4へ進む。それ以外は`reviewer`を新規起動し、共通形式に加えて`ROUND: 1`、`<run-dir>/checks/implement/summary.md`、`<run-dir>/mechanical.md`のパスを渡す
 4. **結果の回収**: `reviewer`と起動中の`verifier`の完了を待つ
    - `reviewer`: `## Review Verdict`の各フィールドをパースし、`LEFTOVER_FILES`にあれば親が消す
    - `verifier`: `zsh <skill-dir>/scripts/check_verification.sh <worktree> <run-dir> <カンマ区切り番号>`で結果を確かめる。結果無しや証拠ファイル無しの`PASS`は`INCONCLUSIVE`扱いとし、`LEFTOVER_FILES`にあれば親が消す
@@ -21,7 +21,7 @@
    - **`FIXES`**: 示された場所と形だけ直し(上の1〜3は不要)、production codeの振る舞いを変えない。振る舞いが変わるものや事実誤認の指摘は直さず理由を`progress.md`の`## 実装の記録`へ残す。テスト修正で実装の誤りが見つかった場合は実装も直し、動作修正として手順7へ進む
    - 全チェック(`<name>`は`review`)を通して`commit_checked.sh`でcommitする。`FINDINGS`と`FAIL`が無く`FIXES`だけで振る舞いも変えていなければ、手順7を省き手順8へ進む
 7. **差分の再確認**: 動作を直したときだけ行う
-   - `reviewer`: `--external-review`では`mjun-review-loop`が再レビューを頼むので、ここでは何もしない。それ以外は継続(不可なら前回の`## Review Verdict`を渡して新規起動)し、`ROUND`・基準commit・前回指摘ごとの対応(崩れた前提・方針・比べた入力数、`FIXES`結果)・最新summaryと`mechanical.md`のパスを渡す
+   - `reviewer`: `--external-review`では`mjun-review-loop`が再レビューを頼み、`--pr-review`ではPhase 4でbotが見るので、ここでは何もしない。それ以外は継続(不可なら前回の`## Review Verdict`を渡して新規起動)し、`ROUND`・基準commit・前回指摘ごとの対応(崩れた前提・方針・比べた入力数、`FIXES`結果)・最新summaryと`mechanical.md`のパスを渡す
    - `verifier`: 起動済みなら継続し、前回`FAIL`および今回の修正で振る舞いが変わりうる完了条件だけを再確認させる
    - 完了後に手順4と同様に回収する。`FINDINGS`か`FAIL`が残れば手順6から繰り返す(差し戻しは合計2周まで)。前回と同じ指摘の反復やテスト・contractの誤りを示す指摘なら、2周を待たずPhase 3.1'のdebuggerへ進む。収束しなければ中止する
 8. **判定**
@@ -29,7 +29,7 @@
    - `GO`と同条件だが`INCONCLUSIVE`または`review-only`(verifierが`PASS`としたものを含む)がある → `MANUAL_VERIFY_REQUIRED`(止まらずPhase 4へ進み、Phase 5とPR本文へ手動確認項目と証拠を示す)
    - 収束せず中止 → `NO-GO`
 
-Run Logの`feature:`行へ`review=<周回数>`、`reject=`、`fixes=<件数>`、`verify=reviewer <試した入力合計>`(`--external-review`は`verify=external <回数>`)、`validation=<判定>`を残す(`verifier`起動時は`verifier=PASS <n>, FAIL <n>, INCONCLUSIVE <n>`も足す)。
+Run Logの`feature:`行へ`review=<周回数>`、`reject=`、`fixes=<件数>`、`verify=reviewer <試した入力合計>`(`--external-review`は`verify=external <回数>`、`--pr-review`は`verify=pr-review`)、`validation=<判定>`を残す(`verifier`起動時は`verifier=PASS <n>, FAIL <n>, INCONCLUSIVE <n>`も足す)。
 
 判定が`GO`か`MANUAL_VERIFY_REQUIRED`で`.mjun/verify/README.md`があれば、実物操作で確認できた振る舞いだけを[機能ファイルの形](../templates/verify-feature.md)で`.mjun/verify/features/<feature>.md`へ追記・更新し、`features/README.md`の索引も更新する。
 
@@ -61,7 +61,12 @@ Run Logの`feature:`行へ`review=<周回数>`、`reject=`、`fixes=<件数>`、
    - `language`にPhase 1の出力言語、briefに`Source: #N`があれば`spec`に番号を渡す
    - 検証の根拠として`review.log`、`--external-review`の最終結果、`verifier`の`PASS`行と証拠(画像があればパスと対応完了条件)を渡す
    - 作成後に`gh pr view <url> --json url,state,title,body`でURL・状態・`Closes #N`の有無を確認し、IDチェックを`text`で実行する(不足や検出があれば`gh pr edit <url> --body-file <file>`で直す)。作成失敗時はworktreeを残して中止する
-7. 完了後、brief起点ならbriefの`status`を`done`にする
+7. **`--pr-review`**: PRの作成後、次を最大3回繰り返す
+   1. `zsh <skill-dir>/scripts/review_bot.sh wait <PR URL> <HEADのSHA>`をbackgroundで実行し、終わるのを待つ(上限15分)
+   2. `done 0`なら終える。`running`か`none`なら、レビュー未完了としてPhase 5で示して終える
+   3. `done <n>`なら、同じworktreeでSkill toolで`github-resolve-pr-comment`をPR番号付きで呼び、指摘の確認・修正・push・返信まで行う。修正は全チェック(`<name>`は`pr-review`)を通してからcommitする。PR本文が事実と合わなくなれば`gh pr edit <url> --body-file <file>`で直す
+   4. pushした修正が無ければ終える。3回目の修正はbotに見直されていないことをPhase 5で示す
+8. 完了後、brief起点ならbriefの`status`を`done`にする
 
 ## Phase 5: 結果の表示
 
@@ -90,7 +95,7 @@ Run Logの`feature:`行へ`review=<周回数>`、`reject=`、`fixes=<件数>`、
 - **Source / Branch / PR**: Issue番号とタイトル(またはsourceパス)、branch名、PR URL(`--no-pr`・`--merge`・`PARTIAL`は状況とbranch名)
 - **変更概要**: `git diff --stat <base>..HEAD`のファイル数と増減行数
 - **Checks**: チェック数と結果、`review-only`の番号と理由
-- **AC coverage**: 紐付け済み完了条件数、`reviewer`が試した入力数と`review.log`パス(`--external-review`は回数・最後に残った指摘の件数・結果パス、`verifier`起動時は判定内訳・非`PASS`の詳細・結果パス)
+- **AC coverage**: 紐付け済み完了条件数、`reviewer`が試した入力数と`review.log`パス(`--external-review`は回数・最後に残った指摘の件数・結果パス、`--pr-review`はbotのレビュー回数・指摘と見送りの件数・未完了ならその旨、`verifier`起動時は判定内訳・非`PASS`の詳細・結果パス)
 - **Validation**: 判定(`PARTIAL`は未実施)、`INCONCLUSIVE`の理由と手動手順、`review-only`の手動確認項目と画像パス、検証手順と機能マップの更新結果
 - **Base sync / Run Log / 未達の完了条件**: 同期結果、レビュー周回・差し戻し要約・修正件数、未達条件の番号・原因・再開条件
 - **Follow-ups**: 今回対象外の懸念・`NOTES`・外レビューの見送り指摘を1行ずつ(contractが触らないと決めたものは除く)

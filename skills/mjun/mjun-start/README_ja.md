@@ -39,7 +39,7 @@
   - 複数の種類を含む依頼は、分けられるなら分けて順に進め、分けられなければ重いほうの種類で扱う。
 - 依頼がIssue番号なら、`gh issue view`で取得し、closedなら中止する。`.mjun/briefs/`に`Source: #N`を持つactiveなbriefがあれば、そのbriefの作業の続きとして`mjun-implement`へ渡す。
 - 実装後の操作(PRを作るか、commitで止めるかなど)は、依頼が指定していればそれを使い、指定が無いときだけ最初に1回聞く。小さな変更では「PRを作る / commitで止める」から、それ以外では`mjun-implement`の`--pr` / `--no-pr` / `--merge`から選ぶ。GitHub remoteが無ければPRの選択肢を出さない。
-- 小さな変更以外では、同じ画面で、レビューを実装の中で済ませるか、別のagentと指摘がなくなるまで繰り返すか([`mjun-review-loop`](../mjun-review-loop/README_ja.md))も聞く。HerdrかRexの中では、PATHにあるagent(`codex`、`claude`、`opencode`、`agy`など)のうち、自分と違う種類が3つまで選択肢に並び、選んだagentを隣のpaneに起動する。それ以外のagentとmodelは、`codex:<model>`の形で自由入力から指定できる。選んだagentは`mjun-implement`の`--external-review`と一緒に渡す。依頼で指定済みのときと、`mjun-orchestrate`のworkerとして動くときは聞かず、依頼に従う。
+- 小さな変更以外では、同じ画面で、レビューを実装の中で済ませるか、別のagentと指摘がなくなるまで繰り返すか([`mjun-review-loop`](../mjun-review-loop/README_ja.md))も聞く。HerdrかRexの中では、PATHにあるagent(`codex`、`claude`、`opencode`、`agy`など)のうち、自分と違う種類が、全体で4択に収まる数だけ選択肢に並び、選んだagentを隣のpaneに起動する。それ以外のagentとmodelは、`codex:<model>`の形で自由入力から指定できる。選んだagentは`mjun-implement`の`--external-review`と一緒に渡す。直近のPRをレビューbot(CodexかcubicのGitHub App)がレビューしているrepositoryでは、PRを作った後にそのbotへ任せる選択肢も並び、`--pr-review`として渡す。依頼で指定済みのときと、`mjun-orchestrate`のworkerとして動くときは聞かず、依頼に従う。
 - 小さな変更は、SubAgentを使わずに次の順で直す。
   1. 現在のcommitから専用worktreeを作る。この依頼用のcleanなlinked worktreeがbase branch以外なら再利用する。対象ファイルに未commit変更があれば先に確認する。作業後はworktreeを残し、パスとbranch名を報告する。
   2. 依頼が決めていない点は、コードと文書を根拠に決めて控える。新しい振る舞いを足すときは、直す前に公開interfaceから確かめるテストを書き、失敗することを確かめる。文言や設定値だけの変更ではテストを書かない。

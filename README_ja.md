@@ -214,7 +214,7 @@ flowchart LR
     github-pr-fix --> git-fix-conflict & github-fix-ci & github-resolve-pr-comment
     github-pr-review & self-review --> snapshot-review
     mjun-start --> mjun-implement & mjun-review-loop & git-commit & github-pr-create
-    mjun-implement --> mjun-start & mjun-review-loop & mjun-rule-lint & git-commit & github-pr-create
+    mjun-implement --> mjun-start & mjun-review-loop & mjun-rule-lint & git-commit & github-pr-create & github-resolve-pr-comment
     mjun-review-loop --> self-review & git-commit
     mjun-implement -.-> agent-browser
     mjun-orchestrate -.-> herdr & rex
