@@ -109,14 +109,26 @@ class CanvasDOM(HTMLParser):
         for m in CSS_EXT_URL_RE.finditer(inline_style):
             self.external_refs.append(f'<{tag} style="{m.group(0)}">')
 
-        for attr in ("src", "href"):
+        for attr in ("src", "href", "poster", "xlink:href", "data"):
             val = (a.get(attr) or "").strip()
             if val.startswith(("http://", "https://", "//")) and tag in (
                 "script",
                 "link",
                 "img",
+                "source",
+                "video",
+                "audio",
+                "iframe",
+                "embed",
+                "object",
+                "image",
             ):
                 self.external_refs.append(f'<{tag} {attr}="{val}">')
+
+        srcset = a.get("srcset") or ""
+        if srcset and tag in ("img", "source"):
+            for m in re.finditer(r"(?:^|,)\s*((?:https?:|//)[^\s,]+)", srcset):
+                self.external_refs.append(f'<{tag} srcset="{m.group(1)}">')
 
         if tag not in VOID_TAGS:
             self._stack.append((tag, node_id))
