@@ -3,7 +3,7 @@ name: mjun-start
 description: >-
   開発作業の依頼を規模・種類に応じて適切な流れで進めるSkill。
   ユーザーが「これを直して」「この不具合を修正して」「ここを整理して」「遅いので速くして」「この機能を足して」のように作業を依頼したときや、mjun-implementから振り戻されたときに使うこと。
-  SubAgentやworkerは、呼び出し元の指示が明示したときだけ使うこと。
+  SubAgentやworkerとして動いているagentは、呼び出し元がこのskillを名前で指定したときだけ使うこと。
 allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, Bash(git:*), Bash(gh:*), Bash(zsh:*), Bash(ls:*), Bash(cat:*), Bash(mkdir:*), Bash(mktemp:*), Skill(mjun-implement), Skill(mjun-review-loop), Skill(git-commit), Skill(github-pr-create)
 ---
 
