@@ -36,6 +36,10 @@ BLOCK_RE = {
     for name in LOCKED_BLOCKS
 }
 DATA_RE = re.compile(r'<script[^>]*id="canvas-data"[^>]*>(.*?)</script>', re.DOTALL)
+CSS_EXT_URL_RE = re.compile(
+    r"""url\(\s*['"]?\s*(?:https?:|//)[^)'"\s]+|@import\s+(?:url\(\s*)?['"]?\s*(?:https?:|//)[^)'"\s;]+""",
+    re.IGNORECASE,
+)
 VALID_COLORS = {"blue", "green", "orange", "purple", "slate"}
 
 
@@ -49,11 +53,15 @@ class CanvasDOM(HTMLParser):
         self.jumps: list[str] = []
         self.external_refs: list[str] = []
         self.flow_buttons: list[str] = []
+        self._in_style = False
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         """開始タグごとにノード定義・ジャンプ先・外部参照を記録する。"""
         a = dict(attrs)
         classes = set((a.get("class") or "").split())
+
+        if tag == "style":
+            self._in_style = True
 
         if "node" in classes and a.get("data-id"):
             self.node_ids.append(a["data-id"] or "")
@@ -65,6 +73,10 @@ class CanvasDOM(HTMLParser):
         if a.get("data-flow"):
             self.flow_buttons.append(a["data-flow"] or "")
 
+        inline_style = a.get("style") or ""
+        for m in CSS_EXT_URL_RE.finditer(inline_style):
+            self.external_refs.append(f'<{tag} style="{m.group(0)}">')
+
         for attr in ("src", "href"):
             val = (a.get(attr) or "").strip()
             if val.startswith(("http://", "https://", "//")) and tag in (
@@ -73,6 +85,17 @@ class CanvasDOM(HTMLParser):
                 "img",
             ):
                 self.external_refs.append(f'<{tag} {attr}="{val}">')
+
+    def handle_endtag(self, tag: str) -> None:
+        """Style ブロックの終了を記録する。"""
+        if tag == "style":
+            self._in_style = False
+
+    def handle_data(self, data: str) -> None:
+        """Style ブロック内の外部リソース参照を検出する。"""
+        if self._in_style:
+            for m in CSS_EXT_URL_RE.finditer(data):
+                self.external_refs.append(f"<style> {m.group(0)}")
 
 
 def check(path: Path) -> list[str]:
@@ -188,6 +211,8 @@ def check(path: Path) -> list[str]:
                 errors.append(f"edges[{idx}].from {src!r} が screens に存在しない")
             if dst not in screen_id_set:
                 errors.append(f"edges[{idx}].to {dst!r} が screens に存在しない")
+            if not isinstance(edge.get("label"), str):
+                errors.append(f"edges[{idx}].label は文字列にする")
             color = edge.get("color", "blue")
             if color not in VALID_COLORS:
                 errors.append(

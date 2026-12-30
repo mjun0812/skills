@@ -671,15 +671,31 @@
   });
 
   function computeWorldBounds() {
-    let maxX = 1200, maxY = 800;
-    document.querySelectorAll('.section-box, .node').forEach(el => {
-      const r = el.offsetLeft + el.offsetWidth;
-      const b = el.offsetTop + el.offsetHeight;
+    const items = document.querySelectorAll('.section-box, .node');
+    if (!items.length) return { minX: 0, minY: 0, w: 1200, h: 800 };
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    items.forEach(el => {
+      const l = el.offsetLeft;
+      const t = el.offsetTop;
+      const r = l + el.offsetWidth;
+      const b = t + el.offsetHeight;
+      if (l < minX) minX = l;
+      if (t < minY) minY = t;
       if (r > maxX) maxX = r;
       if (b > maxY) maxY = b;
     });
-    return { w: maxX + 80, h: maxY + 80 };
+    const pad = 80;
+    const x0 = minX - pad;
+    const y0 = minY - pad;
+    return {
+      minX: x0,
+      minY: y0,
+      w: Math.max(1200, maxX - minX + pad * 2),
+      h: Math.max(800, maxY - minY + pad * 2)
+    };
   }
+
+  let minScaleLimit = 0.16;
 
   function applyTransform(animate = false) {
     world.style.transition = animate ? 'transform 0.35s cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
@@ -699,10 +715,11 @@
     const availW = Math.max(320, vw - leftOffset - padX * 2);
     const availH = Math.max(240, vh - padY * 2);
     const bounds = computeWorldBounds();
-    scale = Math.min(availW / bounds.w, availH / bounds.h, 0.85);
-    scale = Math.max(0.18, scale);
-    tx = leftOffset + (vw - leftOffset - bounds.w * scale) / 2;
-    ty = (vh - bounds.h * scale) / 2 + 12;
+    const fitScale = Math.min(availW / bounds.w, availH / bounds.h, 0.85);
+    scale = Math.max(0.02, fitScale);
+    minScaleLimit = Math.min(0.16, scale);
+    tx = leftOffset + (vw - leftOffset - bounds.w * scale) / 2 - bounds.minX * scale;
+    ty = (vh - bounds.h * scale) / 2 + 12 - bounds.minY * scale;
     applyTransform(animate);
   }
 
@@ -736,8 +753,9 @@
   }
 
   function estimateLabelWidth(str) {
+    const text = String(str ?? '');
     let w = 0;
-    for (const ch of str) {
+    for (const ch of text) {
       w += ch.charCodeAt(0) <= 0x7f ? 6.8 : 11.4;
     }
     return Math.max(54, Math.ceil(w + 20));
@@ -760,21 +778,38 @@
     });
   }
 
+  function hasBlockingNodeBetweenVertical(a, b, allRects) {
+    const minY = Math.min(a.cy, b.cy);
+    const maxY = Math.max(a.cy, b.cy);
+    const bandLeft = Math.min(a.x, b.x);
+    const bandRight = Math.max(a.x + a.w, b.x + b.w);
+    return allRects.some(r => {
+      if (r.id === a.id || r.id === b.id) return false;
+      return r.cy > minY && r.cy < maxY && (r.x + r.w) > bandLeft && r.x < bandRight;
+    });
+  }
+
   function chooseSides(a, b, allRects) {
+    if (a.id === b.id) {
+      return { fromSide: 'top', toSide: 'right', arch: false, selfLoop: true };
+    }
     const dx = b.cx - a.cx;
     const dy = b.cy - a.cy;
     const sameRow = Math.abs(dy) <= Math.max(a.h, b.h) * 0.45;
     if (sameRow) {
       if (hasBlockingNodeBetween(a, b, allRects)) {
-        return { fromSide: 'top', toSide: 'top', arch: true };
+        return { fromSide: 'top', toSide: 'top', arch: true, selfLoop: false };
       }
       return dx >= 0
-        ? { fromSide: 'right', toSide: 'left', arch: false }
-        : { fromSide: 'left', toSide: 'right', arch: false };
+        ? { fromSide: 'right', toSide: 'left', arch: false, selfLoop: false }
+        : { fromSide: 'left', toSide: 'right', arch: false, selfLoop: false };
+    }
+    if (hasBlockingNodeBetweenVertical(a, b, allRects)) {
+      return { fromSide: 'right', toSide: 'right', arch: true, selfLoop: false };
     }
     return dy >= 0
-      ? { fromSide: 'bottom', toSide: 'top', arch: false }
-      : { fromSide: 'top', toSide: 'bottom', arch: false };
+      ? { fromSide: 'bottom', toSide: 'top', arch: false, selfLoop: false }
+      : { fromSide: 'top', toSide: 'bottom', arch: false, selfLoop: false };
   }
 
   function sideNormal(side) {
@@ -849,24 +884,32 @@
 
     const placedLabels = [];
     let archCount = 0;
+    let loopCount = 0;
 
     edgeInfos.forEach(info => {
       if (info.hidden) return;
-      const p1 = portPoint(info.a, info.fromSide, info.fromRatio ?? 0.5, 2);
-      const p2 = portPoint(info.b, info.toSide, info.toRatio ?? 0.5, 7);
-      const n1 = sideNormal(info.fromSide);
-      const n2 = sideNormal(info.toSide);
-
-      let c1, c2;
-      if (info.arch) {
-        const lift = 72 + (archCount++) * 22;
-        c1 = { x: p1.x + n1.x * lift, y: p1.y + n1.y * lift };
-        c2 = { x: p2.x + n2.x * lift, y: p2.y + n2.y * lift };
+      let p1, p2, c1, c2;
+      if (info.selfLoop) {
+        const spread = 84 + (loopCount++) * 26;
+        p1 = portPoint(info.a, 'top', 0.80, 2);
+        p2 = portPoint(info.a, 'right', 0.22, 7);
+        c1 = { x: p1.x + spread * 0.35, y: p1.y - spread };
+        c2 = { x: p2.x + spread, y: p2.y - spread * 0.35 };
       } else {
-        const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
-        const ctrl = Math.min(Math.max(dist * 0.38, 48), 165);
-        c1 = { x: p1.x + n1.x * ctrl, y: p1.y + n1.y * ctrl };
-        c2 = { x: p2.x + n2.x * ctrl, y: p2.y + n2.y * ctrl };
+        p1 = portPoint(info.a, info.fromSide, info.fromRatio ?? 0.5, 2);
+        p2 = portPoint(info.b, info.toSide, info.toRatio ?? 0.5, 7);
+        const n1 = sideNormal(info.fromSide);
+        const n2 = sideNormal(info.toSide);
+        if (info.arch) {
+          const lift = 72 + (archCount++) * 22;
+          c1 = { x: p1.x + n1.x * lift, y: p1.y + n1.y * lift };
+          c2 = { x: p2.x + n2.x * lift, y: p2.y + n2.y * lift };
+        } else {
+          const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+          const ctrl = Math.min(Math.max(dist * 0.38, 48), 165);
+          c1 = { x: p1.x + n1.x * ctrl, y: p1.y + n1.y * ctrl };
+          c2 = { x: p2.x + n2.x * ctrl, y: p2.y + n2.y * ctrl };
+        }
       }
 
       info.p1 = p1; info.p2 = p2; info.c1 = c1; info.c2 = c2;
@@ -981,9 +1024,14 @@
         focusNode(info.edge.to, 0.85);
       };
 
+      const onPointerDown = (e) => {
+        e.stopPropagation();
+      };
+      info.gPath.addEventListener('pointerdown', onPointerDown);
       info.gPath.addEventListener('pointerenter', () => setHover(true));
       info.gPath.addEventListener('pointerleave', () => setHover(false));
       info.gPath.addEventListener('click', onClick);
+      gLabel.addEventListener('pointerdown', onPointerDown);
       gLabel.addEventListener('pointerenter', () => setHover(true));
       gLabel.addEventListener('pointerleave', () => setHover(false));
       gLabel.addEventListener('click', onClick);
@@ -1071,7 +1119,7 @@
   let isPanning = false, panStartX = 0, panStartY = 0, startTx = 0, startTy = 0;
 
   viewport.addEventListener('pointerdown', (e) => {
-    if ((e.target.closest('.node') || e.target.closest('.section-label')) && !e.shiftKey && e.button === 0) return;
+    if ((e.target.closest('.node') || e.target.closest('.section-label') || e.target.closest('.edge-group') || e.target.closest('.edge-label-group')) && !e.shiftKey && e.button === 0) return;
     isPanning = true;
     panStartX = e.clientX;
     panStartY = e.clientY;
@@ -1103,7 +1151,7 @@
       const mx = e.clientX - rect.left;
       const my = e.clientY - rect.top;
       const factor = Math.exp(-e.deltaY * 0.008);
-      const nextScale = Math.min(Math.max(scale * factor, 0.16), 2.0);
+      const nextScale = Math.min(Math.max(scale * factor, minScaleLimit), 2.0);
       tx = mx - (mx - tx) * (nextScale / scale);
       ty = my - (my - ty) * (nextScale / scale);
       scale = nextScale;
@@ -1205,6 +1253,7 @@
 
   document.querySelectorAll('[data-jump]').forEach(el => {
     el.addEventListener('click', (e) => {
+      e.preventDefault();
       e.stopPropagation();
       focusNode(el.dataset.jump, 0.85);
     });
@@ -1217,8 +1266,8 @@
     minimapCtx.clearRect(0, 0, cw, ch);
 
     document.querySelectorAll('.section-box').forEach(sec => {
-      const x = sec.offsetLeft * sx;
-      const y = sec.offsetTop * sy;
+      const x = (sec.offsetLeft - bounds.minX) * sx;
+      const y = (sec.offsetTop - bounds.minY) * sy;
       const w = sec.offsetWidth * sx;
       const h = sec.offsetHeight * sy;
       minimapCtx.fillStyle = document.body.classList.contains('dark-canvas')
@@ -1227,8 +1276,8 @@
     });
 
     document.querySelectorAll('.node').forEach(node => {
-      const x = node.offsetLeft * sx;
-      const y = node.offsetTop * sy;
+      const x = (node.offsetLeft - bounds.minX) * sx;
+      const y = (node.offsetTop - bounds.minY) * sy;
       const w = node.offsetWidth * sx;
       const h = node.offsetHeight * sy;
       const zone = node.dataset.zone;
@@ -1240,8 +1289,8 @@
     });
     minimapCtx.globalAlpha = 1;
 
-    const vx = (-tx / scale) * sx;
-    const vy = (-ty / scale) * sy;
+    const vx = (-tx / scale - bounds.minX) * sx;
+    const vy = (-ty / scale - bounds.minY) * sy;
     const vw = (window.innerWidth / scale) * sx;
     const vh = (window.innerHeight / scale) * sy;
     minimapCtx.strokeStyle = '#0d99ff';
@@ -1258,8 +1307,8 @@
     const bounds = computeWorldBounds();
     const rx = (e.clientX - rect.left) / rect.width;
     const ry = (e.clientY - rect.top) / rect.height;
-    tx = window.innerWidth / 2 - (rx * bounds.w) * scale;
-    ty = window.innerHeight / 2 - (ry * bounds.h) * scale;
+    tx = window.innerWidth / 2 - (bounds.minX + rx * bounds.w) * scale;
+    ty = window.innerHeight / 2 - (bounds.minY + ry * bounds.h) * scale;
     applyTransform(false);
   }
   minimapWrap.addEventListener('pointerdown', (e) => { mmDrag = true; moveFromMinimap(e); minimapWrap.setPointerCapture(e.pointerId); });
@@ -1314,7 +1363,7 @@
   function zoomBy(factor) {
     const cx = window.innerWidth / 2;
     const cy = window.innerHeight / 2;
-    const next = Math.min(Math.max(scale * factor, 0.16), 2.0);
+    const next = Math.min(Math.max(scale * factor, minScaleLimit), 2.0);
     tx = cx - (cx - tx) * (next / scale);
     ty = cy - (cy - ty) * (next / scale);
     scale = next;
