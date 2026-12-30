@@ -1,0 +1,4 @@
+interface:
+  display_name: "mjun-research"
+  short_description: "日英の公開資料を調べて主張を検証し、出典とともに結論を示す"
+  default_prompt: "「$mjun-research」で指定したテーマを調べてください。判断の根拠と出典、未解決の点を示してください。"
