@@ -11,6 +11,7 @@
   "skills": [
     "./skills/agent-skill/writing-skills",
     "./skills/delegation/resume-other-agent",
+    "./skills/design/mjun-ui-design",
     "./skills/docs/doc-sync",
     "./skills/docs/exhtml",
     "./skills/docs/flowhtml",
