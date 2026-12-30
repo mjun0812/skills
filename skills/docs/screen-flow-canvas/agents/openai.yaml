@@ -1,4 +1,0 @@
-interface:
-  display_name: "screen-flow-canvas"
-  short_description: "アプリの画面を再現し、画面遷移をFigma/Miro風の無限キャンバスHTMLで図示する"
-  default_prompt: "$screen-flow-canvas を使って、このアプリの実際の画面を再現したFigma/Miro風の画面遷移キャンバスHTMLを作成してください。"

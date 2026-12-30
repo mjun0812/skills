@@ -1,5 +1,5 @@
 ---
-name: screen-flow-canvas
+name: flowhtml
 description: >-
   アプリの画面UIを再現し、画面遷移をFigmaやMiro風のインタラクティブな無限キャンバスHTMLとして作成するSkill。
   ユーザーが「画面遷移をFigmaやMiroみたいなcanvasで作って」「アプリの画面遷移図をHTMLで作って」「画面を再現して矢印で繋いだグリッドを作って」のように依頼したら使うこと。
@@ -7,7 +7,7 @@ description: >-
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash(python3:*), Bash(date:*), Bash(open:*), Bash(ls:*)
 ---
 
-# screen-flow-canvas
+# flowhtml
 
 対象アプリの実際の画面UIと画面遷移を、パン・ズーム・ノード移動・自動矢印ルーティングを備えた1枚の自己完結HTML(ビルド不要)にまとめる。キャンバスの見た目と矢印・ラベル衝突回避エンジンは同梱のtemplateで固定し、agentは画面の再現と遷移データだけを書く。
 
@@ -22,7 +22,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash(python3:*), Bash(date:*), Bas
 4. **検証scriptが`ok`を返すまで修正する** (`<skill-dir>`はこの`SKILL.md`があるディレクトリ)。通していないファイルは成果物として報告しない:
 
    ```bash
-   python3 "<skill-dir>/scripts/check_canvas.py" <file.html>
+   python3 "<skill-dir>/scripts/check_flowhtml.py" <file.html>
    ```
 
 5. 作成したHTMLをユーザーに開いて見せる(環境ルールがあればそれに従い、無ければmacOSでは`open <file.html>`)。収録した画面構成・操作方法・保存先だけを簡潔に報告する。
@@ -46,9 +46,9 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash(python3:*), Bash(date:*), Bas
 
 ### 書き換え禁止
 
-- 先頭行`<!-- screen-flow-canvas template v1 -->`
-- `<!-- screen-flow-canvas:core-style -->` 〜 `<!-- /screen-flow-canvas:core-style -->`
-- `<!-- screen-flow-canvas:core-runtime -->` 〜 `<!-- /screen-flow-canvas:core-runtime -->`
+- 先頭行`<!-- flowhtml template v1 -->`
+- `<!-- flowhtml:core-style -->` 〜 `<!-- /flowhtml:core-style -->`
+- `<!-- flowhtml:core-runtime -->` 〜 `<!-- /flowhtml:core-runtime -->`
 - 外部CDNや外部画像(`http://`, `https://`)の読み込み(完全オフラインで開ける自己完結HTMLにする)
 
 ### ノードHTMLの書き方

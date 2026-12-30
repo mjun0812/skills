@@ -1,11 +1,11 @@
-<!-- screen-flow-canvas template v1 -->
+<!-- flowhtml template v1 -->
 <!doctype html>
 <html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{TITLE}}</title>
-<!-- screen-flow-canvas:core-style -->
+<!-- flowhtml:core-style -->
 <style id="canvas-core-style">
   :root {
     --canvas-bg: #f1f3f6;
@@ -505,13 +505,13 @@
     .legend-pill { display: none; }
   }
 </style>
-<!-- /screen-flow-canvas:core-style -->
+<!-- /flowhtml:core-style -->
 
-<!-- screen-flow-canvas:app-style -->
+<!-- flowhtml:app-style -->
 <style id="app-mock-style">
 {{APP_STYLES}}
 </style>
-<!-- /screen-flow-canvas:app-style -->
+<!-- /flowhtml:app-style -->
 </head>
 <body>
 
@@ -611,13 +611,13 @@
   </div><!-- /#world -->
 </div><!-- /#viewport -->
 
-<!-- screen-flow-canvas:data -->
+<!-- flowhtml:data -->
 <script id="canvas-data" type="application/json">
 {{DATA_JSON}}
 </script>
-<!-- /screen-flow-canvas:data -->
+<!-- /flowhtml:data -->
 
-<!-- screen-flow-canvas:core-runtime -->
+<!-- flowhtml:core-runtime -->
 <script id="canvas-core-runtime">
 (() => {
   const DATA = JSON.parse(document.getElementById('canvas-data').textContent);
@@ -1277,12 +1277,12 @@
   fitToScreen(false);
 })();
 </script>
-<!-- /screen-flow-canvas:core-runtime -->
+<!-- /flowhtml:core-runtime -->
 
-<!-- screen-flow-canvas:app-script -->
+<!-- flowhtml:app-script -->
 <script id="app-mock-script">
 {{APP_SCRIPT}}
 </script>
-<!-- /screen-flow-canvas:app-script -->
+<!-- /flowhtml:app-script -->
 </body>
 </html>

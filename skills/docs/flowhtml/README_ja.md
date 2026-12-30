@@ -1,4 +1,4 @@
-# screen-flow-canvas
+# flowhtml
 
 [English](README.md)
 
@@ -16,11 +16,11 @@
 - 対象アプリのUI実装やスクリーンショットを読み、画面一覧・状態分岐・遷移トリガーを洗い出す。
 - `assets/template.html`の`core-style`と`core-runtime`を改変せず、セクション配置・画面アートボードHTML・`canvas-data` JSON・画面再現CSSを埋める。
 - 画面内のボタンやメニューへ`data-jump`を設定し、クリックで遷移先画面へズーム移動できるようにする。
-- `scripts/check_canvas.py`を実行し、`ok`になるまで修正する。チェックを通っていないファイルは成果物として報告しない。
+- `scripts/check_flowhtml.py`を実行し、`ok`になるまで修正する。チェックを通っていないファイルは成果物として報告しない。
 - 生成したHTMLを開いてユーザーに提示する。
 
 ## 依存
 
-- `python3`: チェックscript (`scripts/check_canvas.py`)の実行に使う。
+- `python3`: チェックscript (`scripts/check_flowhtml.py`)の実行に使う。
 
 手順の詳細は[SKILL.md](SKILL.md)を参照。

@@ -1,4 +1,4 @@
-# screen-flow-canvas
+# flowhtml
 
 [日本語](README_ja.md)
 
@@ -16,11 +16,11 @@ The canvas chrome (pan, zoom, draggable artboards, minimap, outline, detail insp
 - Inspects the app's UI code and screenshots to inventory screens, states, and transition triggers.
 - Fills in sections, screen artboard HTML, `canvas-data` JSON, and app-specific mockup CSS in `assets/template.html` without modifying `core-style` or `core-runtime`.
 - Adds `data-jump` attributes on interactive UI triggers so clicking them zooms to the destination screen.
-- Runs `scripts/check_canvas.py` and fixes any violations until it returns `ok` before reporting the file.
+- Runs `scripts/check_flowhtml.py` and fixes any violations until it returns `ok` before reporting the file.
 - Opens the generated HTML for review.
 
 ## Dependencies
 
-- `python3`: Used to run the validation script (`scripts/check_canvas.py`).
+- `python3`: Used to run the validation script (`scripts/check_flowhtml.py`).
 
 See [SKILL.md](SKILL.md) for the full procedure.

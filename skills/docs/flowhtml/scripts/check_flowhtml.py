@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""screen-flow-canvas で生成した HTML を機械的に検査する。
+"""flowhtml で生成した HTML を機械的に検査する。
 
 ブラウザを使わず、標準ライブラリだけで次を確認する。
 
@@ -12,7 +12,7 @@
 - 外部 CDN や外部画像 (http://, https://) に依存していない
 
 Usage:
-    check_canvas.py <file.html>
+    check_flowhtml.py <file.html>
 
 Exit status: 0 = ok, 1 = 違反あり, 2 = 引数・ファイルの誤り
 """
@@ -26,11 +26,11 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 TEMPLATE = Path(__file__).resolve().parent.parent / "assets" / "template.html"
-MARKER = "<!-- screen-flow-canvas template v1 -->"
+MARKER = "<!-- flowhtml template v1 -->"
 LOCKED_BLOCKS = ("core-style", "core-runtime")
 BLOCK_RE = {
     name: re.compile(
-        rf"<!-- screen-flow-canvas:{name} -->(.*?)<!-- /screen-flow-canvas:{name} -->",
+        rf"<!-- flowhtml:{name} -->(.*?)<!-- /flowhtml:{name} -->",
         re.DOTALL,
     )
     for name in LOCKED_BLOCKS
@@ -91,11 +91,11 @@ def check(path: Path) -> list[str]:
         doc_m = pattern.findall(text)
         if len(doc_m) != 1:
             errors.append(
-                f"screen-flow-canvas:{name} ブロックは 1 つ必須 (見つかった数: {len(doc_m)})"
+                f"flowhtml:{name} ブロックは 1 つ必須 (見つかった数: {len(doc_m)})"
             )
         elif tpl_m and doc_m[0] != tpl_m.group(1):
             errors.append(
-                f"screen-flow-canvas:{name} ブロックがテンプレートと一致しない (書き換え禁止)"
+                f"flowhtml:{name} ブロックがテンプレートと一致しない (書き換え禁止)"
             )
 
     data_m = DATA_RE.search(text)
@@ -204,7 +204,7 @@ def check(path: Path) -> list[str]:
 def main(argv: list[str]) -> int:
     """引数の HTML を検査し、結果を表示して終了コードを返す。"""
     if len(argv) != 2 or argv[1] in ("-h", "--help"):
-        print("usage: check_canvas.py <file.html>", file=sys.stderr)
+        print("usage: check_flowhtml.py <file.html>", file=sys.stderr)
         return 2
     path = Path(argv[1])
     if not path.is_file():
