@@ -6,8 +6,8 @@ My [Agent Skills](https://agentskills.io).
 
 ## Installation
 
-- plugin: register mjun0812/skills as a plugin repository and install skills through it.
-- npx skills / gh skills / apm: copy only the skills you want as plain files
+- For Claude Code and Codex, register `mjun0812/skills` as a marketplace and install the `mjun-skills` plugin to get all its skills together.
+- To select individual skills, use `npx skills` or `gh skill`. The behavior of `apm` depends on the target agent.
 
 See [docs/skill-distribution-comparison.md](docs/skill-distribution-comparison.md) for a detailed comparison of the five install methods.
 
@@ -135,6 +135,7 @@ Skills marked × in the `auto-invoke` column run only when the user names them.
 | skill                                          | auto-invoke | Description                                                                        |
 | ---------------------------------------------- | :---------: | ---------------------------------------------------------------------------------- |
 | [mjun-research](skills/research/mjun-research) |      ○      | Verify claims against public sources in English and Japanese and cite the evidence |
+| [wiki-eval](skills/research/wiki-eval)         |      ○      | Evaluate answers against a knowledge base and report evidence for each verdict     |
 
 ### [review](skills/review)
 
