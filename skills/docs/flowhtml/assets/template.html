@@ -48,6 +48,7 @@
     inset: 0;
     overflow: hidden;
     cursor: grab;
+    touch-action: none;
     background-color: var(--canvas-bg);
     background-image: radial-gradient(circle, var(--canvas-dot) 1.25px, transparent 1.25px);
     background-size: 24px 24px;
@@ -93,6 +94,7 @@
     white-space: nowrap;
     pointer-events: auto;
     cursor: move;
+    touch-action: none;
     transition: filter 0.15s ease, box-shadow 0.15s ease;
   }
   .section-label:hover {
@@ -191,6 +193,7 @@
     margin-bottom: 6px;
     padding: 2px 4px;
     cursor: move;
+    touch-action: none;
   }
   .node-title-wrap {
     display: flex;
@@ -478,6 +481,7 @@
     padding: 6px;
     position: relative;
     cursor: crosshair;
+    touch-action: none;
   }
   #minimap {
     width: 100%;
@@ -1071,33 +1075,53 @@
     const outgoing = EDGES.filter(e => e.from === id);
     const incoming = EDGES.filter(e => e.to === id);
 
-    const makeLinks = (list, dir) => {
-      if (!list.length) return '<div style="color:var(--text-muted);font-size:11px;">なし</div>';
-      return '<div class="insp-link-list">' + list.map(e => {
+    const makeSection = (heading, list, dir) => {
+      const wrap = document.createElement('div');
+      const titleEl = document.createElement('div');
+      titleEl.style.cssText = 'font-weight:700;font-size:11px;margin-bottom:5px;color:var(--text-muted);';
+      titleEl.textContent = `${heading} (${list.length})`;
+      wrap.appendChild(titleEl);
+
+      if (!list.length) {
+        const empty = document.createElement('div');
+        empty.style.cssText = 'color:var(--text-muted);font-size:11px;';
+        empty.textContent = 'なし';
+        wrap.appendChild(empty);
+        return wrap;
+      }
+
+      const listEl = document.createElement('div');
+      listEl.className = 'insp-link-list';
+      list.forEach(e => {
         const targetId = dir === 'out' ? e.to : e.from;
         const target = SCREENS.find(s => s.id === targetId);
-        return `<div class="insp-link" data-insp-jump="${targetId}">
-          <span>${dir === 'out' ? '→' : '←'} ${target ? target.title : targetId}</span>
-          <small>${e.label}</small>
-        </div>`;
-      }).join('') + '</div>';
+        const item = document.createElement('div');
+        item.className = 'insp-link';
+        const span = document.createElement('span');
+        span.textContent = `${dir === 'out' ? '→' : '←'} ${target ? target.title : targetId}`;
+        const small = document.createElement('small');
+        small.textContent = String(e.label ?? '');
+        item.appendChild(span);
+        item.appendChild(small);
+        item.addEventListener('click', () => focusNode(targetId, 0.85));
+        listEl.appendChild(item);
+      });
+      wrap.appendChild(listEl);
+      return wrap;
     };
 
-    document.getElementById('insp-body').innerHTML = `
-      <div class="insp-meta">${screen.file || ''}</div>
-      <div style="line-height:1.55;">${screen.desc || ''}</div>
-      <div>
-        <div style="font-weight:700;font-size:11px;margin-bottom:5px;color:var(--text-muted);">この画面からの遷移 (${outgoing.length})</div>
-        ${makeLinks(outgoing, 'out')}
-      </div>
-      <div>
-        <div style="font-weight:700;font-size:11px;margin-bottom:5px;color:var(--text-muted);">この画面への遷移元 (${incoming.length})</div>
-        ${makeLinks(incoming, 'in')}
-      </div>
-    `;
-    document.querySelectorAll('[data-insp-jump]').forEach(el => {
-      el.addEventListener('click', () => focusNode(el.dataset.inspJump, 0.85));
-    });
+    const inspBody = document.getElementById('insp-body');
+    inspBody.replaceChildren();
+    const metaEl = document.createElement('div');
+    metaEl.className = 'insp-meta';
+    metaEl.textContent = screen.file || '';
+    const descEl = document.createElement('div');
+    descEl.style.lineHeight = '1.55';
+    descEl.textContent = screen.desc || '';
+    inspBody.appendChild(metaEl);
+    inspBody.appendChild(descEl);
+    inspBody.appendChild(makeSection('この画面からの遷移', outgoing, 'out'));
+    inspBody.appendChild(makeSection('この画面への遷移元', incoming, 'in'));
     rightPanel.classList.remove('collapsed');
     renderEdges();
     drawMinimap();
@@ -1106,15 +1130,24 @@
   function buildOutline() {
     document.getElementById('outline-count').textContent = `画面一覧 (${SCREENS.length}画面)`;
     const container = document.getElementById('outline-list');
-    container.innerHTML = '';
+    container.replaceChildren();
     Object.entries(ZONE_META).forEach(([zone, meta]) => {
       const group = document.createElement('div');
-      group.innerHTML = `<div class="outline-group-title">${meta.label}</div>`;
+      const titleEl = document.createElement('div');
+      titleEl.className = 'outline-group-title';
+      titleEl.textContent = meta.label || zone;
+      group.appendChild(titleEl);
       SCREENS.filter(s => s.zone === zone).forEach(s => {
         const item = document.createElement('div');
         item.className = 'outline-item';
         item.dataset.id = s.id;
-        item.innerHTML = `<span class="outline-dot" style="background:${meta.color}"></span><span>${s.title}</span>`;
+        const dot = document.createElement('span');
+        dot.className = 'outline-dot';
+        dot.style.background = meta.color || '#64748b';
+        const label = document.createElement('span');
+        label.textContent = s.title || s.id;
+        item.appendChild(dot);
+        item.appendChild(label);
         item.addEventListener('click', () => focusNode(s.id, 0.82));
         group.appendChild(item);
       });
@@ -1122,11 +1155,20 @@
     });
   }
 
+  let hasUserMovedViewport = false;
   let isPanning = false, panStartX = 0, panStartY = 0, startTx = 0, startTy = 0;
+
+  function endPan(e) {
+    if (!isPanning) return;
+    isPanning = false;
+    viewport.classList.remove('panning');
+    if (e && viewport.hasPointerCapture(e.pointerId)) viewport.releasePointerCapture(e.pointerId);
+  }
 
   viewport.addEventListener('pointerdown', (e) => {
     if ((e.target.closest('.node') || e.target.closest('.section-label') || e.target.closest('.edge-group') || e.target.closest('.edge-label-group')) && !e.shiftKey && e.button === 0) return;
     isPanning = true;
+    hasUserMovedViewport = true;
     panStartX = e.clientX;
     panStartY = e.clientY;
     startTx = tx;
@@ -1143,15 +1185,13 @@
     applyTransform(false);
   });
 
-  viewport.addEventListener('pointerup', (e) => {
-    if (!isPanning) return;
-    isPanning = false;
-    viewport.classList.remove('panning');
-    viewport.releasePointerCapture(e.pointerId);
-  });
+  viewport.addEventListener('pointerup', endPan);
+  viewport.addEventListener('pointercancel', endPan);
+  viewport.addEventListener('lostpointercapture', endPan);
 
   viewport.addEventListener('wheel', (e) => {
     e.preventDefault();
+    hasUserMovedViewport = true;
     if (e.ctrlKey || e.metaKey) {
       const rect = viewport.getBoundingClientRect();
       const mx = e.clientX - rect.left;
@@ -1179,6 +1219,14 @@
     });
 
     if (!header) return;
+    const endDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      node.classList.remove('dragging');
+      viewport.classList.remove('dragging-node');
+      if (e && header.hasPointerCapture(e.pointerId)) header.releasePointerCapture(e.pointerId);
+    };
+
     header.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       dragging = true;
@@ -1202,13 +1250,9 @@
       drawMinimap();
     });
 
-    header.addEventListener('pointerup', (e) => {
-      if (!dragging) return;
-      dragging = false;
-      node.classList.remove('dragging');
-      viewport.classList.remove('dragging-node');
-      header.releasePointerCapture(e.pointerId);
-    });
+    header.addEventListener('pointerup', endDrag);
+    header.addEventListener('pointercancel', endDrag);
+    header.addEventListener('lostpointercapture', endDrag);
   });
 
   document.querySelectorAll('.section-box').forEach(sec => {
@@ -1216,6 +1260,14 @@
     if (!label) return;
     let dragging = false, sx = 0, sy = 0, origSecL = 0, origSecT = 0;
     let childOrigins = [];
+
+    const endSecDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      sec.classList.remove('dragging');
+      viewport.classList.remove('dragging-node');
+      if (e && label.hasPointerCapture(e.pointerId)) label.releasePointerCapture(e.pointerId);
+    };
 
     label.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
@@ -1249,13 +1301,9 @@
       drawMinimap();
     });
 
-    label.addEventListener('pointerup', (e) => {
-      if (!dragging) return;
-      dragging = false;
-      sec.classList.remove('dragging');
-      viewport.classList.remove('dragging-node');
-      label.releasePointerCapture(e.pointerId);
-    });
+    label.addEventListener('pointerup', endSecDrag);
+    label.addEventListener('pointercancel', endSecDrag);
+    label.addEventListener('lostpointercapture', endSecDrag);
   });
 
   document.querySelectorAll('[data-jump]').forEach(el => {
@@ -1318,9 +1366,16 @@
     ty = window.innerHeight / 2 - (bounds.minY + ry * bounds.h) * scale;
     applyTransform(false);
   }
-  minimapWrap.addEventListener('pointerdown', (e) => { mmDrag = true; moveFromMinimap(e); minimapWrap.setPointerCapture(e.pointerId); });
+  const endMinimapDrag = (e) => {
+    if (!mmDrag) return;
+    mmDrag = false;
+    if (e && minimapWrap.hasPointerCapture(e.pointerId)) minimapWrap.releasePointerCapture(e.pointerId);
+  };
+  minimapWrap.addEventListener('pointerdown', (e) => { mmDrag = true; hasUserMovedViewport = true; moveFromMinimap(e); minimapWrap.setPointerCapture(e.pointerId); });
   minimapWrap.addEventListener('pointermove', (e) => { if (mmDrag) moveFromMinimap(e); });
-  minimapWrap.addEventListener('pointerup', (e) => { mmDrag = false; minimapWrap.releasePointerCapture(e.pointerId); });
+  minimapWrap.addEventListener('pointerup', endMinimapDrag);
+  minimapWrap.addEventListener('pointercancel', endMinimapDrag);
+  minimapWrap.addEventListener('lostpointercapture', endMinimapDrag);
 
   document.querySelectorAll('[data-flow]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -1402,6 +1457,25 @@
   buildOutline();
   renderEdges();
   fitToScreen(false);
+
+  if (typeof ResizeObserver !== 'undefined') {
+    let layoutRaf = 0;
+    let firstObserve = true;
+    const ro = new ResizeObserver(() => {
+      if (firstObserve) {
+        firstObserve = false;
+        return;
+      }
+      if (layoutRaf) return;
+      layoutRaf = requestAnimationFrame(() => {
+        layoutRaf = 0;
+        renderEdges();
+        if (!hasUserMovedViewport) fitToScreen(false);
+        else drawMinimap();
+      });
+    });
+    document.querySelectorAll('.node').forEach(n => ro.observe(n));
+  }
 })();
 </script>
 <!-- /flowhtml:core-runtime -->
