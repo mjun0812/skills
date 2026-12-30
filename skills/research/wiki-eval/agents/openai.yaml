@@ -1,0 +1,4 @@
+interface:
+  display_name: "wiki-eval"
+  short_description: "知識ベースの質問応答で検索、出典、複数文書の統合、根拠不足時の回答を評価する"
+  default_prompt: "「$wiki-eval」で指定した知識ベースの質問応答を評価し、ケースごとの判定と根拠を示してください。"

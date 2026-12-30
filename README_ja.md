@@ -6,8 +6,8 @@ My [Agent Skills](https://agentskills.io).
 
 ## Installation
 
-- plugin: mjun0812/skillをrepositoryとして扱い、skillを選択してinstallする。
-- npx skills / gh skills / apm: 欲しいskillだけを選んでファイルとしてコピーする
+- Claude CodeとCodexのpluginでは、`mjun0812/skills`をmarketplaceとして登録し、`mjun-skills`に含まれる全スキルをまとめてインストールする。
+- 個別のスキルを選ぶ場合は`npx skills`か`gh skill`を使う。`apm`の動作は対象のエージェントによって異なる。
 
 5つのinstall方法の詳細な比較は [docs/skill-distribution-comparison.md](docs/skill-distribution-comparison.md) を参照。
 
@@ -132,9 +132,10 @@ apm update
 
 ### [research](skills/research)
 
-| skill                                                       | auto-invoke | 説明                                                 |
-| ----------------------------------------------------------- | :---------: | ---------------------------------------------------- |
-| [mjun-research](skills/research/mjun-research/README_ja.md) |      ○      | 日英の公開資料を調べて主張を検証し、根拠と出典を示す |
+| skill                                                       | auto-invoke | 説明                                                     |
+| ----------------------------------------------------------- | :---------: | -------------------------------------------------------- |
+| [mjun-research](skills/research/mjun-research/README_ja.md) |      ○      | 日英の公開資料を調べて主張を検証し、根拠と出典を示す     |
+| [wiki-eval](skills/research/wiki-eval/README_ja.md)         |      ○      | 知識ベースの質問応答を評価し、回答の根拠と判定理由を示す |
 
 ### [review](skills/review)
 
