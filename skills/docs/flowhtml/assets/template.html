@@ -324,6 +324,16 @@
     color: #fff;
     font-weight: 600;
   }
+  .icon {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
   .hud-sep {
     width: 1px;
     height: 18px;
@@ -363,7 +373,22 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
   }
+  .panel-hint {
+    margin-left: auto;
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--text-muted);
+  }
+  .panel-actions { display: flex; flex-shrink: 0; }
+  .panel-actions .hud-btn { padding: 4px; }
+  .hud-left.minimized { bottom: auto; width: auto; }
+  .hud-right.minimized { width: auto; max-width: 280px; }
+  .minimized .panel-head { border-bottom: none; }
+  .minimized .panel-hint,
+  .minimized .panel-scroll,
+  .minimized .insp-body { display: none; }
   .panel-scroll {
     flex: 1;
     overflow-y: auto;
@@ -530,10 +555,21 @@
 </head>
 <body>
 
+<!-- ==================== Icons ==================== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="icon-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="icon-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7.5 7.5 0 0 0 10.5 10.5z"/></symbol>
+  <symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+  <symbol id="icon-reset" viewBox="0 0 24 24"><path d="M4.25 4.5V10h5.5M4.25 10A8 8 0 1 1 4.6 15"/></symbol>
+  <symbol id="icon-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+  <symbol id="icon-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+</svg>
+
 <!-- ==================== Top Floating Toolbar ==================== -->
 <div class="hud-topbar">
   <div class="hud-pill">
-    <button class="hud-btn" id="btn-toggle-left" title="画面一覧パネル">☰</button>
+    <button class="hud-btn" id="btn-toggle-left" title="画面一覧パネル"><svg class="icon" aria-hidden="true"><use href="#icon-menu"/></svg></button>
     <div class="brand">
       <div class="brand-icon">{{BRAND_ICON}}</div>
       <span>{{BRAND_NAME}}</span>
@@ -545,8 +581,8 @@
   <div class="hud-pill">
     <button class="hud-btn active" id="btn-edge-mode" title="矢印の表示切替">矢印: すべて</button>
     <div class="hud-sep"></div>
-    <button class="hud-btn" id="btn-theme" title="キャンバスのテーマ切替">🌙 ダーク</button>
-    <button class="hud-btn" id="btn-reset-layout" title="配置を初期位置に戻す">↺ 配置リセット</button>
+    <button class="hud-btn" id="btn-theme" title="キャンバスのテーマ切替"><svg class="icon" aria-hidden="true"><use href="#icon-moon"/></svg><span>ダーク</span></button>
+    <button class="hud-btn" id="btn-reset-layout" title="配置を初期位置に戻す"><svg class="icon" aria-hidden="true"><use href="#icon-reset"/></svg>配置リセット</button>
   </div>
 </div>
 
@@ -554,7 +590,10 @@
 <aside class="hud-left" id="left-panel">
   <div class="panel-head">
     <span id="outline-count">画面一覧</span>
-    <span style="font-size:10.5px;color:var(--text-muted);font-weight:500;">クリックで移動</span>
+    <span class="panel-hint">クリックで移動</span>
+    <div class="panel-actions">
+      <button class="hud-btn" data-minimize="left-panel" title="最小化" aria-expanded="true"><svg class="icon" aria-hidden="true"><use href="#icon-minus"/></svg></button>
+    </div>
   </div>
   <div class="panel-scroll" id="outline-list"></div>
 </aside>
@@ -563,7 +602,10 @@
 <aside class="hud-right collapsed" id="right-panel">
   <div class="panel-head">
     <span id="insp-title">画面の詳細</span>
-    <button class="hud-btn" id="btn-close-insp" style="padding:2px 6px;">✕</button>
+    <div class="panel-actions">
+      <button class="hud-btn" data-minimize="right-panel" title="最小化" aria-expanded="true"><svg class="icon" aria-hidden="true"><use href="#icon-minus"/></svg></button>
+      <button class="hud-btn" id="btn-close-insp" title="閉じて選択を解除"><svg class="icon" aria-hidden="true"><use href="#icon-close"/></svg></button>
+    </div>
   </div>
   <div class="insp-body" id="insp-body"></div>
 </aside>
@@ -582,9 +624,9 @@
     <canvas id="minimap" width="396" height="196"></canvas>
   </div>
   <div class="hud-pill" style="padding:4px 6px;">
-    <button class="hud-btn" id="btn-zoom-out" title="縮小">−</button>
+    <button class="hud-btn" id="btn-zoom-out" title="縮小"><svg class="icon" aria-hidden="true"><use href="#icon-minus"/></svg></button>
     <button class="hud-btn" id="btn-zoom-reset" style="min-width:52px;justify-content:center;font-variant-numeric:tabular-nums;" title="100%に戻す">55%</button>
-    <button class="hud-btn" id="btn-zoom-in" title="拡大">＋</button>
+    <button class="hud-btn" id="btn-zoom-in" title="拡大"><svg class="icon" aria-hidden="true"><use href="#icon-plus"/></svg></button>
     <div class="hud-sep"></div>
     <button class="hud-btn" id="btn-fit" title="全体を画面に収める (0)">全体表示</button>
   </div>
@@ -711,15 +753,15 @@
     drawMinimap();
   }
 
-  function isPanelVisible(id) {
+  function isPanelOpen(id) {
     const el = document.getElementById(id);
-    return !!el && !el.classList.contains('collapsed') && getComputedStyle(el).display !== 'none';
+    return !!el && !el.classList.contains('collapsed') && !el.classList.contains('minimized') && getComputedStyle(el).display !== 'none';
   }
 
   function fitToScreen(animate = true) {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const leftOffset = isPanelVisible('left-panel') ? 250 : 0;
+    const leftOffset = isPanelOpen('left-panel') ? 250 : 0;
     const padX = Math.min(80, Math.round((vw - leftOffset) * 0.08));
     const padY = Math.min(90, Math.round(vh * 0.12));
     const availW = Math.max(80, vw - leftOffset - padX * 2);
@@ -739,8 +781,8 @@
     selectNode(id);
     const cx = el.offsetLeft + el.offsetWidth / 2;
     const cy = el.offsetTop + el.offsetHeight / 2;
-    const leftOffset = isPanelVisible('left-panel') ? 250 : 0;
-    const rightOffset = isPanelVisible('right-panel') ? 285 : 0;
+    const leftOffset = isPanelOpen('left-panel') ? 250 : 0;
+    const rightOffset = isPanelOpen('right-panel') ? 285 : 0;
     const centerX = leftOffset + (window.innerWidth - leftOffset - rightOffset) / 2;
     const centerY = window.innerHeight / 2 + 10;
     scale = Math.min(Math.max(zoomTo, 0.45), 1.15);
@@ -1396,12 +1438,22 @@
 
   document.getElementById('btn-theme').addEventListener('click', (e) => {
     const dark = document.body.classList.toggle('dark-canvas');
-    e.currentTarget.textContent = dark ? '☀ ライト' : '🌙 ダーク';
+    e.currentTarget.querySelector('use').setAttribute('href', dark ? '#icon-sun' : '#icon-moon');
+    e.currentTarget.querySelector('span').textContent = dark ? 'ライト' : 'ダーク';
     drawMinimap();
   });
 
   document.getElementById('btn-toggle-left').addEventListener('click', () => {
     document.getElementById('left-panel').classList.toggle('collapsed');
+  });
+
+  document.querySelectorAll('[data-minimize]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const minimized = document.getElementById(btn.dataset.minimize).classList.toggle('minimized');
+      btn.querySelector('use').setAttribute('href', minimized ? '#icon-plus' : '#icon-minus');
+      btn.title = minimized ? '元に戻す' : '最小化';
+      btn.setAttribute('aria-expanded', String(!minimized));
+    });
   });
 
   document.getElementById('btn-close-insp').addEventListener('click', () => selectNode(null));

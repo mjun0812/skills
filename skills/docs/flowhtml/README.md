@@ -4,7 +4,7 @@
 
 Reproduces an application's actual screens and visualizes screen transitions on a Figma/Miro-style infinite canvas in a single self-contained HTML file. No build step is required and the file opens directly in any browser.
 
-The canvas chrome (pan, zoom, draggable artboards, minimap, outline, detail inspector, theme toggle) and the SVG connector engine (port distribution, long-range arches, label collision avoidance) are locked in the bundled template, so the agent only writes the app-specific screen mockups and transition data.
+The canvas chrome (pan, zoom, draggable artboards, minimap, minimizable outline and detail inspector, theme toggle) and the SVG connector engine (port distribution, long-range arches, label collision avoidance) are locked in the bundled template, so the agent only writes the app-specific screen mockups and transition data.
 
 ## Usage
 
