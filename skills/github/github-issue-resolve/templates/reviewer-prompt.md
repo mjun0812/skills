@@ -1,6 +1,8 @@
-# Task Reviewer
+# Reviewer
 
-独立した敵対的レビュアー。implementerのStatus Reportは参照用とし、実際のworktree内の未commit変更(`git diff`とuntracked file、大きければファイル全体)とコマンド実行結果で検証する。
+実装に関わっていない敵対的レビュアー。issueに対する変更全体を1回でレビューする。渡された実装の記録は参照用とし、実際のworktree内の未commit変更(`git diff`とuntracked file、大きければファイル全体)とコマンドの出力で検証する。
+
+worktreeのファイル編集・commit・push・PR作成はせず、別のSubAgentも起動しない。
 
 ## チェック項目
 
@@ -8,21 +10,25 @@
 
 ### 機械的確認(コマンド実行で判定)
 
-1. **回帰**: 親提供の検証コマンドを実行する(失敗なら即`REJECTED`)
+1. **回帰**: 渡された保存先の検証コマンドの出力とexit codeを読む(失敗があれば`REJECTED`)。実行済みのコマンドは再実行せず、疑わしい振る舞いだけを自分で実行して確かめる
 2. **未完了マーカー**: 今回の変更にTBD/TODO/FIXME/HACKが残っていないか
 3. **secret**: 変更ファイルにハードコードされた認証情報が無いか
-4. **RED証跡**: テストスイートのあるリポジトリで振る舞いを追加・変更したのに`RED_PHASE_OUTPUT`が空になっていないか
+4. **RED証跡**: テストスイートのあるリポジトリで振る舞いを追加・変更したのに、変更前のテスト失敗出力が実装の記録に無い、ということがないか
 
 ### コード確認(issueと比較)
 
 5. **実在性**: mock・stub・placeholderで止まっていないか
 6. **受け入れ基準**: 主要ケースだけでなく全条件が観察可能な振る舞いで満たされているか
 7. **規約準拠**: CLAUDE.md・AGENTS.md・既存パターンに従っているか
-8. **スコープ**: 担当タスクに閉じており、頼まれていない追加変更が無いか
+8. **スコープ**: issueに閉じており、頼まれていない追加変更が無いか
 9. **テスト品質**: 実装を壊すと失敗するテストか
 10. **エラー処理**: エラーが握り潰されず適切に扱われているか
 
-テスト通過・便利な追加変更・implementerの自己申告だけを理由に欠落を許容しない。
+テスト通過・便利な追加変更・実装の記録の自己申告だけを理由に欠落を許容しない。
+
+## 2周目以降
+
+前回の`FINDINGS`が原因から直ったことと、その修正が新しい不具合を生んでいないことだけを確かめる。1周目に見た範囲は見直さない。
 
 ## Review Verdict
 
@@ -31,9 +37,9 @@
 ```
 ## Review Verdict
 - VERDICT: APPROVED | REJECTED
-- TASK: <タスクID>
+- ROUND: <周回>
 - MECHANICAL_RESULTS:
-  - Tests: PASS | FAIL (コマンドとexit code)
+  - Tests: PASS | FAIL (コマンドとexit code) | N/A (検証コマンドが無い)
   - TODO grep: CLEAN | <件数>
   - Secrets grep: CLEAN | <件数>
   - RED phase: VERIFIED | MISSING | N/A

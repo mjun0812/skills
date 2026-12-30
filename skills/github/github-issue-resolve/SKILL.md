@@ -1,7 +1,7 @@
 ---
 name: github-issue-resolve
 description: GitHub issueを起点に、調査から実装、PR作成までを一気通貫で実行するSkill。「#N を解決して」「issueから実装してPRまで」のような複合依頼に使う。
-allowed-tools: Task, Read, Write, Glob, Grep, Bash(gh:*), Bash(git:*), Bash(jq:*), Bash(cd:*), Skill(git-commit), Skill(github-pr-create)
+allowed-tools: Task, Read, Write, Edit, Glob, Grep, Bash(gh:*), Bash(git:*), Bash(jq:*), Bash(cd:*), Skill(git-commit), Skill(github-pr-create)
 ---
 
 # GitHub Issue Resolve
@@ -38,39 +38,39 @@ GitHub issue番号を起点に、調査・実装・独立レビュー・commit�
 
 ### Phase 3: 実装とレビュー
 
-実装とレビューはSubAgentへ任せ、メイン会話が構造化ブロックをパースして仲介する。SubAgentは毎回新規起動し、差し戻し時も継続しない(失敗試行の履歴は持ち込まず`REMEDIATION`など修正に必要な情報だけ渡す)。
-
-- **implementer** ([templates/implementer-prompt.md](templates/implementer-prompt.md)): 1タスクを実装・検証し`## Status Report`を返す
-- **reviewer** ([templates/reviewer-prompt.md](templates/reviewer-prompt.md)): 敵対的にレビューし`## Review Verdict`を返す
-
-model選択はグローバル指示の指針を最優先する。無ければメイン会話と同等を既定とし、機械的な定型作業に限りimplementerへ軽量モデルを使ってよい(reviewerはimplementerと同等以上)。
-
-実装前にmanifest・タスクランナー・CI設定・READMEから正規の検証コマンド(`TEST_COMMANDS` / `LINT_COMMANDS` / `BUILD_COMMANDS`)を洗い出す(自動化で使われているものを優先)。
+実装と検証はメイン会話が`<worktree-path>`で行い、レビューだけを実装に関わっていないSubAgentへ任せる。
 
 Phase 3の制約:
 
 - `git reset --hard`などの破壊的リセットをしない
 - commit・push・PR作成はPhase 4までしない
-- SubAgentの完了主張を検証代わりにせず、構造化フィールドとreviewer・最終検証の結果だけで判定する
 
-#### Phase 3.1: タスクごとのイテレーション
+#### Phase 3.1: 実装
 
-1タスク = 1イテレーションで順に処理する(複数タスクをまとめない)。完了後は「タスクID: 結果、変更ファイル数」の1行サマリだけ保持する。
+実装前にmanifest・タスクランナー・CI設定・READMEから正規の検証コマンド(test / lint / build)を洗い出す(自動化で使われているものを優先)。
 
-1. **implementer起動**: テンプレートへ`<worktree-path>`・base/作業branch・issue要約・担当タスクと受け入れ基準・実装方針・関連検証コマンド・これまでのImplementation Notesを渡して起動する
-2. **STATUS処理**: `## Status Report`の`- STATUS:`だけをパースする(欠損・曖昧なら1回だけ再要求し本文から推測しない)
-   - `READY_FOR_REVIEW` → 3へ
-   - `NEEDS_CONTEXT` → `MISSING`の不足情報を補って1回だけ再起動(未解決なら中止しPhase 1と同じ形式で質問)
-   - `BLOCKED` → 中止し`BLOCKER`と`BLOCKER_REMEDIATION`を報告
-3. **reviewer起動**: テンプレートへタスク文脈・検証コマンド・Status Report(参照用)を渡して起動する
-4. **VERDICT処理**: `## Review Verdict`の`- VERDICT:`だけをパースする(欠損時は1回だけ再要求)
-   - `APPROVED` → タスク完了、次タスクへ
-   - `REJECTED` → `REMEDIATION`と`FINDINGS`を添えてimplementerを再起動(同一タスク最大2周。超過時は未解決指摘を報告して中止)
-5. タスク横断の有用な発見はImplementation Notesへ1行記録し後続のimplementerへ渡す
+タスクを依存順に1つずつ実装する。
 
-#### Phase 3.2: 最終検証
+1. テストスイートがあるリポジトリで振る舞いを追加・変更する場合は、先にテストを書き、変更前の失敗出力を控える
+2. `CLAUDE.md`・`AGENTS.md`と既存パターンに従い、受け入れ基準を満たす最小限の変更をする。mock・stub・placeholder・TODOで止めない
+3. 関係するテストを実行し、担当の受け入れ基準を1件ずつ確かめてから次のタスクへ進む
 
-全タスク完了後、SubAgentへ全検証コマンドの実行を依頼し、コマンド・exit code・失敗内容を報告させる(検証コマンドが無いrepoはスキップしPhase 5で明記)。失敗時は原因タスク(特定不能なら検証修復タスク)としてimplementerへ差し戻す(最大2周、未収束なら中止)。
+実装に必要な情報が欠けていると分かったら、中止してPhase 1と同じ形式で質問する。issueと規約やコードの現状が矛盾するときは、回避策を取らず中止して矛盾の内容を報告する。
+
+#### Phase 3.2: 全検証
+
+全タスクの実装後に、全検証コマンドを実行し、出力とexit codeをworktree外の一時ディレクトリへ保存する(検証コマンドが無いrepoはスキップしPhase 5で明記)。失敗は直して再実行し、同じ原因で2回直しても通らなければ中止して報告する。
+
+#### Phase 3.3: レビュー
+
+1. **reviewerの起動**: [templates/reviewer-prompt.md](templates/reviewer-prompt.md)の絶対パスを役割と手順として読ませ、次を渡して新規起動する。モデルと推論設定は、グローバル指示に指針があればそれに従い、無ければメイン会話と同等以上にする
+   - `<worktree-path>`・base/作業branch
+   - issue要約・全タスクの受け入れ基準・実装方針
+   - Phase 3.2の出力の保存先
+   - 実装の記録: 変更前のテスト失敗出力、追加したruntime依存・環境変数・設定前提、残る懸念
+2. **判定**: `## Review Verdict`の`- VERDICT:`だけで判定する(欠損・曖昧なら同じreviewerへ1回だけ再要求し、本文から推測しない)
+   - `APPROVED` → Phase 4へ
+   - `REJECTED` → メイン会話が`FINDINGS`をまとめて直し、Phase 3.2の全検証を通す。同じreviewerを継続し、指摘ごとの対応と新しい出力の保存先を渡して再確認させる(継続できなければ、前回の`## Review Verdict`も渡して新規起動する)。差し戻しは2周までとし、超えたら未解決の指摘を報告して中止する
 
 ### Phase 4: commitとPR作成
 
