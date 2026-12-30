@@ -4,6 +4,7 @@
 
 - From:
 - Selected session log:
+- Source session state (running / not running):
 - Other logs inspected:
 - Confidence:
 

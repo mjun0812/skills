@@ -247,7 +247,7 @@ flowchart LR
 | `github-pr-review`          | `git`, `gh`, `jq`, `python3`                         | -                                 |
 | `github-resolve-pr-comment` | `git`, `gh`, `jq`                                    | -                                 |
 | `work-report`               | `git`, `gh`, `jq`, `python3` (3.11+)                 | -                                 |
-| `resume-other-agent`        | `git`, `rg`, `jq`                                    | -                                 |
+| `resume-other-agent`        | `git`, `rg`, `jq`                                    | `sqlite3`, `lsof`, `zstd`         |
 | `experiment-plan`           | -                                                    | `oxfmt`                           |
 | `self-review`               | `git`, `gh`, `jq`                                    | `hunk`, `herdr`                   |
 | `snapshot-review`           | `git`                                                | -                                 |

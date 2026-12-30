@@ -2,9 +2,9 @@
 
 [English](README.md)
 
-別のcoding agent(CodexまたはClaude Code)のsession IDを受け取り、そのsessionログを特定する。ログと現在のgit状態から直前の作業を復元し、安全に続行するための引き継ぎメモを書く。agentが止まった(rate limit / crash / context loss)ときのためのskillで、sessionを丸ごと移植するものではない。
+別のcoding agent(Codex、Claude Code、Antigravity CLI、opencode)のsession IDを受け取り、そのsessionログを特定する。ログと現在のgit状態から直前の作業を復元し、安全に続行するための引き継ぎメモを書く。agentが止まった(rate limit / crash / context loss)ときのためのskillで、sessionを丸ごと移植するものではない。
 
-出力は`.ai-handoff/resumed-session.md`で、`references/resumed-session-template.md`の書式で書く。
+出力は`.ai-handoff/resumed-session-<session_id>.md`で、`references/resumed-session-template.md`の書式で書く。ファイル名にsession IDが入るので、別のsessionの引き継ぎメモを上書きしない。
 
 `disable-model-invocation: true`のskillである。ユーザーが名前で指定したときだけ実行し、実行中のagentが依頼文から自発的に選ぶことはない。
 
@@ -25,12 +25,12 @@ Codexでは`$resume-other-agent`で指定する。
 
 ## 動作
 
-- session IDを決める。渡されていなければ`AskUserQuestion`で候補を提示する。候補は、自分以外のagentのsessionのうち、現在のrepository(またはcwd)で作業していたものを新しい順に挙げる。
-- session IDでログを特定する。探す場所は`${CODEX_HOME:-$HOME/.codex}/sessions/**/*.jsonl` (ログ内の`cwd`フィールドで絞り込む)と`${CLAUDE_CONFIG_DIR:-$HOME/.claude}/projects/<cwd-slug>/*.jsonl`である。該当するログがなければユーザーに報告して止まる。
-- `pwd`、`git rev-parse --show-toplevel`、`git branch --show-current`、`git status --short`、`git diff --stat`、`git log --oneline -n 20`で現状を確認する。
+- session IDを決める。渡されていなければ`AskUserQuestion`で候補を提示する。候補は、自分以外のagentのsessionのうち、現在のrepository(worktreeを含む)で作業していたものを新しい順に挙げる。
+- session IDでログを特定し、そのagentのreferenceに従って読む。referenceには、履歴の構造、会話の取り出し方、稼働中かの確認、sessionの一覧の出し方がある([Codex](references/codex.md)、[Claude Code](references/claude-code.md)、[Antigravity CLI](references/agy.md)、[opencode](references/opencode.md))。該当するログがない場合と、別のrepositoryのsessionだった場合は、ユーザーに報告して止まる。
+- `pwd`、`git rev-parse --show-toplevel`、`git branch --show-current`、`git status --short`、`git diff --stat`、`git log --oneline -n 20`で現状を確認する。引き継ぎ元のsessionがまだ動いているかも確かめる。稼働中なら、作業を始めずに、終わるのを待つか、引き継ぎ元を止めて引き継ぐかをユーザーに確認する。
 - ログからユーザーの目的と最後に合意された方針、編集ファイル、実行済みコマンド、test・lint・build結果、エラーや未解決の問題、次にやるべき作業を抜き出す。すべて現在のgit状態で確かめる。
-- 結果を`.ai-handoff/resumed-session.md`に保存する。既に存在する場合は、上書きする前にユーザーに確認する。
-- 続行前に短く報告する。内容は、読んだagent、session ID、ログファイル、confidence、復元した目的、変更中ファイル、次の最小ステップである。
+- 結果を`.ai-handoff/resumed-session-<session_id>.md`に保存する。同じsessionのメモが既にあれば、確認せずに更新する。
+- 続行前に短く報告する。内容は、読んだagent、session ID、引き継ぎ元の状態、ログファイル、confidence、復元した目的、変更中ファイル、次の最小ステップである。
 
 安全規則:
 
@@ -43,5 +43,6 @@ Codexでは`$resume-other-agent`で指定する。
 ## 依存
 
 - `git`、`rg`、`jq`
+- 任意: `sqlite3`(Antigravity CLIとopencodeの履歴、Codexのsession一覧)、`lsof`(Codexの稼働確認)、`zstd`(Codexの圧縮されたログ)
 
 手順の詳細は[SKILL.md](SKILL.md)を参照。
