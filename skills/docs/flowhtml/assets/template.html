@@ -91,6 +91,17 @@
     background: var(--zone-color, #0d99ff);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
     white-space: nowrap;
+    pointer-events: auto;
+    cursor: move;
+    transition: filter 0.15s ease, box-shadow 0.15s ease;
+  }
+  .section-label:hover {
+    filter: brightness(1.06);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  }
+  .section-box.dragging {
+    border-width: 2px;
+    z-index: 20;
   }
 
   /* ==================== SVG Connectors Layer ==================== */
@@ -557,7 +568,7 @@
 <div class="hud-bottom-center">
   <div class="legend-pill">
     {{LEGEND_ITEMS}}
-    <span style="opacity:0.65;">| ドラッグでパン・ピンチ/Cmd+ホイールでズーム・各画面タイトルをドラッグで移動</span>
+    <span style="opacity:0.65;">| ドラッグでパン・ピンチ/Cmd+ホイールでズーム・画面タイトル/セクションラベルをドラッグで移動</span>
   </div>
 </div>
 
@@ -649,6 +660,13 @@
     initialPos[el.dataset.id] = {
       left: parseFloat(el.style.left),
       top: parseFloat(el.style.top)
+    };
+  });
+  const initialSectionPos = {};
+  document.querySelectorAll('.section-box').forEach(sec => {
+    initialSectionPos[sec.dataset.zone] = {
+      left: parseFloat(sec.style.left),
+      top: parseFloat(sec.style.top)
     };
   });
 
@@ -1053,7 +1071,7 @@
   let isPanning = false, panStartX = 0, panStartY = 0, startTx = 0, startTy = 0;
 
   viewport.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.node') && !e.shiftKey && e.button === 0) return;
+    if ((e.target.closest('.node') || e.target.closest('.section-label')) && !e.shiftKey && e.button === 0) return;
     isPanning = true;
     panStartX = e.clientX;
     panStartY = e.clientY;
@@ -1135,6 +1153,53 @@
       node.classList.remove('dragging');
       viewport.classList.remove('dragging-node');
       header.releasePointerCapture(e.pointerId);
+    });
+  });
+
+  document.querySelectorAll('.section-box').forEach(sec => {
+    const label = sec.querySelector('.section-label');
+    if (!label) return;
+    let dragging = false, sx = 0, sy = 0, origSecL = 0, origSecT = 0;
+    let childOrigins = [];
+
+    label.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      dragging = true;
+      sx = e.clientX;
+      sy = e.clientY;
+      origSecL = parseFloat(sec.style.left);
+      origSecT = parseFloat(sec.style.top);
+      const zone = sec.dataset.zone;
+      childOrigins = Array.from(document.querySelectorAll(`.node[data-zone="${zone}"]`)).map(n => ({
+        el: n,
+        left: parseFloat(n.style.left),
+        top: parseFloat(n.style.top)
+      }));
+      sec.classList.add('dragging');
+      viewport.classList.add('dragging-node');
+      label.setPointerCapture(e.pointerId);
+    });
+
+    label.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = Math.round((e.clientX - sx) / scale);
+      const dy = Math.round((e.clientY - sy) / scale);
+      sec.style.left = `${origSecL + dx}px`;
+      sec.style.top = `${origSecT + dy}px`;
+      childOrigins.forEach(c => {
+        c.el.style.left = `${c.left + dx}px`;
+        c.el.style.top = `${c.top + dy}px`;
+      });
+      renderEdges();
+      drawMinimap();
+    });
+
+    label.addEventListener('pointerup', (e) => {
+      if (!dragging) return;
+      dragging = false;
+      sec.classList.remove('dragging');
+      viewport.classList.remove('dragging-node');
+      label.releasePointerCapture(e.pointerId);
     });
   });
 
@@ -1235,6 +1300,12 @@
       const p = initialPos[el.dataset.id];
       el.style.left = `${p.left}px`;
       el.style.top = `${p.top}px`;
+    });
+    document.querySelectorAll('.section-box').forEach(sec => {
+      const p = initialSectionPos[sec.dataset.zone];
+      if (!p) return;
+      sec.style.left = `${p.left}px`;
+      sec.style.top = `${p.top}px`;
     });
     renderEdges();
     fitToScreen(true);
