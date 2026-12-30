@@ -38,6 +38,7 @@
     "./skills/prompts/prompt-audit",
     "./skills/prompts/prune-agent-text",
     "./skills/prompts/prune-test",
+    "./skills/research/mjun-research",
     "./skills/review/self-review",
     "./skills/review/snapshot-review",
     "./skills/tools/duckdb",

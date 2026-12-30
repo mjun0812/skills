@@ -130,6 +130,12 @@ Skills marked × in the `auto-invoke` column run only when the user names them.
 | [grill-me](skills/planning/grill-me)               |      ○      | Keep questioning the user until every decision point in a plan or design is resolved                            |
 | [grill-self](skills/planning/grill-self)           |      ○      | Resolve every decision point through the agent's own research and self-questioning, then present a decision log |
 
+### [research](skills/research)
+
+| skill                                          | auto-invoke | Description                                                                        |
+| ---------------------------------------------- | :---------: | ---------------------------------------------------------------------------------- |
+| [mjun-research](skills/research/mjun-research) |      ○      | Verify claims against public sources in English and Japanese and cite the evidence |
+
 ### [review](skills/review)
 
 | skill                                            | auto-invoke | Description                                                                                                                                   |

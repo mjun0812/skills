@@ -130,6 +130,12 @@ apm update
 | [grill-me](skills/planning/grill-me/README_ja.md)               |      ○      | 計画・設計の分岐点が解消されるまでユーザーへ質問を繰り返す                |
 | [grill-self](skills/planning/grill-self/README_ja.md)           |      ○      | 計画・設計の分岐点をagentが調査と自己問答で解消し、意思決定ログを提示する |
 
+### [research](skills/research)
+
+| skill                                                       | auto-invoke | 説明                                                 |
+| ----------------------------------------------------------- | :---------: | ---------------------------------------------------- |
+| [mjun-research](skills/research/mjun-research/README_ja.md) |      ○      | 日英の公開資料を調べて主張を検証し、根拠と出典を示す |
+
 ### [review](skills/review)
 
 | skill                                                         | auto-invoke | 説明                                                                                                                           |
