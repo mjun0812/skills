@@ -45,7 +45,7 @@
 {
   "language": "ja",
   "reviewer": "Claude",
-  "model": "Opus 5.5",
+  "model": "<実行中のmodel名>",
   "commit": "0123456789abcdef0123456789abcdef01234567",
   "baseline": "89abcdef0123456789abcdef0123456789abcdef",
   "summary": "session refresh を logout と独立した非同期処理に分離する。",
