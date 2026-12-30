@@ -43,6 +43,23 @@ CSS_EXT_URL_RE = re.compile(
 VALID_COLORS = {"blue", "green", "orange", "purple", "slate"}
 
 
+VOID_TAGS = {
+    "area",
+    "base",
+    "br",
+    "col",
+    "embed",
+    "hr",
+    "img",
+    "input",
+    "link",
+    "meta",
+    "source",
+    "track",
+    "wbr",
+}
+
+
 class CanvasDOM(HTMLParser):
     """検査に必要なノード・属性・外部参照だけを抽出する。"""
 
@@ -50,10 +67,18 @@ class CanvasDOM(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.node_ids: list[str] = []
         self.node_dom_ids: list[str] = []
+        self.nodes_with_header: set[str] = set()
         self.jumps: list[str] = []
         self.external_refs: list[str] = []
         self.flow_buttons: list[str] = []
         self._in_style = False
+        self._stack: list[tuple[str, str | None]] = []
+
+    def _current_node_id(self) -> str | None:
+        for _, nid in reversed(self._stack):
+            if nid is not None:
+                return nid
+        return None
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         """開始タグごとにノード定義・ジャンプ先・外部参照を記録する。"""
@@ -63,9 +88,16 @@ class CanvasDOM(HTMLParser):
         if tag == "style":
             self._in_style = True
 
+        node_id: str | None = None
         if "node" in classes and a.get("data-id"):
-            self.node_ids.append(a["data-id"] or "")
+            node_id = a["data-id"] or ""
+            self.node_ids.append(node_id)
             self.node_dom_ids.append(a.get("id") or "")
+
+        if "node-header" in classes:
+            parent_nid = self._current_node_id()
+            if parent_nid is not None:
+                self.nodes_with_header.add(parent_nid)
 
         if a.get("data-jump"):
             self.jumps.append(a["data-jump"] or "")
@@ -86,10 +118,17 @@ class CanvasDOM(HTMLParser):
             ):
                 self.external_refs.append(f'<{tag} {attr}="{val}">')
 
+        if tag not in VOID_TAGS:
+            self._stack.append((tag, node_id))
+
     def handle_endtag(self, tag: str) -> None:
-        """Style ブロックの終了を記録する。"""
+        """Style ブロックおよび要素スタックの終了を記録する。"""
         if tag == "style":
             self._in_style = False
+        while self._stack:
+            name, _ = self._stack.pop()
+            if name == tag:
+                break
 
     def handle_data(self, data: str) -> None:
         """Style ブロック内の外部リソース参照を検出する。"""
@@ -153,6 +192,8 @@ def check(path: Path) -> list[str]:
             errors.append(
                 f'ノード data-id="{nid}" の id は "node-{nid}" にする (現在: {dom_id!r})'
             )
+        if nid not in dom.nodes_with_header:
+            errors.append(f'ノード data-id="{nid}" の中に .node-header が無い')
 
     if "all" not in dom.flow_buttons:
         errors.append('上部バーに data-flow="all" のフィルタボタンが無い')

@@ -707,13 +707,19 @@
     drawMinimap();
   }
 
+  function isPanelVisible(id) {
+    const el = document.getElementById(id);
+    return !!el && !el.classList.contains('collapsed') && getComputedStyle(el).display !== 'none';
+  }
+
   function fitToScreen(animate = true) {
-    const padX = 80, padY = 90;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const leftOffset = document.getElementById('left-panel').classList.contains('collapsed') ? 0 : 250;
-    const availW = Math.max(320, vw - leftOffset - padX * 2);
-    const availH = Math.max(240, vh - padY * 2);
+    const leftOffset = isPanelVisible('left-panel') ? 250 : 0;
+    const padX = Math.min(80, Math.round((vw - leftOffset) * 0.08));
+    const padY = Math.min(90, Math.round(vh * 0.12));
+    const availW = Math.max(80, vw - leftOffset - padX * 2);
+    const availH = Math.max(80, vh - padY * 2);
     const bounds = computeWorldBounds();
     const fitScale = Math.min(availW / bounds.w, availH / bounds.h, 0.85);
     scale = Math.max(0.02, fitScale);
@@ -729,8 +735,8 @@
     selectNode(id);
     const cx = el.offsetLeft + el.offsetWidth / 2;
     const cy = el.offsetTop + el.offsetHeight / 2;
-    const leftOffset = document.getElementById('left-panel').classList.contains('collapsed') ? 0 : 250;
-    const rightOffset = document.getElementById('right-panel').classList.contains('collapsed') ? 0 : 285;
+    const leftOffset = isPanelVisible('left-panel') ? 250 : 0;
+    const rightOffset = isPanelVisible('right-panel') ? 285 : 0;
     const centerX = leftOffset + (window.innerWidth - leftOffset - rightOffset) / 2;
     const centerY = window.innerHeight / 2 + 10;
     scale = Math.min(Math.max(zoomTo, 0.45), 1.15);
@@ -1172,6 +1178,7 @@
       selectNode(node.dataset.id);
     });
 
+    if (!header) return;
     header.addEventListener('pointerdown', (e) => {
       e.stopPropagation();
       dragging = true;
