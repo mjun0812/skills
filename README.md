@@ -196,6 +196,14 @@ The `japanese-tech-writing` skill is adapted from [k16shikano's original gist](h
 
 The `japanese-writing` skill merges the rules of `japanese-tech-writing` and `stop-ai-slop-jp`, and draws on [nanaism/yomiyasu](https://github.com/nanaism/yomiyasu).
 
+### [design](skills/design)
+
+| skill                                          | auto-invoke | Description                                                                                            |
+| ---------------------------------------------- | :---------: | ------------------------------------------------------------------------------------------------------ |
+| [mjun-ui-design](skills/design/mjun-ui-design) |      ×      | Hold mjun's design rules and preferences for UIs and web pages, with an index of when each one applies |
+
+The design rules of `mjun-ui-design` are inspired by [shadcn/ui](https://ui.shadcn.com).
+
 ### [docs](skills/docs)
 
 | skill                            | auto-invoke | Description                                                                                                       |
@@ -258,6 +266,7 @@ External tools each skill depends on are listed below. Without an optional tool,
 | `mjun-principles`           | -                                                      | -                                |
 | `mjun-rule-lint`            | `ast-grep`, `git`, `zsh`                               | -                                |
 | `writing-skills`            | -                                                      | `claude` CLI, `codex` CLI, `git` |
+| `mjun-ui-design`            | -                                                      | -                                |
 | `exhtml`                    | `python3`                                              | -                                |
 | `flowhtml`                  | `python3`                                              | -                                |
 | `duckdb`                    | `duckdb` CLI (1.5+)                                    | -                                |

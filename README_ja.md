@@ -196,6 +196,14 @@ apm update
 
 `japanese-writing` skillは、`japanese-tech-writing`と`stop-ai-slop-jp`の規範を1つにまとめ、[nanaism/yomiyasu](https://github.com/nanaism/yomiyasu)を参考にした。
 
+### [design](skills/design)
+
+| skill                                                       | auto-invoke | 説明                                                                                    |
+| ----------------------------------------------------------- | :---------: | --------------------------------------------------------------------------------------- |
+| [mjun-ui-design](skills/design/mjun-ui-design/README_ja.md) |      ×      | UIやWebページのdesign規範と、mjunの好みをまとめた索引。当てはまるものを読んで画面を作る |
+
+`mjun-ui-design` のdesign規範は、[shadcn/ui](https://ui.shadcn.com)を参考にした。
+
 ### [docs](skills/docs)
 
 | skill                                         | auto-invoke | 説明                                                                             |
@@ -258,6 +266,7 @@ flowchart LR
 | `mjun-principles`           | -                                                    | -                                 |
 | `mjun-rule-lint`            | `ast-grep`, `git`, `zsh`                             | -                                 |
 | `writing-skills`            | -                                                    | `claude` CLI, `codex` CLI, `git`  |
+| `mjun-ui-design`            | -                                                    | -                                 |
 | `exhtml`                    | `python3`                                            | -                                 |
 | `flowhtml`                  | `python3`                                            | -                                 |
 | `duckdb`                    | `duckdb` CLI (1.5+)                                  | -                                 |
