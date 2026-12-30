@@ -197,10 +197,11 @@ apm update
 
 ### [docs](skills/docs)
 
-| skill                                         | auto-invoke | 説明                                                                   |
-| --------------------------------------------- | :---------: | ---------------------------------------------------------------------- |
-| [doc-sync](skills/docs/doc-sync/README_ja.md) |      ×      | ドキュメントと実装の乖離を検出して更新する                             |
-| [exhtml](skills/docs/exhtml/README_ja.md)     |      ○      | 概念や仕組みを、用語集・図・ダーク/ライト切替付きの1枚のHTMLで解説する |
+| skill                                         | auto-invoke | 説明                                                                             |
+| --------------------------------------------- | :---------: | -------------------------------------------------------------------------------- |
+| [doc-sync](skills/docs/doc-sync/README_ja.md) |      ×      | ドキュメントと実装の乖離を検出して更新する                                       |
+| [exhtml](skills/docs/exhtml/README_ja.md)     |      ○      | 概念や仕組みを、用語集・図・ダーク/ライト切替付きの1枚のHTMLで解説する           |
+| [flowhtml](skills/docs/flowhtml/README_ja.md) |      ○      | アプリの画面UIを再現し、画面遷移をFigma/Miro風の無限キャンバスHTMLとして作成する |
 
 ### [tools](skills/tools)
 
@@ -257,6 +258,7 @@ flowchart LR
 | `mjun-rule-lint`            | `ast-grep`, `git`, `zsh`                             | -                                 |
 | `writing-skills`            | -                                                    | `claude` CLI, `codex` CLI, `git`  |
 | `exhtml`                    | `python3`                                            | -                                 |
+| `flowhtml`                  | `python3`                                            | -                                 |
 | `duckdb`                    | `duckdb` CLI (1.5+)                                  | -                                 |
 | `ghostty-control`           | macOS, Ghostty (1.4+)                                | -                                 |
 | `terminal-browser`          | `terminal-browser` CLI, kitty graphics対応のterminal | -                                 |
