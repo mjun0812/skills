@@ -1,0 +1,1288 @@
+<!-- screen-flow-canvas template v1 -->
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<!-- screen-flow-canvas:core-style -->
+<style id="canvas-core-style">
+  :root {
+    --canvas-bg: #f1f3f6;
+    --canvas-dot: rgba(15, 23, 42, 0.14);
+    --chrome-bg: rgba(255, 255, 255, 0.92);
+    --chrome-border: rgba(15, 23, 42, 0.1);
+    --chrome-shadow: 0 8px 28px rgba(15, 23, 42, 0.10), 0 1px 3px rgba(15, 23, 42, 0.06);
+    --text-main: #111827;
+    --text-muted: #6b7280;
+    --accent: #0d99ff;
+  }
+
+  body.dark-canvas {
+    --canvas-bg: #181a1f;
+    --canvas-dot: rgba(255, 255, 255, 0.12);
+    --chrome-bg: rgba(28, 30, 38, 0.92);
+    --chrome-border: rgba(255, 255, 255, 0.11);
+    --chrome-shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
+    --text-main: #f3f4f6;
+    --text-muted: #9ca3af;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "SF Pro Text", "Yu Gothic", sans-serif;
+    background: var(--canvas-bg);
+    color: var(--text-main);
+    user-select: none;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ==================== Viewport & Infinite Grid ==================== */
+  #viewport {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    cursor: grab;
+    background-color: var(--canvas-bg);
+    background-image: radial-gradient(circle, var(--canvas-dot) 1.25px, transparent 1.25px);
+    background-size: 24px 24px;
+  }
+  #viewport.panning { cursor: grabbing; }
+  #viewport.dragging-node { cursor: move; }
+
+  #world {
+    position: absolute;
+    left: 0;
+    top: 0;
+    transform-origin: 0 0;
+    will-change: transform;
+  }
+
+  /* ==================== Sections (Figma Section / Miro Frame) ==================== */
+  .section-box {
+    position: absolute;
+    border-radius: 20px;
+    border: 1.5px solid color-mix(in srgb, var(--zone-color, #0d99ff) 28%, transparent);
+    background: color-mix(in srgb, var(--zone-color, #0d99ff) 4%, transparent);
+    pointer-events: none;
+  }
+  body.dark-canvas .section-box {
+    background: rgba(255, 255, 255, 0.03);
+    border-color: color-mix(in srgb, var(--zone-color, #0d99ff) 32%, transparent);
+  }
+  .section-label {
+    position: absolute;
+    top: -34px;
+    left: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: #fff;
+    background: var(--zone-color, #0d99ff);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    white-space: nowrap;
+  }
+
+  /* ==================== SVG Connectors Layer ==================== */
+  #edges-svg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100px;
+    height: 100px;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 15;
+  }
+  .edge-group {
+    transition: opacity 0.2s ease;
+    pointer-events: stroke;
+  }
+  .edge-group.dimmed { opacity: 0.10; }
+  .edge-group.hidden-edge { opacity: 0; pointer-events: none; }
+  .edge-label-group {
+    transition: opacity 0.2s ease;
+    cursor: pointer;
+  }
+  .edge-label-group.dimmed { opacity: 0.10; pointer-events: none; }
+  .edge-label-group.hidden-edge { opacity: 0; pointer-events: none; }
+  .edge-label-group.highlighted .edge-label-bg {
+    stroke-width: 2;
+    filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.18));
+  }
+  .edge-hit {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 16;
+    cursor: pointer;
+    pointer-events: stroke;
+  }
+  .edge-path {
+    fill: none;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    transition: stroke-width 0.15s ease, filter 0.15s ease;
+  }
+  .edge-group:hover .edge-path,
+  .edge-group.highlighted .edge-path {
+    stroke-width: 3.4;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.18));
+  }
+  .edge-label-bg {
+    rx: 9;
+    ry: 9;
+    fill: rgba(255, 255, 255, 0.96);
+    stroke-width: 1.25;
+    filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.12));
+    pointer-events: all;
+    cursor: pointer;
+  }
+  body.dark-canvas .edge-label-bg {
+    fill: rgba(24, 26, 31, 0.94);
+  }
+  .edge-label-text {
+    font-size: 11px;
+    font-weight: 600;
+    fill: #1f2937;
+    text-anchor: middle;
+    dominant-baseline: central;
+    pointer-events: none;
+  }
+  body.dark-canvas .edge-label-text {
+    fill: #e5e7eb;
+  }
+
+  /* ==================== Artboard Nodes ==================== */
+  .node {
+    position: absolute;
+    z-index: 10;
+    transition: opacity 0.2s ease;
+  }
+  .node.dimmed { opacity: 0.28; }
+  .node.selected { z-index: 25; }
+  .node.dragging { z-index: 30; }
+
+  .node-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+    padding: 2px 4px;
+    cursor: move;
+  }
+  .node-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .node-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: rgba(13, 153, 255, 0.14);
+    color: #0284c7;
+    white-space: nowrap;
+  }
+  body.dark-canvas .node-badge { color: #38bdf8; background: rgba(56, 189, 248, 0.16); }
+  .node-badge.entry { background: rgba(16, 185, 129, 0.15); color: #059669; }
+  .node-badge.sheet { background: rgba(245, 158, 11, 0.16); color: #b45309; }
+  .node-badge.aux { background: rgba(139, 92, 246, 0.15); color: #6d28d9; }
+  body.dark-canvas .node-badge.entry { color: #34d399; }
+  body.dark-canvas .node-badge.sheet { color: #fbbf24; }
+  body.dark-canvas .node-badge.aux { color: #c4b5fd; }
+
+  .node-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text-main);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .node-sub {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    white-space: nowrap;
+  }
+
+  .artboard {
+    position: relative;
+    border-radius: 14px;
+    box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.08);
+    outline: 2px solid transparent;
+    transition: outline-color 0.15s ease, box-shadow 0.15s ease;
+    background: #ececee;
+    color: #1d1d1f;
+    overflow: hidden;
+  }
+  .node:hover .artboard {
+    outline-color: rgba(13, 153, 255, 0.55);
+  }
+  .node.selected .artboard {
+    outline-color: var(--accent);
+    box-shadow: 0 0 0 4px rgba(13, 153, 255, 0.18), 0 18px 42px rgba(15, 23, 42, 0.18);
+  }
+
+  [data-jump] {
+    cursor: pointer !important;
+    position: relative;
+  }
+  [data-jump]:hover {
+    filter: brightness(0.94);
+    box-shadow: 0 0 0 2px rgba(13, 153, 255, 0.55);
+  }
+
+  /* ==================== Figma / Miro Floating Chrome UI ==================== */
+  .hud-topbar {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    right: 14px;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    pointer-events: none;
+  }
+  .hud-pill {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--chrome-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--chrome-border);
+    box-shadow: var(--chrome-shadow);
+    border-radius: 12px;
+    padding: 6px 10px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 700;
+    font-size: 13px;
+    padding-right: 6px;
+  }
+  .brand-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    background: linear-gradient(135deg, #0d99ff, #2563eb);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-size: 13px;
+  }
+  .hud-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-main);
+    padding: 5px 9px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .hud-btn:hover { background: rgba(128, 128, 128, 0.12); }
+  .hud-btn.active {
+    background: var(--accent);
+    color: #fff;
+    font-weight: 600;
+  }
+  .hud-sep {
+    width: 1px;
+    height: 18px;
+    background: var(--chrome-border);
+    margin: 0 2px;
+  }
+
+  /* Left Outline Panel */
+  .hud-left {
+    position: fixed;
+    top: 66px;
+    left: 14px;
+    bottom: 14px;
+    width: 246px;
+    z-index: 90;
+    background: var(--chrome-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--chrome-border);
+    box-shadow: var(--chrome-shadow);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+  .hud-left.collapsed {
+    transform: translateX(-270px);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .panel-head {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--chrome-border);
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .panel-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .outline-group-title {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--text-muted);
+    padding: 2px 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .outline-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--text-main);
+  }
+  .outline-item:hover { background: rgba(128, 128, 128, 0.12); }
+  .outline-item.active { background: rgba(13, 153, 255, 0.16); color: #0284c7; font-weight: 600; }
+  body.dark-canvas .outline-item.active { color: #38bdf8; }
+  .outline-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* Right Inspector Panel */
+  .hud-right {
+    position: fixed;
+    top: 66px;
+    right: 14px;
+    width: 280px;
+    max-height: calc(100vh - 230px);
+    z-index: 90;
+    background: var(--chrome-bg);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--chrome-border);
+    box-shadow: var(--chrome-shadow);
+    border-radius: 14px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+  .hud-right.collapsed {
+    transform: translateX(300px);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .insp-body {
+    padding: 12px;
+    overflow-y: auto;
+    font-size: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .insp-meta {
+    font-size: 11px;
+    color: var(--text-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: rgba(128, 128, 128, 0.09);
+    padding: 5px 8px;
+    border-radius: 6px;
+  }
+  .insp-link-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .insp-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 7px;
+    background: rgba(128, 128, 128, 0.08);
+    cursor: pointer;
+    font-size: 11.5px;
+  }
+  .insp-link:hover { background: rgba(13, 153, 255, 0.16); }
+  .insp-link small { color: var(--text-muted); font-size: 10.5px; }
+
+  /* Bottom-Right Minimap & Zoom */
+  .hud-bottom-right {
+    position: fixed;
+    right: 14px;
+    bottom: 14px;
+    z-index: 95;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  .minimap-wrap {
+    width: 210px;
+    height: 110px;
+    background: var(--chrome-bg);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--chrome-border);
+    box-shadow: var(--chrome-shadow);
+    border-radius: 12px;
+    padding: 6px;
+    position: relative;
+    cursor: crosshair;
+  }
+  #minimap {
+    width: 100%;
+    height: 100%;
+    display: block;
+    border-radius: 7px;
+  }
+  .hud-bottom-center {
+    position: fixed;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    z-index: 95;
+    pointer-events: none;
+  }
+  .legend-pill {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: var(--chrome-bg);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--chrome-border);
+    box-shadow: var(--chrome-shadow);
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+  .leg-line { width: 14px; height: 2.5px; border-radius: 2px; display: inline-block; }
+
+  @media (max-width: 980px) {
+    .hud-left, .hud-right { display: none; }
+    .legend-pill { display: none; }
+  }
+</style>
+<!-- /screen-flow-canvas:core-style -->
+
+<!-- screen-flow-canvas:app-style -->
+<style id="app-mock-style">
+{{APP_STYLES}}
+</style>
+<!-- /screen-flow-canvas:app-style -->
+</head>
+<body>
+
+<!-- ==================== Top Floating Toolbar ==================== -->
+<div class="hud-topbar">
+  <div class="hud-pill">
+    <button class="hud-btn" id="btn-toggle-left" title="画面一覧パネル">☰</button>
+    <div class="brand">
+      <div class="brand-icon">{{BRAND_ICON}}</div>
+      <span>{{BRAND_NAME}}</span>
+    </div>
+    <div class="hud-sep"></div>
+    {{FLOW_BUTTONS}}
+  </div>
+
+  <div class="hud-pill">
+    <button class="hud-btn active" id="btn-edge-mode" title="矢印の表示切替">矢印: すべて</button>
+    <div class="hud-sep"></div>
+    <button class="hud-btn" id="btn-theme" title="キャンバスのテーマ切替">🌙 ダーク</button>
+    <button class="hud-btn" id="btn-reset-layout" title="配置を初期位置に戻す">↺ 配置リセット</button>
+  </div>
+</div>
+
+<!-- ==================== Left Outline Panel ==================== -->
+<aside class="hud-left" id="left-panel">
+  <div class="panel-head">
+    <span id="outline-count">画面一覧</span>
+    <span style="font-size:10.5px;color:var(--text-muted);font-weight:500;">クリックで移動</span>
+  </div>
+  <div class="panel-scroll" id="outline-list"></div>
+</aside>
+
+<!-- ==================== Right Inspector Panel ==================== -->
+<aside class="hud-right collapsed" id="right-panel">
+  <div class="panel-head">
+    <span id="insp-title">画面の詳細</span>
+    <button class="hud-btn" id="btn-close-insp" style="padding:2px 6px;">✕</button>
+  </div>
+  <div class="insp-body" id="insp-body"></div>
+</aside>
+
+<!-- ==================== Bottom Legend ==================== -->
+<div class="hud-bottom-center">
+  <div class="legend-pill">
+    {{LEGEND_ITEMS}}
+    <span style="opacity:0.65;">| ドラッグでパン・ピンチ/Cmd+ホイールでズーム・各画面タイトルをドラッグで移動</span>
+  </div>
+</div>
+
+<!-- ==================== Bottom-Right Minimap & Zoom ==================== -->
+<div class="hud-bottom-right">
+  <div class="minimap-wrap" id="minimap-wrap" title="クリック/ドラッグで移動">
+    <canvas id="minimap" width="396" height="196"></canvas>
+  </div>
+  <div class="hud-pill" style="padding:4px 6px;">
+    <button class="hud-btn" id="btn-zoom-out" title="縮小">−</button>
+    <button class="hud-btn" id="btn-zoom-reset" style="min-width:52px;justify-content:center;font-variant-numeric:tabular-nums;" title="100%に戻す">55%</button>
+    <button class="hud-btn" id="btn-zoom-in" title="拡大">＋</button>
+    <div class="hud-sep"></div>
+    <button class="hud-btn" id="btn-fit" title="全体を画面に収める (0)">全体表示</button>
+  </div>
+</div>
+
+<!-- ==================== Infinite Canvas Viewport ==================== -->
+<div id="viewport">
+  <div id="world">
+
+    <!-- Section Frames -->
+{{SECTIONS}}
+
+    <!-- SVG Arrows Layer -->
+    <svg id="edges-svg" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0d99ff"/>
+        </marker>
+        <marker id="arrow-green" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#10b981"/>
+        </marker>
+        <marker id="arrow-orange" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#f59e0b"/>
+        </marker>
+        <marker id="arrow-purple" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#8b5cf6"/>
+        </marker>
+        <marker id="arrow-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+          <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#64748b"/>
+        </marker>
+      </defs>
+      <g id="edges-paths"></g>
+      <g id="edges-labels"></g>
+    </svg>
+
+    <!-- Screen Artboard Nodes -->
+{{NODES}}
+
+  </div><!-- /#world -->
+</div><!-- /#viewport -->
+
+<!-- screen-flow-canvas:data -->
+<script id="canvas-data" type="application/json">
+{{DATA_JSON}}
+</script>
+<!-- /screen-flow-canvas:data -->
+
+<!-- screen-flow-canvas:core-runtime -->
+<script id="canvas-core-runtime">
+(() => {
+  const DATA = JSON.parse(document.getElementById('canvas-data').textContent);
+  const SCREENS = DATA.screens || [];
+  const EDGES = DATA.edges || [];
+  const ZONE_META = DATA.zones || {};
+  const COLORS = {
+    blue: '#0d99ff',
+    green: '#10b981',
+    orange: '#f59e0b',
+    purple: '#8b5cf6',
+    slate: '#64748b'
+  };
+
+  const viewport = document.getElementById('viewport');
+  const world = document.getElementById('world');
+  const edgesPathsLayer = document.getElementById('edges-paths');
+  const edgesLabelsLayer = document.getElementById('edges-labels');
+  const minimapCanvas = document.getElementById('minimap');
+  const minimapCtx = minimapCanvas.getContext('2d');
+
+  let tx = 0, ty = 0, scale = 0.5;
+  let selectedId = null;
+  let activeFlow = 'all';
+  let edgeMode = 'all';
+
+  const initialPos = {};
+  document.querySelectorAll('.node').forEach(el => {
+    initialPos[el.dataset.id] = {
+      left: parseFloat(el.style.left),
+      top: parseFloat(el.style.top)
+    };
+  });
+
+  function computeWorldBounds() {
+    let maxX = 1200, maxY = 800;
+    document.querySelectorAll('.section-box, .node').forEach(el => {
+      const r = el.offsetLeft + el.offsetWidth;
+      const b = el.offsetTop + el.offsetHeight;
+      if (r > maxX) maxX = r;
+      if (b > maxY) maxY = b;
+    });
+    return { w: maxX + 80, h: maxY + 80 };
+  }
+
+  function applyTransform(animate = false) {
+    world.style.transition = animate ? 'transform 0.35s cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
+    world.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+    const gridSize = 24 * scale;
+    viewport.style.backgroundSize = `${gridSize}px ${gridSize}px`;
+    viewport.style.backgroundPosition = `${tx}px ${ty}px`;
+    document.getElementById('btn-zoom-reset').textContent = `${Math.round(scale * 100)}%`;
+    drawMinimap();
+  }
+
+  function fitToScreen(animate = true) {
+    const padX = 80, padY = 90;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const leftOffset = document.getElementById('left-panel').classList.contains('collapsed') ? 0 : 250;
+    const availW = Math.max(320, vw - leftOffset - padX * 2);
+    const availH = Math.max(240, vh - padY * 2);
+    const bounds = computeWorldBounds();
+    scale = Math.min(availW / bounds.w, availH / bounds.h, 0.85);
+    scale = Math.max(0.18, scale);
+    tx = leftOffset + (vw - leftOffset - bounds.w * scale) / 2;
+    ty = (vh - bounds.h * scale) / 2 + 12;
+    applyTransform(animate);
+  }
+
+  function focusNode(id, zoomTo = 0.82) {
+    const el = document.getElementById(`node-${id}`);
+    if (!el) return;
+    selectNode(id);
+    const cx = el.offsetLeft + el.offsetWidth / 2;
+    const cy = el.offsetTop + el.offsetHeight / 2;
+    const leftOffset = document.getElementById('left-panel').classList.contains('collapsed') ? 0 : 250;
+    const rightOffset = document.getElementById('right-panel').classList.contains('collapsed') ? 0 : 285;
+    const centerX = leftOffset + (window.innerWidth - leftOffset - rightOffset) / 2;
+    const centerY = window.innerHeight / 2 + 10;
+    scale = Math.min(Math.max(zoomTo, 0.45), 1.15);
+    tx = centerX - cx * scale;
+    ty = centerY - cy * scale;
+    applyTransform(true);
+  }
+
+  function getNodeRect(id) {
+    const el = document.getElementById(`node-${id}`);
+    return {
+      id,
+      x: el.offsetLeft,
+      y: el.offsetTop,
+      w: el.offsetWidth,
+      h: el.offsetHeight,
+      cx: el.offsetLeft + el.offsetWidth / 2,
+      cy: el.offsetTop + el.offsetHeight / 2
+    };
+  }
+
+  function estimateLabelWidth(str) {
+    let w = 0;
+    for (const ch of str) {
+      w += ch.charCodeAt(0) <= 0x7f ? 6.8 : 11.4;
+    }
+    return Math.max(54, Math.ceil(w + 20));
+  }
+
+  function overlapArea(a, b, pad = 0) {
+    const ox = Math.min(a.x + a.w + pad, b.x + b.w + pad) - Math.max(a.x - pad, b.x - pad);
+    const oy = Math.min(a.y + a.h + pad, b.y + b.h + pad) - Math.max(a.y - pad, b.y - pad);
+    return ox > 0 && oy > 0 ? ox * oy : 0;
+  }
+
+  function hasBlockingNodeBetween(a, b, allRects) {
+    const minX = Math.min(a.cx, b.cx);
+    const maxX = Math.max(a.cx, b.cx);
+    const bandTop = Math.min(a.y, b.y);
+    const bandBot = Math.max(a.y + a.h, b.y + b.h);
+    return allRects.some(r => {
+      if (r.id === a.id || r.id === b.id) return false;
+      return r.cx > minX && r.cx < maxX && (r.y + r.h) > bandTop && r.y < bandBot;
+    });
+  }
+
+  function chooseSides(a, b, allRects) {
+    const dx = b.cx - a.cx;
+    const dy = b.cy - a.cy;
+    const sameRow = Math.abs(dy) <= Math.max(a.h, b.h) * 0.45;
+    if (sameRow) {
+      if (hasBlockingNodeBetween(a, b, allRects)) {
+        return { fromSide: 'top', toSide: 'top', arch: true };
+      }
+      return dx >= 0
+        ? { fromSide: 'right', toSide: 'left', arch: false }
+        : { fromSide: 'left', toSide: 'right', arch: false };
+    }
+    return dy >= 0
+      ? { fromSide: 'bottom', toSide: 'top', arch: false }
+      : { fromSide: 'top', toSide: 'bottom', arch: false };
+  }
+
+  function sideNormal(side) {
+    if (side === 'top') return { x: 0, y: -1 };
+    if (side === 'bottom') return { x: 0, y: 1 };
+    if (side === 'left') return { x: -1, y: 0 };
+    return { x: 1, y: 0 };
+  }
+
+  function portPoint(rect, side, ratio, outward = 0) {
+    if (side === 'top') return { x: rect.x + rect.w * ratio, y: rect.y - outward };
+    if (side === 'bottom') return { x: rect.x + rect.w * ratio, y: rect.y + rect.h + outward };
+    if (side === 'left') return { x: rect.x - outward, y: rect.y + rect.h * ratio };
+    return { x: rect.x + rect.w + outward, y: rect.y + rect.h * ratio };
+  }
+
+  function cubicPoint(p1, c1, c2, p2, t) {
+    const mt = 1 - t;
+    return {
+      x: mt * mt * mt * p1.x + 3 * mt * mt * t * c1.x + 3 * mt * t * t * c2.x + t * t * t * p2.x,
+      y: mt * mt * mt * p1.y + 3 * mt * mt * t * c1.y + 3 * mt * t * t * c2.y + t * t * t * p2.y
+    };
+  }
+
+  function renderEdges() {
+    edgesPathsLayer.innerHTML = '';
+    edgesLabelsLayer.innerHTML = '';
+    const svgNS = 'http://www.w3.org/2000/svg';
+
+    const rectMap = {};
+    const allRects = [];
+    SCREENS.forEach(s => {
+      const r = getNodeRect(s.id);
+      rectMap[s.id] = r;
+      allRects.push(r);
+    });
+
+    const edgeInfos = EDGES.map((edge, idx) => {
+      const a = rectMap[edge.from];
+      const b = rectMap[edge.to];
+      const inFlow = !edge.flows || edge.flows.includes(activeFlow);
+      const relatedToSelected = !selectedId || edge.from === selectedId || edge.to === selectedId;
+      const hidden = edgeMode === 'none' || !inFlow || (edgeMode === 'selected' && !relatedToSelected);
+      const dimmed = !hidden && selectedId && !relatedToSelected;
+      const highlighted = !hidden && selectedId && relatedToSelected;
+      const sides = chooseSides(a, b, allRects);
+      return { edge, idx, a, b, hidden, dimmed, highlighted, ...sides };
+    });
+
+    const portGroups = new Map();
+    const addPort = (nodeId, side, info, isFrom) => {
+      const key = `${nodeId}:${side}`;
+      if (!portGroups.has(key)) portGroups.set(key, []);
+      const other = isFrom ? info.b : info.a;
+      const sortVal = (side === 'top' || side === 'bottom') ? other.cx : other.cy;
+      portGroups.get(key).push({ info, isFrom, sortVal });
+    };
+    edgeInfos.forEach(info => {
+      if (info.hidden) return;
+      addPort(info.edge.from, info.fromSide, info, true);
+      addPort(info.edge.to, info.toSide, info, false);
+    });
+    portGroups.forEach(list => {
+      list.sort((x, y) => x.sortVal - y.sortVal);
+      const n = list.length;
+      list.forEach((item, i) => {
+        const ratio = n === 1 ? 0.5 : 0.16 + (0.68 * i) / (n - 1);
+        if (item.isFrom) item.info.fromRatio = ratio;
+        else item.info.toRatio = ratio;
+      });
+    });
+
+    const placedLabels = [];
+    let archCount = 0;
+
+    edgeInfos.forEach(info => {
+      if (info.hidden) return;
+      const p1 = portPoint(info.a, info.fromSide, info.fromRatio ?? 0.5, 2);
+      const p2 = portPoint(info.b, info.toSide, info.toRatio ?? 0.5, 7);
+      const n1 = sideNormal(info.fromSide);
+      const n2 = sideNormal(info.toSide);
+
+      let c1, c2;
+      if (info.arch) {
+        const lift = 72 + (archCount++) * 22;
+        c1 = { x: p1.x + n1.x * lift, y: p1.y + n1.y * lift };
+        c2 = { x: p2.x + n2.x * lift, y: p2.y + n2.y * lift };
+      } else {
+        const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        const ctrl = Math.min(Math.max(dist * 0.38, 48), 165);
+        c1 = { x: p1.x + n1.x * ctrl, y: p1.y + n1.y * ctrl };
+        c2 = { x: p2.x + n2.x * ctrl, y: p2.y + n2.y * ctrl };
+      }
+
+      info.p1 = p1; info.p2 = p2; info.c1 = c1; info.c2 = c2;
+      info.d = `M ${p1.x} ${p1.y} C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${p2.x} ${p2.y}`;
+      const colorKey = info.edge.color || 'blue';
+      const color = COLORS[colorKey] || COLORS.blue;
+
+      const gPath = document.createElementNS(svgNS, 'g');
+      gPath.classList.add('edge-group');
+      if (info.dimmed) gPath.classList.add('dimmed');
+      if (info.highlighted) gPath.classList.add('highlighted');
+
+      const hit = document.createElementNS(svgNS, 'path');
+      hit.setAttribute('d', info.d);
+      hit.classList.add('edge-hit');
+
+      const path = document.createElementNS(svgNS, 'path');
+      path.setAttribute('d', info.d);
+      path.setAttribute('stroke', color);
+      path.setAttribute('marker-end', `url(#arrow-${colorKey})`);
+      if (info.edge.dashed) path.setAttribute('stroke-dasharray', '6 5');
+      path.classList.add('edge-path');
+
+      gPath.appendChild(hit);
+      gPath.appendChild(path);
+      edgesPathsLayer.appendChild(gPath);
+      info.gPath = gPath;
+    });
+
+    const labelOrder = edgeInfos
+      .filter(info => !info.hidden)
+      .sort((a, b) => (b.highlighted ? 1 : 0) - (a.highlighted ? 1 : 0));
+
+    const candidateTs = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.20, 0.80];
+
+    labelOrder.forEach(info => {
+      const labelW = estimateLabelWidth(info.edge.label);
+      const labelH = 22;
+      const color = COLORS[info.edge.color || 'blue'] || COLORS.blue;
+
+      let best = null;
+      const evalPos = (cx, cy, tBias) => {
+        const rect = { x: cx - labelW / 2, y: cy - labelH / 2, w: labelW, h: labelH };
+        let cost = tBias;
+        for (const other of placedLabels) {
+          const ov = overlapArea(rect, other, 5);
+          if (ov > 0) cost += 5000 + ov * 40;
+        }
+        for (const nr of allRects) {
+          const ov = overlapArea(rect, nr, 6);
+          if (ov > 0) cost += 800 + ov * 8;
+        }
+        return { cx, cy, rect, cost };
+      };
+
+      for (const t of candidateTs) {
+        const pt = cubicPoint(info.p1, info.c1, info.c2, info.p2, t);
+        const res = evalPos(pt.x, pt.y, Math.abs(t - 0.5) * 120);
+        if (!best || res.cost < best.cost) best = res;
+      }
+
+      if (best.cost >= 5000) {
+        const base = { x: best.cx, y: best.cy };
+        const nudges = [
+          [0, -28], [0, 28], [0, -56], [0, 56],
+          [-70, -24], [70, -24], [-70, 24], [70, 24],
+          [0, -84], [0, 84]
+        ];
+        for (const [ox, oy] of nudges) {
+          const res = evalPos(base.x + ox, base.y + oy, 200 + Math.hypot(ox, oy));
+          if (res.cost < best.cost) best = res;
+        }
+      }
+
+      placedLabels.push(best.rect);
+
+      const gLabel = document.createElementNS(svgNS, 'g');
+      gLabel.classList.add('edge-label-group');
+      if (info.dimmed) gLabel.classList.add('dimmed');
+      if (info.highlighted) gLabel.classList.add('highlighted');
+
+      const rectEl = document.createElementNS(svgNS, 'rect');
+      rectEl.setAttribute('x', best.rect.x);
+      rectEl.setAttribute('y', best.rect.y);
+      rectEl.setAttribute('width', labelW);
+      rectEl.setAttribute('height', labelH);
+      rectEl.setAttribute('stroke', color);
+      rectEl.classList.add('edge-label-bg');
+
+      const textEl = document.createElementNS(svgNS, 'text');
+      textEl.setAttribute('x', best.cx);
+      textEl.setAttribute('y', best.cy);
+      textEl.classList.add('edge-label-text');
+      textEl.textContent = info.edge.label;
+
+      gLabel.appendChild(rectEl);
+      gLabel.appendChild(textEl);
+      edgesLabelsLayer.appendChild(gLabel);
+
+      const setHover = (on) => {
+        if (!info.highlighted) {
+          info.gPath.classList.toggle('highlighted', on);
+          gLabel.classList.toggle('highlighted', on);
+        }
+        if (on) {
+          edgesPathsLayer.appendChild(info.gPath);
+          edgesLabelsLayer.appendChild(gLabel);
+        }
+      };
+      const onClick = (e) => {
+        e.stopPropagation();
+        focusNode(info.edge.to, 0.85);
+      };
+
+      info.gPath.addEventListener('pointerenter', () => setHover(true));
+      info.gPath.addEventListener('pointerleave', () => setHover(false));
+      info.gPath.addEventListener('click', onClick);
+      gLabel.addEventListener('pointerenter', () => setHover(true));
+      gLabel.addEventListener('pointerleave', () => setHover(false));
+      gLabel.addEventListener('click', onClick);
+    });
+  }
+
+  function selectNode(id) {
+    selectedId = id;
+    document.querySelectorAll('.node').forEach(el => {
+      const nid = el.dataset.id;
+      const scr = SCREENS.find(s => s.id === nid);
+      const inFlow = !scr || !scr.flows || scr.flows.includes(activeFlow);
+      el.classList.toggle('selected', nid === id);
+      el.classList.toggle('dimmed', !inFlow);
+    });
+    document.querySelectorAll('.outline-item').forEach(el => {
+      el.classList.toggle('active', el.dataset.id === id);
+    });
+
+    const rightPanel = document.getElementById('right-panel');
+    if (!id) {
+      rightPanel.classList.add('collapsed');
+      renderEdges();
+      drawMinimap();
+      return;
+    }
+
+    const screen = SCREENS.find(s => s.id === id);
+    if (!screen) return;
+    document.getElementById('insp-title').textContent = screen.title;
+    const outgoing = EDGES.filter(e => e.from === id);
+    const incoming = EDGES.filter(e => e.to === id);
+
+    const makeLinks = (list, dir) => {
+      if (!list.length) return '<div style="color:var(--text-muted);font-size:11px;">なし</div>';
+      return '<div class="insp-link-list">' + list.map(e => {
+        const targetId = dir === 'out' ? e.to : e.from;
+        const target = SCREENS.find(s => s.id === targetId);
+        return `<div class="insp-link" data-insp-jump="${targetId}">
+          <span>${dir === 'out' ? '→' : '←'} ${target ? target.title : targetId}</span>
+          <small>${e.label}</small>
+        </div>`;
+      }).join('') + '</div>';
+    };
+
+    document.getElementById('insp-body').innerHTML = `
+      <div class="insp-meta">${screen.file || ''}</div>
+      <div style="line-height:1.55;">${screen.desc || ''}</div>
+      <div>
+        <div style="font-weight:700;font-size:11px;margin-bottom:5px;color:var(--text-muted);">この画面からの遷移 (${outgoing.length})</div>
+        ${makeLinks(outgoing, 'out')}
+      </div>
+      <div>
+        <div style="font-weight:700;font-size:11px;margin-bottom:5px;color:var(--text-muted);">この画面への遷移元 (${incoming.length})</div>
+        ${makeLinks(incoming, 'in')}
+      </div>
+    `;
+    document.querySelectorAll('[data-insp-jump]').forEach(el => {
+      el.addEventListener('click', () => focusNode(el.dataset.inspJump, 0.85));
+    });
+    rightPanel.classList.remove('collapsed');
+    renderEdges();
+    drawMinimap();
+  }
+
+  function buildOutline() {
+    document.getElementById('outline-count').textContent = `画面一覧 (${SCREENS.length}画面)`;
+    const container = document.getElementById('outline-list');
+    container.innerHTML = '';
+    Object.entries(ZONE_META).forEach(([zone, meta]) => {
+      const group = document.createElement('div');
+      group.innerHTML = `<div class="outline-group-title">${meta.label}</div>`;
+      SCREENS.filter(s => s.zone === zone).forEach(s => {
+        const item = document.createElement('div');
+        item.className = 'outline-item';
+        item.dataset.id = s.id;
+        item.innerHTML = `<span class="outline-dot" style="background:${meta.color}"></span><span>${s.title}</span>`;
+        item.addEventListener('click', () => focusNode(s.id, 0.82));
+        group.appendChild(item);
+      });
+      container.appendChild(group);
+    });
+  }
+
+  let isPanning = false, panStartX = 0, panStartY = 0, startTx = 0, startTy = 0;
+
+  viewport.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.node') && !e.shiftKey && e.button === 0) return;
+    isPanning = true;
+    panStartX = e.clientX;
+    panStartY = e.clientY;
+    startTx = tx;
+    startTy = ty;
+    viewport.classList.add('panning');
+    viewport.setPointerCapture(e.pointerId);
+    if (!e.target.closest('.node')) selectNode(null);
+  });
+
+  viewport.addEventListener('pointermove', (e) => {
+    if (!isPanning) return;
+    tx = startTx + (e.clientX - panStartX);
+    ty = startTy + (e.clientY - panStartY);
+    applyTransform(false);
+  });
+
+  viewport.addEventListener('pointerup', (e) => {
+    if (!isPanning) return;
+    isPanning = false;
+    viewport.classList.remove('panning');
+    viewport.releasePointerCapture(e.pointerId);
+  });
+
+  viewport.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    if (e.ctrlKey || e.metaKey) {
+      const rect = viewport.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const factor = Math.exp(-e.deltaY * 0.008);
+      const nextScale = Math.min(Math.max(scale * factor, 0.16), 2.0);
+      tx = mx - (mx - tx) * (nextScale / scale);
+      ty = my - (my - ty) * (nextScale / scale);
+      scale = nextScale;
+      applyTransform(false);
+    } else {
+      tx -= e.deltaX;
+      ty -= e.deltaY;
+      applyTransform(false);
+    }
+  }, { passive: false });
+
+  document.querySelectorAll('.node').forEach(node => {
+    const header = node.querySelector('.node-header');
+    let dragging = false, sx = 0, sy = 0, origL = 0, origT = 0;
+
+    node.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button, input, a, select, textarea, [data-jump], [data-interactive]')) return;
+      selectNode(node.dataset.id);
+    });
+
+    header.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      dragging = true;
+      sx = e.clientX;
+      sy = e.clientY;
+      origL = parseFloat(node.style.left);
+      origT = parseFloat(node.style.top);
+      node.classList.add('dragging');
+      viewport.classList.add('dragging-node');
+      header.setPointerCapture(e.pointerId);
+      selectNode(node.dataset.id);
+    });
+
+    header.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = (e.clientX - sx) / scale;
+      const dy = (e.clientY - sy) / scale;
+      node.style.left = `${Math.round(origL + dx)}px`;
+      node.style.top = `${Math.round(origT + dy)}px`;
+      renderEdges();
+      drawMinimap();
+    });
+
+    header.addEventListener('pointerup', (e) => {
+      if (!dragging) return;
+      dragging = false;
+      node.classList.remove('dragging');
+      viewport.classList.remove('dragging-node');
+      header.releasePointerCapture(e.pointerId);
+    });
+  });
+
+  document.querySelectorAll('[data-jump]').forEach(el => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      focusNode(el.dataset.jump, 0.85);
+    });
+  });
+
+  function drawMinimap() {
+    const cw = minimapCanvas.width, ch = minimapCanvas.height;
+    const bounds = computeWorldBounds();
+    const sx = cw / bounds.w, sy = ch / bounds.h;
+    minimapCtx.clearRect(0, 0, cw, ch);
+
+    document.querySelectorAll('.section-box').forEach(sec => {
+      const x = sec.offsetLeft * sx;
+      const y = sec.offsetTop * sy;
+      const w = sec.offsetWidth * sx;
+      const h = sec.offsetHeight * sy;
+      minimapCtx.fillStyle = document.body.classList.contains('dark-canvas')
+        ? 'rgba(255,255,255,0.06)' : 'rgba(15,23,42,0.05)';
+      minimapCtx.fillRect(x, y, w, h);
+    });
+
+    document.querySelectorAll('.node').forEach(node => {
+      const x = node.offsetLeft * sx;
+      const y = node.offsetTop * sy;
+      const w = node.offsetWidth * sx;
+      const h = node.offsetHeight * sy;
+      const zone = node.dataset.zone;
+      minimapCtx.fillStyle = node.dataset.id === selectedId
+        ? '#0d99ff'
+        : (ZONE_META[zone]?.color || '#64748b');
+      minimapCtx.globalAlpha = node.classList.contains('dimmed') ? 0.25 : 0.85;
+      minimapCtx.fillRect(x, y, Math.max(4, w), Math.max(3, h));
+    });
+    minimapCtx.globalAlpha = 1;
+
+    const vx = (-tx / scale) * sx;
+    const vy = (-ty / scale) * sy;
+    const vw = (window.innerWidth / scale) * sx;
+    const vh = (window.innerHeight / scale) * sy;
+    minimapCtx.strokeStyle = '#0d99ff';
+    minimapCtx.lineWidth = 2.5;
+    minimapCtx.strokeRect(vx, vy, vw, vh);
+    minimapCtx.fillStyle = 'rgba(13, 153, 255, 0.12)';
+    minimapCtx.fillRect(vx, vy, vw, vh);
+  }
+
+  const minimapWrap = document.getElementById('minimap-wrap');
+  let mmDrag = false;
+  function moveFromMinimap(e) {
+    const rect = minimapCanvas.getBoundingClientRect();
+    const bounds = computeWorldBounds();
+    const rx = (e.clientX - rect.left) / rect.width;
+    const ry = (e.clientY - rect.top) / rect.height;
+    tx = window.innerWidth / 2 - (rx * bounds.w) * scale;
+    ty = window.innerHeight / 2 - (ry * bounds.h) * scale;
+    applyTransform(false);
+  }
+  minimapWrap.addEventListener('pointerdown', (e) => { mmDrag = true; moveFromMinimap(e); minimapWrap.setPointerCapture(e.pointerId); });
+  minimapWrap.addEventListener('pointermove', (e) => { if (mmDrag) moveFromMinimap(e); });
+  minimapWrap.addEventListener('pointerup', (e) => { mmDrag = false; minimapWrap.releasePointerCapture(e.pointerId); });
+
+  document.querySelectorAll('[data-flow]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeFlow = btn.dataset.flow;
+      document.querySelectorAll('[data-flow]').forEach(b => b.classList.toggle('active', b === btn));
+      selectNode(selectedId);
+    });
+  });
+
+  document.getElementById('btn-edge-mode').addEventListener('click', (e) => {
+    const order = ['all', 'selected', 'none'];
+    const labels = { all: '矢印: すべて', selected: '矢印: 選択中のみ', none: '矢印: 非表示' };
+    edgeMode = order[(order.indexOf(edgeMode) + 1) % order.length];
+    e.currentTarget.textContent = labels[edgeMode];
+    e.currentTarget.classList.toggle('active', edgeMode !== 'none');
+    renderEdges();
+  });
+
+  document.getElementById('btn-theme').addEventListener('click', (e) => {
+    const dark = document.body.classList.toggle('dark-canvas');
+    e.currentTarget.textContent = dark ? '☀ ライト' : '🌙 ダーク';
+    drawMinimap();
+  });
+
+  document.getElementById('btn-toggle-left').addEventListener('click', () => {
+    document.getElementById('left-panel').classList.toggle('collapsed');
+  });
+
+  document.getElementById('btn-close-insp').addEventListener('click', () => selectNode(null));
+
+  document.getElementById('btn-reset-layout').addEventListener('click', () => {
+    document.querySelectorAll('.node').forEach(el => {
+      const p = initialPos[el.dataset.id];
+      el.style.left = `${p.left}px`;
+      el.style.top = `${p.top}px`;
+    });
+    renderEdges();
+    fitToScreen(true);
+  });
+
+  function zoomBy(factor) {
+    const cx = window.innerWidth / 2;
+    const cy = window.innerHeight / 2;
+    const next = Math.min(Math.max(scale * factor, 0.16), 2.0);
+    tx = cx - (cx - tx) * (next / scale);
+    ty = cy - (cy - ty) * (next / scale);
+    scale = next;
+    applyTransform(true);
+  }
+  document.getElementById('btn-zoom-in').addEventListener('click', () => zoomBy(1.25));
+  document.getElementById('btn-zoom-out').addEventListener('click', () => zoomBy(0.8));
+  document.getElementById('btn-zoom-reset').addEventListener('click', () => {
+    const cx = window.innerWidth / 2, cy = window.innerHeight / 2;
+    tx = cx - (cx - tx) * (1 / scale);
+    ty = cy - (cy - ty) * (1 / scale);
+    scale = 1;
+    applyTransform(true);
+  });
+  document.getElementById('btn-fit').addEventListener('click', () => fitToScreen(true));
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target.closest('input, textarea, select')) return;
+    if (e.key === '0') fitToScreen(true);
+    if (e.key === '+' || e.key === '=') zoomBy(1.2);
+    if (e.key === '-') zoomBy(0.82);
+    if (e.key === 'Escape') selectNode(null);
+  });
+
+  window.addEventListener('resize', () => drawMinimap());
+
+  window.ScreenFlowCanvas = { renderEdges, fitToScreen, focusNode, selectNode };
+
+  buildOutline();
+  renderEdges();
+  fitToScreen(false);
+})();
+</script>
+<!-- /screen-flow-canvas:core-runtime -->
+
+<!-- screen-flow-canvas:app-script -->
+<script id="app-mock-script">
+{{APP_SCRIPT}}
+</script>
+<!-- /screen-flow-canvas:app-script -->
+</body>
+</html>

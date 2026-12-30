@@ -13,6 +13,7 @@
     "./skills/delegation/resume-other-agent",
     "./skills/docs/doc-sync",
     "./skills/docs/exhtml",
+    "./skills/docs/screen-flow-canvas",
     "./skills/git/git-commit",
     "./skills/git/git-fix-conflict",
     "./skills/github/github-fix-ci",

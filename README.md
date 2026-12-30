@@ -191,10 +191,11 @@ The `japanese-writing` skill merges the rules of `japanese-tech-writing` and `st
 
 ### [docs](skills/docs)
 
-| skill                            | auto-invoke | Description                                                                                                       |
-| -------------------------------- | :---------: | ----------------------------------------------------------------------------------------------------------------- |
-| [doc-sync](skills/docs/doc-sync) |      ×      | Detect and fix drift between documentation and the implementation                                                 |
-| [exhtml](skills/docs/exhtml)     |      ○      | Explain a concept or system as a single self-contained HTML page with a glossary, figures, and a dark/light theme |
+| skill                                                | auto-invoke | Description                                                                                                       |
+| ---------------------------------------------------- | :---------: | ----------------------------------------------------------------------------------------------------------------- |
+| [doc-sync](skills/docs/doc-sync)                     |      ×      | Detect and fix drift between documentation and the implementation                                                 |
+| [exhtml](skills/docs/exhtml)                         |      ○      | Explain a concept or system as a single self-contained HTML page with a glossary, figures, and a dark/light theme |
+| [screen-flow-canvas](skills/docs/screen-flow-canvas) |      ○      | Reproduce an app's screens and visualize transitions on a Figma/Miro-style infinite canvas in a single HTML file  |
 
 ### [tools](skills/tools)
 
@@ -251,6 +252,7 @@ External tools each skill depends on are listed below. Without an optional tool,
 | `mjun-rule-lint`            | `ast-grep`, `git`, `zsh`                               | -                                |
 | `writing-skills`            | -                                                      | `claude` CLI, `codex` CLI, `git` |
 | `exhtml`                    | `python3`                                              | -                                |
+| `screen-flow-canvas`        | `python3`                                              | -                                |
 | `duckdb`                    | `duckdb` CLI (1.5+)                                    | -                                |
 | `ghostty-control`           | macOS, Ghostty (1.4+)                                  | -                                |
 | `terminal-browser`          | `terminal-browser` CLI, a terminal with kitty graphics | -                                |
