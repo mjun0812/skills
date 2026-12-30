@@ -34,7 +34,7 @@ session IDで「自分以外のagent」のログを探し、1つに絞り込む�
 | Antigravity CLI (agy) | `~/.gemini/antigravity-cli/brain/<session_id>/`                                                              | [`references/agy.md`](references/agy.md)                 |
 | opencode              | `~/.local/share/opencode/opencode.db` (session IDが `ses_` で始まる)                                         | [`references/opencode.md`](references/opencode.md)       |
 
-referenceのコマンドで `sqlite3` が `unable to open database file` になったら、そのagentは動いていない。そのときだけ、DBのpathを `"file:$HOME/...?immutable=1"` の形に替えて開く。最初から `immutable=1` で開くと、クラッシュしたagentの最後の記録が抜ける。
+referenceのコマンドで `sqlite3` が `unable to open database file` になり、DBの隣に `<DBのファイル名>-wal` も無ければ、そのagentは正常に終了している。そのときだけ、DBのpathを `"file:$HOME/...?immutable=1"` の形に替えて開く。`immutable=1` は `-wal` を読まないので、`-wal` があるときに使うと、クラッシュしたagentの最後の記録が抜ける。
 
 ログが見つからない場合と、ログの作業ディレクトリが現在のrepositoryではない場合は、ユーザーに報告して止まる。
 
@@ -56,7 +56,7 @@ referenceの「会話」と「作業の記録」に従い、以下を抜き出�
 
 ### 5. 出力
 
-`references/resumed-session-template.md` の書式で `.ai-handoff/resumed-session-<session_id>.md` に保存する。session IDは省略しない。同じsessionのメモが既にあれば、確認せずに更新する。
+`references/resumed-session-template.md` の書式で `<root>/.ai-handoff/resumed-session-<session_id>.md` に保存する。`<root>` は自分が起動されたcheckoutのroot (手順3の `git rev-parse --show-toplevel`) で、引き継ぎ元が別のworktreeで作業していても変えない。session IDは省略しない。同じsessionのメモが既にあれば、確認せずに更新する。
 
 ### 6. 続行前の報告
 

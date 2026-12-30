@@ -4,7 +4,7 @@
 
 Take the session ID of another coding agent (Codex, Claude Code, Antigravity CLI, or opencode), find its session log, reconstruct what it was doing from the log plus the current git state, and write a handoff note so the work can continue safely. It is meant for when one agent stopped (rate limit, crash, context loss), not for a full session transplant.
 
-The output is `.ai-handoff/resumed-session-<session_id>.md`, written from `references/resumed-session-template.md`. The file name carries the session ID, so it never overwrites the handoff note of another session.
+The output is `.ai-handoff/resumed-session-<session_id>.md` at the root of the checkout where the agent was started, written from `references/resumed-session-template.md`. The location stays the same even when the source session worked in another worktree. The file name carries the session ID, so it never overwrites the handoff note of another session.
 
 The skill has `disable-model-invocation: true`. It runs only when the user names it; the running agent never picks it from the request on its own.
 

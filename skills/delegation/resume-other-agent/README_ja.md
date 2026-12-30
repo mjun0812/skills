@@ -4,7 +4,7 @@
 
 別のcoding agent(Codex、Claude Code、Antigravity CLI、opencode)のsession IDを受け取り、そのsessionログを特定する。ログと現在のgit状態から直前の作業を復元し、安全に続行するための引き継ぎメモを書く。agentが止まった(rate limit / crash / context loss)ときのためのskillで、sessionを丸ごと移植するものではない。
 
-出力は`.ai-handoff/resumed-session-<session_id>.md`で、`references/resumed-session-template.md`の書式で書く。ファイル名にsession IDが入るので、別のsessionの引き継ぎメモを上書きしない。
+出力は、agentを起動したcheckoutの直下の`.ai-handoff/resumed-session-<session_id>.md`で、`references/resumed-session-template.md`の書式で書く。引き継ぎ元が別のworktreeで作業していても、保存先は変わらない。ファイル名にsession IDが入るので、別のsessionの引き継ぎメモを上書きしない。
 
 `disable-model-invocation: true`のskillである。ユーザーが名前で指定したときだけ実行し、実行中のagentが依頼文から自発的に選ぶことはない。
 
