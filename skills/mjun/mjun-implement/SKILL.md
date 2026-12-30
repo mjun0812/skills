@@ -4,7 +4,7 @@ description: >-
   mjun-startが書いたbrief (`.mjun/briefs/` や対応するIssue番号) または設計docを起点に実装し、PR作成やmergeまで行うSkill。
   ユーザーが「#Nを実装して」「このbriefを実装して」「実装してPRまで」のように依頼したときに使うこと。
   briefや設計docが無い作業依頼やbrief作成には使わない (mjun-startが扱う)。
-  SubAgentやworkerは、呼び出し元の指示が明示したときだけ使うこと。
+  SubAgentやworkerとして動いているagentは、呼び出し元がこのskillを名前で指定したときだけ使うこと。
 allowed-tools: Task, Read, Write, Edit, Glob, Grep, Bash(gh:*), Bash(git:*), Bash(jq:*), Bash(cd:*), Bash(cat:*), Bash(ls:*), Bash(shasum:*), Bash(zsh:*), AskUserQuestion, Skill(git-commit), Skill(github-pr-create), Skill(github-resolve-pr-comment), Skill(mjun-start), Skill(mjun-review-loop)
 ---
 
