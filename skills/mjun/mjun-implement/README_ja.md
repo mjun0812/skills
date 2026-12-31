@@ -31,7 +31,7 @@
 
 - sourceはどれもMarkdownの文書で、その本文をcontractとして進める(doc mode)。briefのfrontmatterの`kind`(`bug` / `refactor` / `perf` / `feature`)は、実装で従う観点と、`reviewer` SubAgentがレビューで確かめる観点を変える。
 - Issue番号は、`.mjun/briefs/`から`status: active`で`Source: #<番号>`を持つbriefを探して進める。無ければIssue番号を添えてmjun-startへ渡して終了する。brief・設計docのどちらも無い依頼も、依頼内容を添えてmjun-startへ渡して終了する。
-- 実装はcontractに書かれた範囲の外へ広げない。contractに無い追加要求は、そこまでの変更をcommitした時点で止め、sourceの書き直しが先に必要であることを案内する。
+- 実装はcontractに書かれた範囲の外へ広げない。contractに無い追加要求は、依頼文に一緒に書かれていても実装せず、contractの範囲だけをcommitして止め、sourceの書き直しが先に必要であることを案内する。
 - repositoryに残るものとGitHubへ出すものに、`.mjun/`のパスなど、作業の内部の識別子を書かない。`scripts/check_internal_ids.sh`で機械的に確かめ、検出されたら書き換える。
 - 完了の判定を自己評価だけに頼らない。判定は、メイン会話が`scripts/full_checks.sh`で実行した検査、実装に関わっていない`reviewer` SubAgent(または`--external-review`・`--pr-review`)の判定、`verifier`の判定で行う。
 - 作業は次の順に進む。

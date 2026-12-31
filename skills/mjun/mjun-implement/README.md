@@ -31,7 +31,7 @@ Take a brief written by [`mjun-start`](../mjun-start/README.md), or a standalone
 
 - Every source is a Markdown document, and its body is used as the contract (doc mode). The `kind` in a brief's frontmatter (`bug`, `refactor`, `perf`, or `feature`) changes the perspective followed during implementation and the one the `reviewer` subagent reviews from.
 - An issue number is resolved by looking in `.mjun/briefs/` for a brief with `status: active` and `Source: #<number>`. If there is none, the issue number is handed to mjun-start and the skill ends. A request with neither a brief nor a design doc is also handed to mjun-start with the request attached, and the skill ends.
-- The implementation never goes beyond the scope written in the contract. An additional request that the contract does not cover stops the run once the changes so far are committed, and the skill points out that the source has to be rewritten first.
+- The implementation never goes beyond the scope written in the contract. An additional request that the contract does not cover is not implemented even when it comes in the same request. Only the contract's scope is committed, and the skill points out that the source has to be rewritten first.
 - Nothing that stays in the repository or goes to GitHub contains internal identifiers of the work, such as `.mjun/` paths. `scripts/check_internal_ids.sh` checks this mechanically, and any hit is rewritten.
 - Completion is never judged from self-assessment alone. The verdict comes from the checks the main conversation ran with `scripts/full_checks.sh`, the verdict of the `reviewer` subagent not involved in the implementation (or `--external-review` / `--pr-review`), and the `verifier`'s verdicts.
 - The work proceeds in this order.

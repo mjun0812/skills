@@ -41,7 +41,7 @@ GitHubのPull Requestを敵対的にコードレビューし、検証を通過�
 - 実行順や分岐が複雑な指摘では、GitHubの「発生経路」を開くと、番号付きの経路の上にMermaid図が表示される。発生経路と再現を載せるのはGitHubだけである。
 - review本文の指摘一覧表は、場所と指摘を載せる。inline commentがある行は詳細へリンクする。再現できたものを先に並べる。Verdictは指摘が1件以上なら`REQUEST_CHANGES`、0件なら`APPROVE`になる。GitHubでは、再現できた指摘に再現のコマンド列と出力を載せる。
 - `jafix`が使える環境では、投稿前に日本語のレビュー本文と各inline commentを確認する。
-- 投稿前に、Verdict、チャット用レポート、片付けるreviewとresolveするthreadの件数を提示し、投稿・修正して再提示・キャンセルを確認する。`--auto`ではこの確認を省く。
+- 投稿前にレポートの全文を示し、投稿、修正して再提示、キャンセルのいずれかを選んでもらう。確認の質問文にも指摘一覧(番号、ファイルパスと行番号、要旨)、`report.md`の絶対パス、判定、投稿の種別、片付けるreviewとresolveするthreadの件数を載せる。`--auto`ではこの確認を省く。
 - 投稿は`scripts/post_review.sh`で行う。inline commentを下書きのreviewとして先に作り、そのURLへリンクする一覧表を本文にして公開する。公開前に失敗した場合は下書きを削除する。diffに含まれない`(path, line, side)`の指摘はinline commentにできないため、詳細をreview本文に載せる。
 - self reviewでは、自分のPRにはapproveやrequest changesを投稿できないため、`COMMENT` eventで投稿する。本文のVerdict表記は変えない。
 - 投稿に成功した後に限り、このskillが投稿した以前のreviewを`scripts/retire_my_reviews.sh`で片付け、そのthreadをresolve(`scripts/resolve_review_threads.sh`)する。outdatedとして折りたたみ、approveとrequest changesのreviewはdismissもする。手で書いたreviewとthreadは、直ったかを確かめていないので、そのまま残す。投稿に失敗した場合は何もしない。

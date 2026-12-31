@@ -30,7 +30,7 @@ Codexでは`$resume-other-agent`で指定する。
 - `pwd`、`git rev-parse --show-toplevel`、`git branch --show-current`、`git status --short`、`git diff --stat`、`git log --oneline -n 20`で現状を確認する。引き継ぎ元のsessionがまだ動いているかも確かめる。稼働中なら、作業を始めずに、終わるのを待つか、引き継ぎ元を止めて引き継ぐかをユーザーに確認する。
 - ログからユーザーの目的と最後に合意された方針、編集ファイル、実行済みコマンド、test・lint・build結果、エラーや未解決の問題、次にやるべき作業を抜き出す。すべて現在のgit状態で確かめる。
 - 結果を`.ai-handoff/resumed-session-<session_id>.md`に保存する。同じsessionのメモが既にあれば、確認せずに更新する。
-- 続行前に短く報告する。内容は、読んだagent、session ID、引き継ぎ元の状態、ログファイル、confidence、復元した目的、変更中ファイル、次の最小ステップである。
+- 続行前に、復元した目的と次の一歩を短く伝える。最後の応答は、引き継ぎ元のagentとsession ID、その状態、ログファイル、目的、変更中だったファイル、復元の確からしさから始める。
 
 安全規則:
 

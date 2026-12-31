@@ -26,12 +26,12 @@ Run make build in the next ghostty pane
 - `split` and `goto_split` move the focus within the tab. `new window` / `new tab` / `close tab` / `focus` / `activate window` bring Ghostty to the front. Unless a move was requested, it returns the focus to the original frontmost app and terminal when done.
 - Commands are sent with `scripts/send_text.applescript`. Ghostty's `input text` is a paste, so a newline in the text does not run the command; the script presses Enter after the text.
 - Results are read with `scripts/read_text.applescript`. Ghostty has no way to return terminal text directly, so the script has Ghostty write the text to a temporary file and receives the path through the clipboard, which it saves and restores. For programs on the alternate screen (TUIs, coding agents) only the current screen comes back, so when earlier output is needed it has the program write to a file and reads that.
-- Completion of a long-running command is detected when the terminal's `pid` (the foreground process) returns to the shell's PID, and the exit code is read from a marker appended to the command (e.g. `__GHOSTTY_DONE_0__`).
+- Completion of a long-running command is detected when the terminal's `pid` (the foreground process) returns to the shell's PID, and the exit code is read from a marker appended to the command (e.g. `__DONE_0__`).
 - The final report lists the operations performed and the terminal and tab IDs created or operated on. When a command was sent, it also includes the result verified by reading the terminal.
 
 ## Dependencies
 
-- Ghostty 1.4 or later on macOS (the verified commands are in [references/applescript_reference.md](references/applescript_reference.md))
+- Ghostty 1.4 or later on macOS
 - `osascript` (ships with macOS)
 - The Automation permission that lets the calling app control Ghostty
 

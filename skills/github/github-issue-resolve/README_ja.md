@@ -27,15 +27,15 @@ GitHub issue番号を起点に、調査、専用worktreeでの実装、PR作成�
 
 ## 動作
 
-- issueを読み、出力言語を決める(主に日本語なら日本語、それ以外は英語)。closedのissueは中止する。
+- issueの本文、コメント、labelから受け入れ基準を決める。closedのissueと、リポジトリの規約やコードの現状と矛盾するissueは、中止して伝える。
 - 実装方針の判断に必要な情報が欠けている場合は、推測せずに中止し、選択肢または推奨案を添えて具体的に質問する。
-- issue本文の`- [ ]`checklistからタスクキューを作る。checklistがない場合は、独立に検証可能な振る舞いが複数あるときだけ分解する。キューは会話内で管理し、issueへ書き戻さない。実装方針とタスク一覧は簡潔に提示するが、確認は取らない。
+- 実装方針を簡潔に示すが、確認は取らない。
 - 最新のdefault branchから`<type>/<issue-number>-<slug>`のbranchと専用worktreeを作る。
-- メイン会話が、タスクを1つずつ実装する。テストスイートがあれば、振る舞いを変える前に失敗するテストを書く。
-- 全タスク後に、リポジトリのtest・lint・buildコマンド(manifest、タスクランナー、CI設定、READMEから探す)を実行する。同じ原因の失敗を2回直しても通らなければ中止する。コマンドが見つからなければスキップし、報告に含める。
+- メイン会話が実装する。テストスイートがあれば、振る舞いを変える前に失敗するテストを書く。
+- CIやmanifestにある検証コマンドをすべて実行する。この変更による失敗を2回直しても通らなければ中止する。変更前から落ちていたものは直さず、PRと最後の報告に書いて先へ進む。
 - 新規のreviewer SubAgent([templates/reviewer-prompt.md](templates/reviewer-prompt.md))が、変更全体を1回でレビューする。指摘はメイン会話が直し、検証コマンドを再実行してから、同じreviewerが再確認する。差し戻しは最大2周で、超えたら中止して未解決の指摘を報告する。
 - `git-commit`と`github-pr-create`でcommitとPR作成を行い、PR本文に`Closes #N`があることを確認する。
-- issue、branch、PRのURL、diff statを報告する。正常完了し、変更がすべてPR branchへpush済みの場合に限り、今回作ったworktreeを削除する。成功後にlocal branchを`git branch -d`で削除する。エラー、中止、未commit変更、未pushのcommit、削除拒否の場合はworktreeとbranchを残し、パスと理由を報告する。親ディレクトリや他のworktreeは削除せず、拒否された削除を別の方法で実行しない。実装中に破壊的なresetは行わず、PRのPhaseまでcommitとpushを行わない。
+- issue、branch、PRのURL、変更の規模を報告する。PRができ、未commitの変更も未pushのcommitも無ければ、今回作ったworktreeとlocal branchを削除する。それ以外では両方を残し、パスと理由を報告する。
 
 ## 依存
 

@@ -4,7 +4,7 @@
 Usage:
     render_report.py <report.json> --out <report.html>
 
-The report JSON is documented in references/report.md. The page layout and
+The report JSON is documented in SKILL.md. The page layout and
 styles live here so every report looks the same, and the JSON carries only the
 content. Writes the page to --out and prints its path. Validation errors are
 printed to stderr, one per line, with exit code 2.

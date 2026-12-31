@@ -14,7 +14,7 @@ It is used when you name terminal-browser explicitly, or when a tab that is open
 
 ## Behavior
 
-- A page is opened beside the agent's pane with `terminal-browser open <URL or path> --split right`.
+- A page is opened beside the agent's pane with `terminal-browser open <URL or path> --split right`. If a browser is already open there, the page is added to it as a new tab.
 - The tab is driven with `terminal-browser action -- <command>`. The commands are the same as the agent-browser CLI.
 - After the last action, `terminal-browser action done` is run to clear the indicator that the tab shows while the agent is acting on it.
 - Command options are not listed in the skill. They are looked up with `terminal-browser <command> --help`, so that they match the installed version of terminal-browser.

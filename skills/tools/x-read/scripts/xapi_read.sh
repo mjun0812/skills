@@ -6,7 +6,7 @@
 #   xapi_read.sh bookmarks [count]                    # your bookmarks (count: 1-100)
 #   xapi_read.sh likes [count]                        # posts you liked (count: 5-100)
 #
-# Search options:
+# Search options (use either time bounds or post IDs):
 #   --start-time <time>   oldest post time, ISO 8601 UTC (default: one year ago)
 #   --end-time <time>     newest post time, ISO 8601 UTC
 #   --since-id <id>       only posts newer than this post ID

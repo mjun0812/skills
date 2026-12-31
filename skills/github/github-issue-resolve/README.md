@@ -27,15 +27,15 @@ The output is a PR that references the issue (`Closes #N`). To only open a PR fr
 
 ## Behavior
 
-- Reads the issue and decides the output language (Japanese if the issue is mainly Japanese, otherwise English). Closed issues are rejected.
+- Derives the acceptance criteria from the issue's body, comments, and labels. It stops and reports when the issue is closed, or when it conflicts with the repository's rules or the current code.
 - If information needed to decide the approach is missing, it stops and asks specific questions with options or a recommendation, instead of guessing.
-- Builds a task queue from the issue's `- [ ]` checklist, or splits into independently verifiable tasks only when needed. The queue lives in the conversation and is not written back to the issue. The approach and task list are shown briefly without asking for confirmation.
+- Shows the approach briefly without asking for confirmation.
 - Creates a worktree on a `<type>/<issue-number>-<slug>` branch from the latest default branch.
-- Implements the tasks one at a time in the main conversation. If the repository has a test suite, it writes a failing test before changing behavior.
-- After all tasks, runs the repository's test, lint, and build commands (found from manifests, task runners, CI config, and README). It stops if two fixes for the same cause do not make them pass. If there are no such commands, this step is skipped and the report says so.
+- Implements the change in the main conversation. If the repository has a test suite, it writes a failing test before changing behavior.
+- Runs every verification command found in CI and the manifests. It stops if two fixes do not clear a failure caused by this change. Commands that already failed before the change are left alone, noted in the PR and the final report, and do not stop the run.
 - A fresh reviewer subagent ([templates/reviewer-prompt.md](templates/reviewer-prompt.md)) reviews the whole change once. The main conversation fixes the findings and reruns the commands, then the same reviewer checks the fixes. Changes are sent back at most twice, then the run stops and reports the unresolved findings.
 - Commits and opens the PR through `git-commit` and `github-pr-create`, then verifies that the PR body contains `Closes #N`.
-- Reports the issue, branch, PR URL, and diff stat. Only after successful completion with all changes pushed to the PR branch is this invocation's worktree removed. After removal succeeds, the local branch is deleted with `git branch -d`. Errors or cancellation, uncommitted changes, unpushed commits, or denied removal preserve the worktree and branch; their paths and the reason are reported. Parent directories and other worktrees are preserved, and denied deletion is never retried through another method. No destructive reset runs during implementation, and nothing is committed or pushed before the PR phase.
+- Reports the issue, branch, PR URL, and size of the change. Once the PR exists and there are no uncommitted changes or unpushed commits, this run's worktree and local branch are removed. Otherwise both are kept, and the path and reason are reported.
 
 ## Dependencies
 

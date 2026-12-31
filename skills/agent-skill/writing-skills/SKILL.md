@@ -1,38 +1,91 @@
 ---
 name: writing-skills
-description: agent skillを作成・編集・レビューし、agentが実際に従うかを検証するSkill。ユーザーが「skillを作って」「このskillを直して」「このskillをレビューして」「このskillを評価して」と依頼したときや、deploy前にskillの動作を確かめるときに使うこと。
+description: agent skill (SKILL.md) を作るとき、直すとき、評価するときは、最初に必ず読み込む。
 ---
 
 # Writing Skills
 
-## 目的
+agentが実際に従い、contextに置く価値のあるskillを作る。判断の根拠は、実行して観察したagentの挙動に置く。SKILL.mdを読んで立てた予想は、試すシナリオの候補であって根拠ではない。
 
-agentが実際に従い、contextに置く価値のあるskillを作る。skillを作るときも、直すときも、レビューするときも、判断の根拠は実行して観察したagentの挙動に置く。SKILL.mdを読んで立てた予想は根拠にしない。
+テストは次の2つで、実行する前に手順を読む。
 
-## playbook
+| 確かめること                   | テスト                                                                      |
+| ------------------------------ | --------------------------------------------------------------------------- |
+| descriptionでskillが選ばれるか | trigger test ([references/trigger-test.md](references/trigger-test.md))     |
+| agentが本文に従うか            | シナリオテスト ([references/scenario-test.md](references/scenario-test.md)) |
 
-依頼に合うplaybookを1つ選び、全文を読んでから、その手順に従う。
+## 新しく作る
 
-| 依頼                                      | playbook                                   |
-| ----------------------------------------- | ------------------------------------------ |
-| 新しいskillを作る                         | [playbooks/create.md](playbooks/create.md) |
-| 既存のskillを直す                         | [playbooks/edit.md](playbooks/edit.md)     |
-| 既存のskillを編集せずにレビュー・評価する | [playbooks/review.md](playbooks/review.md) |
+1. 次のどれかなら作らずに、代わりの手段を伝えて終える: lint、hook、validationで強制できる制約 (自動化する)、プロジェクト固有の規約 (CLAUDE.mdやAGENTS.mdに書く)、一度きりの解決策、広く文書化された標準の慣行。
+2. skillなしのagentにシナリオを実行させ、失敗を観察する。失敗しなければ、書かずに結果を報告して終える。
+3. 観察した失敗に対処する文だけを、「書き方」に従って書く。頼まれていない決まりは足さない。
+4. 同じシナリオをskillありで実行し、失敗が消えたことを確かめる。残れば文を直して繰り返す。
+5. trigger testを行う。
+6. 観察した失敗、書いたファイル、skillありの結果、trigger testの結果を報告する。
 
-playbookは、次の2つのテストを呼ぶ。テストを実行するときに全文を読む。
+置き場所は、指定かrepositoryの規約に従い、どちらも無ければ実行環境のskillsディレクトリにする。
 
-| 確かめること                   | テスト                                                   |
-| ------------------------------ | -------------------------------------------------------- |
-| descriptionでskillが選ばれるか | [playbooks/trigger-test.md](playbooks/trigger-test.md)   |
-| agentがskillの本文に従うか     | [playbooks/scenario-test.md](playbooks/scenario-test.md) |
+## 既存のskillを直す
 
-## 原則
+1. SKILL.mdと、関わる付属ファイルを読む。
+2. 変更に当たるテストを、**編集する前のskill**で実行する。descriptionの変更ならtrigger test、agentの行動を変える変更ならシナリオテスト、両方なら両方を行う。誤字、整形、リンクの修正なら、テストは要らない。迷う変更は、行動を変えるものとして扱う。
+3. 「書き方」に従い、観察した失敗か指定された内容に関わる文だけを変える。出力の形を直すときは、重複する指示を短い型に置き換える。失敗が現れなければ、指定された変更だけを行い、そのことを報告する。
+4. 同じテストを、編集した後のskillで実行する。
+5. 変えたファイル、変更前後の結果、実行しなかったテストとその理由を報告する。
 
-playbookが指す原則は、適用する前に全文を読む。
+急いでいても、「読めば明快だ」「問題が出たらテストする」を理由にテストを省かない。
 
-- **観察してから書く** ([principles/observe-before-writing.md](principles/observe-before-writing.md)): skillの文を書く、変える、消すとき。どのテストを実行し、どのテストを実行しないかを決める
-- **descriptionには発動条件だけを書く** ([principles/description-is-a-trigger.md](principles/description-is-a-trigger.md)): `name` と `description` を書く、または変えるとき
-- **形式を失敗に合わせる** ([principles/match-form-to-failure.md](principles/match-form-to-failure.md)): agentの行動を変える文を書くとき。禁止、レシピ、templateの欄、条件のどれで書くかを決める
-- **抜け道を塞ぐ** ([principles/close-loopholes.md](principles/close-loopholes.md)): ルールを守らせるskillで、agentが言い訳をして従わないとき
-- **contextに置く価値のある文だけを残す** ([principles/earn-context.md](principles/earn-context.md)): 文を足すとき、本文が長いとき、ファイルを分けるとき
-- **skillだけで完結させる** ([principles/self-contained.md](principles/self-contained.md)): ファイル、script、他のskillの呼び出し、完了条件を書くとき
+## レビューする
+
+skillもほかのファイルも編集しない。対象が分からなければ尋ねる。複数あれば、skillごとに行う。
+
+1. SKILL.mdと付属ファイルをすべて読み、読むだけで真偽が決まることを確かめる: descriptionが「書き方」に合うか、参照するファイルとコマンドが実在して動くか、使うファイルがskillのディレクトリに収まっているか、完了の条件と副作用の範囲が読み取れるか。
+2. trigger testを行う。
+3. 同じシナリオをskillなしとskillありで実行する。構成、文体、短さは、実行の失敗として現れたときだけ問題にする。
+4. 次の形で報告する。「実行結果」と「trigger test」は必ず載せ、実際に実行した結果で埋める。実行できなかった行には、その理由を書く。skillの有無にかかわらず成功した指示も、該当箇所と両方の結果を示して削除を提案する。
+
+   ```text
+   ## skills/example-skill/
+
+   ### 実行結果
+
+   | シナリオ | skillなし | skillあり | 判定 |
+   | --- | --- | --- | --- |
+   | tagが1つも無いrepoでrelease noteの作成を依頼 | 全commitから作った | 何も作らずに終了した | skillが結果を悪くしている |
+
+   ### trigger test
+
+   (references/trigger-test.md の「報告する」の内容)
+
+   ### 問題と修正案
+
+   - tagが無いrepoでrelease noteを作らない
+       根拠: skillありのsubagentが「前回のtagが見つからないため作成できません」と答えた (SKILL.md 12行目)
+       修正案: 手順1に「tagが無ければ最初のcommitからを対象にする」を加える
+   ```
+
+## 書き方
+
+**description**
+
+- 何をするskillかと、いつ使うかを書く。ユーザーが実際に書く言い回しか、症状や状況を入れ、紛らわしい隣のskillがあれば「〜には使わない」と書く。
+- 手順、保存先、出力の形を要約しない。agentが本文を読まずに、descriptionだけに従うことがある。
+- 1024文字以内にし、`name`はディレクトリ名と同じ小文字のkebab-caseにする。
+
+**本文**: 観察した失敗の種類に、形式を合わせる。
+
+| 観察した失敗                                 | 合う形式                                                                   | 避ける形式                                 |
+| -------------------------------------------- | -------------------------------------------------------------------------- | ------------------------------------------ |
+| 出力の形が違う (長すぎる、結論が埋もれる)    | 何を、どの順で書くかを示すレシピ                                           | 「〜するな」という禁止。交渉されて効かない |
+| 必須の要素を抜かす                           | templateの中の必須の欄                                                     | templateの外に書いた注意                   |
+| 条件で変わるべき行動が変わらない             | 観察できる条件 (「briefがあれば、それを参照する」)                         | 無条件のルールと免除の条項                 |
+| ルールを知っているのに、急ぎや圧力の下で破る | はっきりした禁止、観察した言い訳を名指しで塞ぐ文、言い訳と現実を対にした表 | 「〜が望ましい」                           |
+
+- 「重要でない限り」のような、解釈の余地を残す条項を書かない。直す箇所の周りに残っていれば消す。
+- agentが知っていること、別の箇所と同じ指示、コマンドのflagの一覧、一度きりの経緯を書かない。例は1つだけ置く。
+- 長い資料とtemplateは別ファイルに分け、いつ読むかを本文に書く。参照は1段までにする。
+- skillが使うファイルは、すべてskillのディレクトリに置く。scriptは`bash scripts/tool.sh`のように呼ぶ。
+- 別のskillを読み込ませるときは、「Skill toolで`git-commit`を呼ぶ」と、tool callを明示する。名前を挙げるだけでは読み込まれないことがある。`disable-model-invocation: true`のskillは呼べないので、ユーザーに実行を頼ませる。
+- 何をもって完了とするかと、commit、push、投稿などの副作用の範囲を書く。
+
+直しても従わないときは、失敗したsubagentに「どう書かれていれば正しく選べたか」を尋ね、その答えから文か置き場所を直す。

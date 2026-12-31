@@ -30,7 +30,7 @@ In Codex, name it with `$resume-other-agent`.
 - Check the current state with `pwd`, `git rev-parse --show-toplevel`, `git branch --show-current`, `git status --short`, `git diff --stat`, and `git log --oneline -n 20`. Also check whether the source session is still running. If it is, do not start working; ask the user whether to wait for it to finish or to stop it and take over.
 - Extract from the log: the user's goal and last agreed direction, edited files, executed commands, test/lint/build results, errors and unresolved problems, and next steps. Everything is cross-checked against the current git state.
 - Save the result to `.ai-handoff/resumed-session-<session_id>.md`. If a note for the same session already exists, update it without asking.
-- Before continuing, report briefly: agent, session ID, state of the source session, log file, confidence, restored goal, files in progress, and the smallest next step.
+- Before continuing, it briefly states the recovered goal and the next step. The final response starts with the source agent and session ID, its state, the log file, the goal, the files that were being changed, and the confidence of the recovery.
 
 Safety rules:
 

@@ -235,7 +235,7 @@ flowchart LR
     mjun-implement -.-> agent-browser
     mjun-orchestrate -.-> herdr & rex
     cognitive-rhythm-writing --> japanese-tech-writing
-    exhtml -.-> japanese-writing & japanese-tech-writing & cognitive-rhythm-writing & stop-ai-slop-jp
+    exhtml -.-> japanese-writing
 ```
 
 Solid lines are required calls; dotted lines are optional calls, loaded when installed. `mjun-orchestrate` loads `herdr` or `rex`, whichever multiplexer it runs in. `herdr`, `rex`, and `agent-browser` are skills distributed outside this repository.

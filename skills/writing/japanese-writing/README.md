@@ -23,7 +23,7 @@ It takes no arguments.
 1. Decide the kind of document. The kinds are reference, explanation, and personal account. When the document is one of 13 finer kinds such as a PR description, an incident report, minutes, or an email, the skill keeps what is normal for that kind.
 2. Decide the kind of work. Writing produces new text, and revision fixes existing text.
 3. Read the references for that kind.
-4. When writing, check the draft against the structure and vocabulary catalogs and fix it.
+4. When writing, check the draft against the list of patterns to avoid and fix it.
 5. When revising, read the original once as a first-time reader, then find the problems and fix all of them. Report each change with the quoted original, the revised sentence and the reason.
 
 When rules collide, the skill follows this order.
@@ -36,13 +36,11 @@ An AI-sounding expression is rewritten when its content can be written out from 
 
 The references contain the following.
 
-- `references/argument.md`: paragraph and argument structure, rigor, reader load, restraint in rhetoric
-- `references/paragraph.md`: paragraph writing for documents that state claims and grounds
-- `references/rewriting.md`: rules that decide what to fix and what to keep in existing text
+- `references/argument.md`: paragraphs, structure, and argument for documents that state claims and grounds
 - `references/doc-types.md`: what to keep and what to fix for each of the 13 finer kinds
-- `references/markup.md`: when to use tables, lists, diagrams, or prose
-- `references/structures.md`: catalog of structures to avoid
-- `references/phrases.md`: catalog of vocabulary to avoid
+- `references/patterns.md`: vocabulary and structure patterns to avoid
+
+The rules shared by every kind of document and the steps for revising existing text are in `SKILL.md`.
 
 ## Dependencies
 
@@ -52,6 +50,6 @@ None.
 
 `references/argument.md` draws on k16shikano's [original gist](https://gist.github.com/k16shikano/fd287c3133457c4fd8f5601d34aa817d).
 
-`references/rewriting.md` and `references/doc-types.md` draw on [nanaism/yomiyasu](https://github.com/nanaism/yomiyasu).
+The rules for revising existing text and `references/doc-types.md` draw on [nanaism/yomiyasu](https://github.com/nanaism/yomiyasu).
 
 See [SKILL.md](SKILL.md) for the full procedure.

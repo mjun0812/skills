@@ -6,7 +6,7 @@
 #   --conditions: 完了条件を1行に1件書いたファイル。<source>に「## 完了条件」のchecklistが無いときに渡す
 #   置くもの:
 #     <role>-prompt.md   手順のテンプレートに、そのroleの原則をつなげたもの
-#     common.md、contract.md (<source>のfrontmatterより後)、kind-<kind>.md、principles/
+#     common.md、contract.md (<source>のfrontmatterより後)、kind-<kind>.md
 #     checks.txt、checks.adopted.txt   検証コマンド。1行に1コマンド
 #     progress.md   実装方針、番号を振った完了条件、検査と置き場所、実装の記録
 #     verify.md     verifierに渡す完了条件と置き場所 (確かめる番号は、親が起動promptで指定する)
@@ -24,7 +24,7 @@ worktree=${2:A}
 source=${3:A}
 shift 3
 skill=${0:A:h:h}
-principles=$skill/../mjun-principles
+principles=$skill/../mjun-principles/SKILL.md
 [[ -d $worktree && -f $source ]] || {
     print -u2 "${0:t}: worktreeまたはsourceが見つかりません"
     exit 2
@@ -32,24 +32,29 @@ principles=$skill/../mjun-principles
 branch=$(git -C "$worktree" branch --show-current)
 run=$repo/.mjun/runs/$branch
 evidence=$repo/.mjun/evidence/$branch
-mkdir -p "$run"/{principles,reviewer,verifier,debugger,lint-author} "$evidence"
+mkdir -p "$run"/{reviewer,verifier,debugger,lint-author} "$evidence"
 
 kind=$(awk 'NR == 1 && $0 != "---" { exit } NR > 1 && $0 == "---" { exit } $1 == "kind:" { print $2 }' "$source")
 awk 'NR == 1 && $0 == "---" { skip = 1; next } skip && $0 == "---" { skip = 0; next } !skip' "$source" >"$run/contract.md"
 
 # reviewerには、証拠基準・テスト品質・原因判定に使う原則だけを渡す。設計や並行性の原則を渡すと、contractに無い非機能要件で差し戻しが起きる。
 typeset -A role_principles=(
-    reviewer "prove-it-works test-behavior-not-implementation fix-root-causes"
-    verifier "prove-it-works"
-    debugger "redesign-from-first-principles fix-root-causes attack-the-premise"
+    reviewer "実物で確かめる 振る舞いをテストする 根本原因を直す"
+    verifier "実物で確かめる"
+    debugger "根本原因を直す"
 )
 # 計測値を扱わない作業には関係しない
-[[ $kind == perf ]] && role_principles[reviewer]+=" explain-the-number"
+[[ $kind == perf ]] && role_principles[reviewer]+=" 数値を説明する"
 for role in ${(k)role_principles}; do
-    cat "$skill/templates/$role-prompt.md" "$principles/principles/"${=^role_principles[$role]}.md >"$run/$role-prompt.md"
+    {
+        cat "$skill/templates/$role-prompt.md"
+        print -r -- $'\n## 原則\n'
+        for name in ${=role_principles[$role]}; do
+            grep -F -- "- **$name**" "$principles"
+        done
+    } >"$run/$role-prompt.md"
 done
 cp "$skill/templates/common.md" "$run/"
-cp "$principles/principles/"*.md "$run/principles/"
 [[ -n $kind && -f $skill/templates/kind-$kind.md ]] && cp "$skill/templates/kind-$kind.md" "$run/"
 
 print -rl -- "$@" >"$run/checks.txt"

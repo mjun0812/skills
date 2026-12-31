@@ -235,7 +235,7 @@ flowchart LR
     mjun-implement -.-> agent-browser
     mjun-orchestrate -.-> herdr & rex
     cognitive-rhythm-writing --> japanese-tech-writing
-    exhtml -.-> japanese-writing & japanese-tech-writing & cognitive-rhythm-writing & stop-ai-slop-jp
+    exhtml -.-> japanese-writing
 ```
 
 実線は必須の呼び出し、点線は任意の呼び出し(installされていれば読み込む)を表す。`mjun-orchestrate` は、動いているmultiplexerに合わせて `herdr` か `rex` を読み込む。`herdr`、`rex`、`agent-browser` は、このrepositoryの外で配布されているskillである。
