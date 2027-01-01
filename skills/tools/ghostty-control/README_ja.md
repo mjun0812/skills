@@ -31,7 +31,7 @@ ghosttyの隣のpaneで make build を実行して
 
 ## 依存
 
-- macOS版Ghostty 1.4以降
+- macOS版Ghostty 1.4以降。[AppleScriptの操作例](references/applescript_reference.md)を同梱
 - `osascript`(macOS標準)
 - 実行元のアプリに対する、Ghosttyを操作するオートメーション権限
 

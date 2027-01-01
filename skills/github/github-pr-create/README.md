@@ -39,6 +39,8 @@ To file an issue instead, use [`github-issue-create`](../github-issue-create/REA
 - Leaves out the results of commands that CI runs and changes that are evident from the code.
 - Keeps private repository information out of PRs on public repositories.
 
+The bundled templates cover [English](references/pr_template.md) and [Japanese](references/pr_template_ja.md). See the [visual guidelines](references/visuals.md) for diagrams and attachments.
+
 ## Dependencies
 
 - [`git-commit`](../../git/git-commit/README.md) for commits

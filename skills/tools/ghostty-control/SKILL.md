@@ -26,22 +26,10 @@ osascript "<skill-dir>/scripts/send_text.applescript" <ID> '<コマンド>'  # �
 ## 操作
 
 - `self=true`が自分のterminalを表す。全部が`false`なら、自分はGhosttyの外かtmuxなどの中にいる。このとき「右のpane」のような自分を基準にした指定は解決できないので、ユーザーに確認する。
-- split・tab・windowは、IDを返す形で作り、cwdを指定する。
-
-  ```bash
-  osascript -e 'tell application "Ghostty"' \
-    -e 'set cfg to new surface configuration' \
-    -e 'set initial working directory of cfg to "/path/to/dir"' \
-    -e 'get id of (split terminal id "<ID>" direction right with configuration cfg)' \
-    -e 'end tell'
-  # tab:    get id of focused terminal of (new tab in window id "<ID>" with configuration cfg)
-  # window: get id of focused terminal of selected tab of (new window with configuration cfg)
-  ```
-
+- 分割や新規作成、フォーカスの移動、名前の変更、終了の前に[AppleScriptの操作例](references/applescript_reference.md)で対象と書式を確認する。作成時はcwdを指定し、新しいterminalのIDを受け取る。
 - 隣のterminalを特定するには、`perform action "goto_split:right" on terminal id "<ID>"`が`true`を返したときだけ、`delay 0.3`の後にそのtabの`focused terminal`のIDを読む。`false`なら移動先がないので操作を中止する。
 - 長いコマンドは末尾に`; echo __DONE_$?__`を付けて送り、`pid of terminal id "<ID>"`が送信前の値に戻ってから画面を1回だけ読む。`read_text.applescript`はクリップボードを一時的に使うので、短い間隔で繰り返さない。ssh先では`pid`が変わらないので、10秒以上の間隔で画面を読む。
 - TUIやcoding agentの画面からは、過去の出力を読めない。必要ならファイルに書かせて読む。
-- titleは`name override`で変え、空文字列で元に戻す。
 - ほかの操作は、推測せずに`sdef /Applications/Ghostty.app`で調べる。
 
 最後に、操作したterminalのIDと、コマンドの結果を報告する。

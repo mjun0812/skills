@@ -16,10 +16,10 @@ Use it to check row counts and distributions in data files. Also use it to check
 ## Behavior
 
 - Checks the columns and types with `DESCRIBE` before aggregating. For columns with mixed types, it looks at the breakdown with `json_type()`.
-- Reads files in S3, R2, GCS, or over HTTPS without downloading them.
+- Reads [remote files](references/remote.md) directly from S3, R2, GCS, or HTTPS.
 - Never overwrites the input file. Results are written to another path.
 - Before answering that DuckDB lacks a feature, or when unsure about syntax or arguments, caches DuckDB's official full-text search index locally and searches it ([references/docs-search.md](references/docs-search.md)).
-- Fixes the axis order setting when writing geospatial data that has a coordinate system.
+- Checks the [extensions and options by format](references/formats.md) and fixes the axis order when exporting geospatial data with a coordinate system.
 
 ## Dependencies
 

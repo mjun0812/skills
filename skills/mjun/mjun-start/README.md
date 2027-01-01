@@ -60,6 +60,8 @@ It is also used when [`mjun-implement`](../mjun-implement/README.md) hands over 
   - A case where existing behavior has to change, the bug's "correct behavior" is not decided, a small change falls outside its conditions, or `mjun-implement` stops on a contradiction between the contract and reality or on a gap in the brief becomes a new feature.
 - The final report includes the chosen kind and the reason, how the kind was switched if it was, the result (the PR URL or commits), and the path of the brief.
 
+Separate guides cover [small changes](references/direct.md), [refactoring](references/refactoring.md), [performance](references/performance.md), [bug fixes](references/bugfix.md) and [features](references/feature.md). Changes that need a brief share a [common format](references/brief.md).
+
 ## Dependencies
 
 - Skills: [`mjun-implement`](../mjun-implement/README.md), [`mjun-review-loop`](../mjun-review-loop/README.md), [`git-commit`](../../git/git-commit/README.md), [`github-pr-create`](../../github/github-pr-create/README.md)

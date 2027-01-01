@@ -28,6 +28,8 @@ Resolves conflicts from an in-progress merge, rebase, cherry-pick, revert, `am`,
 - It asks before any push that rewrites history, and uses `--force-with-lease`.
 - It reports a table of the resolved files, resolutions, and reasons, plus the operations it ran, in the language of the request.
 
+The report follows the [English](references/summary_template.md) or [Japanese](references/summary_template_ja.md) template.
+
 ## Dependencies
 
 - `git` and `gh` CLIs

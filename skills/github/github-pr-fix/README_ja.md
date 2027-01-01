@@ -36,9 +36,11 @@ PRをmerge可能な状態へ戻すSkill。コンフリクト、CI失敗、未対
 - 元の作業ツリーは編集しない。最後に、対応した件数のサマリーと、呼び出した各サブSkillの報告の全文を示す。
 - 未commitの変更と未pushのcommitが無ければ、今回作ったworktreeを削除する。あれば残し、パスと理由を報告する。
 
+- [未解決のthread](scripts/fetch_review_threads.sh)を取得し、review本文やPRコメントと合わせて対応の要否を判断する。報告書式は[日本語](references/summary_template_ja.md)と[英語](references/summary_template.md)を用意している。
+
 ## 依存
 
 - skill: [`git-fix-conflict`](../../git/git-fix-conflict/README_ja.md)、[`github-fix-ci`](../github-fix-ci/README_ja.md)、[`github-resolve-pr-comment`](../github-resolve-pr-comment/README_ja.md)
-- `git`、`gh` CLI
+- `git`、`gh`、`bash`、`jq`
 
 手順の詳細は[SKILL.md](SKILL.md)を参照。

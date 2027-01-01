@@ -62,6 +62,8 @@
 - 実装の判定が`GO`か`MANUAL_VERIFY_REQUIRED`のときは、メイン会話が今回の機能を機能マップへ足す。書くのは、実物を操作して確かめたものだけである。
 - スクリーンショットや出力の記録などの証拠は、`.mjun/evidence/<branch名>/`に置く。repositoryの`.gitignore`は変えない。
 
+[実装と検証](references/implementation.md)、[行き詰まったときの手順](references/recovery.md)、[レビューから片付けまで](references/validation-and-delivery.md)に手順を分けている。
+
 ## 依存
 
 - Skill: [`git-commit`](../../git/git-commit/README_ja.md)、[`github-pr-create`](../../github/github-pr-create/README_ja.md)、[`mjun-start`](../mjun-start/README_ja.md)、[`mjun-review-loop`](../mjun-review-loop/README_ja.md)(`--external-review`のとき)、[`github-resolve-pr-comment`](../../github/github-resolve-pr-comment/README_ja.md)(`--pr-review`のとき)

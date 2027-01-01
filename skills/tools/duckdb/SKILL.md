@@ -5,9 +5,10 @@ description: CSV、JSONL、Parquetなどのデータファイル (S3上のもの
 
 # duckdb
 
-データファイルの調査、集計、結合、変換は、PythonやawkのscriptではなくDuckDB CLIで行う。S3やHTTPSのファイルも、ダウンロードせずに読む。
+データファイルの調査、集計、結合、変換は、PythonやawkのscriptではなくDuckDB CLIで行う。
 
 - 集計の前に `DESCRIBE` で列と型を確かめる。型が `JSON` の列は値の型が揃っていないので、`json_type()` で内訳を見る。
 - DuckDBに機能が無いと答える前と、構文や引数に確信が無いときは、推測で試さずに [references/docs-search.md](references/docs-search.md) の手順で公式docsを検索する。
-- 座標系の付いた地理データを `FORMAT GDAL` で書き出すときは、`LOAD spatial;` の後に `SET geometry_always_xy = true;` を実行する。
+- Excel・SQLite・地理データ・Avroを読み書きする前に、[形式ごとの拡張と指定](references/formats.md)を確認する。
+- S3・R2・GCS・HTTPSのファイルは[リモートの読み方](references/remote.md)に従い、URLから直接読む。
 - 入力ファイルは上書きせず、別のパスに書き出す。

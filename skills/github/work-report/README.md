@@ -48,6 +48,8 @@ Weeks start on Monday, and quarters follow the calendar year (Q1 is January to M
 - When a tool can publish HTML as a page (such as Claude Code's Artifact tool), the page is published as a new one; otherwise the HTML path is reported. The previous report's page is never overwritten.
 - Direct pushes that skip pull requests, and actions on items the user is not involved in (such as labeling someone else's issue), are not collected. Row states are as of the end of the range, and pending reviews are as of the run.
 
+See [report.md](references/report.md) for the report fields and grouping rules.
+
 ## Dependencies
 
 - `gh` CLI, authenticated

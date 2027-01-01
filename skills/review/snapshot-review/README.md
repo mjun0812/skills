@@ -35,7 +35,7 @@ The calling skill passes the following values. A value that is not passed is tre
 ## Behavior
 
 - When the purpose of the change is not written anywhere and the diff changes two or more behaviors, it asks the user for the purpose before the review.
-- Finder, Claim, and Verifier are launched as generic subagents. Each subagent first reads [references/subagent.md](references/subagent.md). The instructions ship inside the skill, so every install method delivers the same ones.
+- Each subagent receives the shared rules and reads its own instructions first ([Finder](references/finder.md), [Claim](references/claim.md), or [Verifier](references/verifier.md)).
 - One Finder traces the changed code from its callers to the consumers of its results. The other changes the conditions that decide the result one at a time and compares the results.
 - Claim runs the validation results, scope, and impact stated in the description and the completion criteria in the spec, and proposes the mismatches. It does not decide whether the description, the spec, or the code is right.
 - Each subagent runs tests and reproduction code in its own copy exported from the snapshot to a temporary directory and never changes the snapshot.

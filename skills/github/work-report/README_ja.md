@@ -48,6 +48,8 @@ Codexでは`$work-report`で指定する。期間などの引数は、名前に�
 - HTMLを公開できるtool (Claude CodeのArtifact toolなど) があれば新しいページとして公開し、無ければHTMLのパスを報告する。前回の報告のページは上書きしない。
 - PRを経ない直接のpushと、他人のIssueへのlabel付けのような関与の無いitemへの操作は集計しない。行の状態は期間の終了時点のもの、レビュー待ちは実行した時点のものになる。
 
+報告の項目と集計規則は[report.md](references/report.md)にある。
+
 ## 依存
 
 - `gh` CLI (認証済み)

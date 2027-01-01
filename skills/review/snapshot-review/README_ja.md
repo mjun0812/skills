@@ -35,7 +35,7 @@ snapshotの作成と削除、結果の出力と投稿は行わない。PRをレ�
 ## 動作
 
 - 変更の目的がどこにも書かれておらず、diffが2つ以上の振る舞いを変えている場合は、レビューの前にユーザーへ目的を尋ねる。
-- Finder、Claim、Verifierは、汎用のSubAgentとして起動する。各SubAgentには、最初に[references/subagent.md](references/subagent.md)を読ませる。指示がskillに同梱されているので、どのinstall方法でも同じ指示が届く。
+- 各SubAgentに共通の条件と役割を渡し、担当する指示書（[Finder](references/finder.md)、[Claim](references/claim.md)、[Verifier](references/verifier.md)）を最初に読ませる。
 - Finderの一方は、変更した処理を呼び出し元から結果の利用先まで追い、もう一方は、結果を左右する条件を1つずつ変えて比べる。
 - Claimは、変更の説明が述べる検証の結果、範囲、影響と、仕様の完了条件を実行して確かめ、食い違いを候補にする。説明・仕様とコードのどちらが正しいかは判定しない。
 - SubAgentは、snapshotから一時ディレクトリへ書き出した自分用のコピーでテストや再現コードを実行し、snapshotのファイルは変更しない。

@@ -24,7 +24,8 @@
 ## 動作
 
 - 同じ問題のopen Issueがある場合は、起票を止めて、それでも新規に作成するかを確認する。関連Issueは`Related to #N`として書く。
-- 本文の見出しは、リポジトリの`.github/ISSUE_TEMPLATE/`があればそれに従い、なければ種別(不具合、機能・改善、テストの追加、調査、それ以外)ごとに[SKILL.md](SKILL.md)で決めたものを使う。書くことのない見出しは省略する。
+- repositoryの`.github/ISSUE_TEMPLATE/`を優先する。該当するものがなければ、種別に合わせて[英語](references/ISSUE_TEMPLATE/)か[日本語](references/ISSUE_TEMPLATE_JA/)のテンプレートを使う。空の見出しは省く。
+- 図やファイル構成の差分、添付には[図と画像の規則](references/visuals.md)を使う。
 - ラベルはリポジトリに既にあるものだけから選ぶ。
 - ファイル構成の変更が決まっている場合は、tree形式のdiffで示す。
 - public repositoryへ投稿するIssueに、privateなrepositoryの情報は書かない。

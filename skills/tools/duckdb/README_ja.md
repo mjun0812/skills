@@ -16,10 +16,10 @@ DuckDB CLIで、レコードの集まりからなるデータファイル (JSONL
 ## 動作
 
 - 集計の前に `DESCRIBE` で列と型を確かめる。型が揃わない列は `json_type()` で内訳を見る。
-- S3・R2・GCS・HTTPS上のファイルは、ダウンロードせずに読む。
+- [S3・R2・GCS・HTTPS上のファイル](references/remote.md)はURLから直接読む。
 - 入力ファイルは上書きせず、別のパスに書き出す。
 - DuckDBに機能が無いと答える前と、構文や引数に確信が無いときは、DuckDB公式の全文検索indexを手元にcacheして検索する ([references/docs-search.md](references/docs-search.md))。
-- 座標系の付いた地理データを書き出すときは、軸の順序の設定を固定する。
+- [形式ごとの拡張と指定](references/formats.md)を確認し、座標系の付いた地理データを書き出すときは軸の順序を固定する。
 
 ## 依存
 

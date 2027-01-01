@@ -36,9 +36,11 @@ To fix only conflicts or only CI, use [`git-fix-conflict`](../../git/git-fix-con
 - The original working tree is never edited. At the end, it shows a summary with the number of items handled, followed by the full report returned by each sub-skill that was called.
 - This run's worktree is removed when there are no uncommitted changes or unpushed commits. Otherwise it is kept, and the path and reason are reported.
 
+- [Fetch unresolved threads](scripts/fetch_review_threads.sh) and check review bodies and PR comments for outstanding requests. Report templates are available in [English](references/summary_template.md) and [Japanese](references/summary_template_ja.md).
+
 ## Dependencies
 
 - Skills: [`git-fix-conflict`](../../git/git-fix-conflict/README.md), [`github-fix-ci`](../github-fix-ci/README.md), [`github-resolve-pr-comment`](../github-resolve-pr-comment/README.md)
-- `git` and `gh` CLIs
+- `git`, `gh`, `bash` and `jq`
 
 The full procedure lives in [SKILL.md](SKILL.md).

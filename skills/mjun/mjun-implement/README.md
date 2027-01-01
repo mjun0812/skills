@@ -62,6 +62,8 @@ The verification guide is the document an agent follows to launch and drive the 
 - When the verdict of the implementation is `GO` or `MANUAL_VERIFY_REQUIRED`, the main conversation adds the feature of this run to the feature map. It writes only what was confirmed by operating the real application.
 - Evidence such as screenshots and recorded output goes to `.mjun/evidence/<branch name>/`. The repository's `.gitignore` is not changed.
 
+The bundled guides cover [implementation and checks](references/implementation.md), [recovery](references/recovery.md), and [review through cleanup](references/validation-and-delivery.md).
+
 ## Dependencies
 
 - Skills: [`git-commit`](../../git/git-commit/README.md), [`github-pr-create`](../../github/github-pr-create/README.md), [`mjun-start`](../mjun-start/README.md), [`mjun-review-loop`](../mjun-review-loop/README.md) (with `--external-review`), [`github-resolve-pr-comment`](../../github/github-resolve-pr-comment/README.md) (with `--pr-review`)

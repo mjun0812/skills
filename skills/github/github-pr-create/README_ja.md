@@ -39,6 +39,8 @@ Issueの起票には[`github-issue-create`](../github-issue-create/README_ja.md)
 - CIが実行するコマンドの結果と、コードから分かる変更点は書かない。
 - public repositoryのPRには、private repositoryの情報を書かない。
 
+本文のひな形は[日本語](references/pr_template_ja.md)と[英語](references/pr_template.md)を用意している。図や画像は[図と画像の規則](references/visuals.md)に従う。
+
 ## 依存
 
 - commitのための[`git-commit`](../../git/git-commit/README_ja.md)

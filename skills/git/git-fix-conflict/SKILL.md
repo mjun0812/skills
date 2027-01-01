@@ -12,13 +12,4 @@ allowed-tools: Read, Edit, Write, Bash(git:*), Bash(gh:*), Bash(cat:*), Bash(ls:
 - merge commitの1行目は、`merge: resolve conflicts with <branch>`か`merge: <branch>とのコンフリクトを解消`にする。言語はPRか直近のcommitに合わせる。
 - rebaseなどで履歴を書き換えたら、進行中だった操作を終えた場合も、push先と`git push --force-with-lease`を示して実行してよいか尋ねる。承認を得てから実行する。
 
-解消し終えたら、依頼の言語で、次の形で始まる応答を返す。
-
-```markdown
-| ファイル | 解決方法 | 理由 |
-| -------- | -------- | ---- |
-
-- 操作の種類:
-- 作ったcommitの数:
-- push:
-```
+解消し終えたら、依頼の言語に合わせて[日本語の報告書式](references/summary_template_ja.md)か[英語の報告書式](references/summary_template.md)を使う。ほかの言語なら見出しを訳す。

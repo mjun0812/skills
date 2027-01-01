@@ -36,11 +36,12 @@ An AI-sounding expression is rewritten when its content can be written out from 
 
 The references contain the following.
 
-- `references/argument.md`: paragraphs, structure, and argument for documents that state claims and grounds
-- `references/doc-types.md`: what to keep and what to fix for each of the 13 finer kinds
-- `references/patterns.md`: vocabulary and structure patterns to avoid
-
-The rules shared by every kind of document and the steps for revising existing text are in `SKILL.md`.
+- [argument.md](references/argument.md) covers evidence and conditions for claims.
+- [paragraph.md](references/paragraph.md) covers topic sentences and paragraph order.
+- [rewriting.md](references/rewriting.md) explains how to revise text and report changes.
+- [doc-types.md](references/doc-types.md) lists conventions to preserve for each document type.
+- [markup.md](references/markup.md) covers emphasis, tables, lists, and diagrams.
+- [phrases.md](references/phrases.md) and [structures.md](references/structures.md) guide the final check for wording and structure.
 
 ## Dependencies
 
@@ -50,6 +51,6 @@ None.
 
 `references/argument.md` draws on k16shikano's [original gist](https://gist.github.com/k16shikano/fd287c3133457c4fd8f5601d34aa817d).
 
-The rules for revising existing text and `references/doc-types.md` draw on [nanaism/yomiyasu](https://github.com/nanaism/yomiyasu).
+`references/rewriting.md` and `references/doc-types.md` draw on [nanaism/yomiyasu](https://github.com/nanaism/yomiyasu).
 
 See [SKILL.md](SKILL.md) for the full procedure.

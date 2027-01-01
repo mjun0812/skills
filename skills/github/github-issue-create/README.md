@@ -24,7 +24,8 @@ Check a bug report, todo, or note against the repository and official docs, then
 ## Behavior
 
 - If an open issue covers the same problem, it stops and asks whether to create a new one anyway. Related issues are written as `Related to #N`.
-- Body headings follow the repository's `.github/ISSUE_TEMPLATE/` when present, otherwise the headings that [SKILL.md](SKILL.md) defines for each type (bug, feature or improvement, test, research, or other). Headings with nothing to say are omitted.
+- Follow the repository's `.github/ISSUE_TEMPLATE/` when applicable. Otherwise, choose the [English](references/ISSUE_TEMPLATE/) or [Japanese](references/ISSUE_TEMPLATE_JA/) template for the issue type. Omit empty sections.
+- Follow the [visual guidelines](references/visuals.md) for diagrams, file trees and attachments.
 - Labels are chosen only from labels that already exist in the repository.
 - When a file structure change has been decided, it is shown as a tree-form diff.
 - Information from private repositories is not written into issues posted to public repositories.

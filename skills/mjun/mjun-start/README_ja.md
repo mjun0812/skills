@@ -60,6 +60,8 @@
   - 既存の振る舞いを変える必要がある、バグの「正しい動作」が決まっていない、小さな変更の条件を外れる、`mjun-implement`がcontractと現実の矛盾やbriefの不足で止まった場合は、新規機能にする。
 - 結果の報告には、選んだ種類と理由、種類を切り替えた場合はその経緯、成果(PRのURLやcommit)、briefのパスを含める。
 
+[小さな変更](references/direct.md)、[リファクタリング](references/refactoring.md)、[性能改善](references/performance.md)、[バグ修正](references/bugfix.md)、[新規機能](references/feature.md)の手順を分け、[briefの書式](references/brief.md)を共通にしている。
+
 ## 依存
 
 - Skill: [`mjun-implement`](../mjun-implement/README_ja.md)、[`mjun-review-loop`](../mjun-review-loop/README_ja.md)、[`git-commit`](../../git/git-commit/README_ja.md)、[`github-pr-create`](../../github/github-pr-create/README_ja.md)

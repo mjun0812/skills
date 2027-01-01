@@ -32,8 +32,10 @@ PRのレビューコメントを確認し、コードや仕様で妥当性を検
 - commitメッセージと返信は、PRのタイトルと本文の言語で書く。曖昧なら英語にする。
 - `jafix`が使える環境では、日本語の返信を投稿前に確認する。
 
+- [未解決のthread](scripts/fetch_review_threads.sh)を取得し、[返信用のスクリプト](scripts/post_review_reply.sh)でthreadごとに返信する。報告書式は[日本語](references/comment_summary_template_ja.md)と[英語](references/comment_summary_template.md)を用意している。
+
 ## 依存
 
-- `git`、`gh` CLI
+- `git`、`gh`、`bash`、`jq`
 
 手順の詳細は[SKILL.md](SKILL.md)を参照。
