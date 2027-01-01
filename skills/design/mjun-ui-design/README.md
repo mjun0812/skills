@@ -4,7 +4,7 @@
 
 Collects the design rules and mjun's preferences for building UIs and web pages.
 
-The skill has `disable-model-invocation: true`. It runs only when the user names it; the running agent never picks it from the request on its own.
+With `disable-model-invocation: true`, the skill runs only when the user names it.
 
 ## Usage
 
@@ -15,11 +15,12 @@ In Codex, name it with `$mjun-ui-design`.
 
 ## Contents
 
-| Location              | What it holds                                                                            |
-| --------------------- | ---------------------------------------------------------------------------------------- |
-| `DESIGN.md`           | The monochrome design rules: color, type, spacing, components, and wording               |
-| `design-preview.html` | A sample page for checking the rules in a browser                                        |
-| `SKILL.md`            | How to use the skill, and mjun's preferences: what to put on a screen and how to show it |
+| Location                       | What it holds                                                              |
+| ------------------------------ | -------------------------------------------------------------------------- |
+| `DESIGN.md`                    | The monochrome design rules: color, type, spacing, components, and wording |
+| `design-preview.html`          | A sample page for checking the rules in a browser                          |
+| [`SKILL.md`](SKILL.md)         | Usage and an index of when to read each preference                         |
+| [`preferences/`](preferences/) | One file per preference about what to put on a screen and how to show it   |
 
 ## Behavior
 
@@ -29,7 +30,7 @@ In Codex, name it with `$mjun-ui-design`.
 
 ## Changing rules and preferences
 
-- To add a preference, write it in `SKILL.md`.
+- To add a preference, create a file in `preferences/` and add a link to the index in `SKILL.md` with a note on when it applies.
 - To change a color or size, edit both `DESIGN.md` and `design-preview.html`.
 
 ## Dependencies

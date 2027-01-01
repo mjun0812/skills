@@ -2,24 +2,28 @@
 
 [English](README.md)
 
-mjun-*のskillが共有する、コードの書き方と作業の進め方の原則を、`SKILL.md`の1か所に短い文で置く。
+mjun-*のskillが共有するコードの書き方と作業の進め方の原則を、[`principles/`](principles/)に1原則1ファイルで置く。[`SKILL.md`](SKILL.md)の索引に、各原則をいつ読むかを記載する。
 
 ## 使い方
 
-自分から呼ぶskillではなく、[`mjun-implement`](../mjun-implement/README_ja.md)が手順の中で読む。メイン会話は実装の前に`SKILL.md`を読み、各SubAgent(reviewer・verifier・debugger)には、roleごとに決めた原則の行だけを手順のファイルの末尾につなげて渡す。
+名前で指定したときや、[`mjun-implement`](../mjun-implement/README_ja.md)で実装を始めるときに索引を読む。作業に当てはまる原則と、手順で指定された原則の本文を読む。
 
-原則の行は太字の名前で選ばれるため、名前を変えるときは`mjun-implement`の`scripts/prepare_run.sh`も直す。
+`mjun-implement`の[`prepare_run.sh`](../mjun-implement/scripts/prepare_run.sh)はreviewer・verifier・debuggerの各担当に必要な原則の本文を手順の末尾に付けて渡す。
+
+## 原則の追加と変更
+
+原則を足すときは`principles/`にファイルを作り、索引にリンクと適用する場面を足す。ファイル名を変えるときは、索引と`prepare_run.sh`の参照も更新する。
 
 ## 動作
 
-- 原則は、repositoryの規約と周りのコードが何も決めていないときの判断の基準である。規約や周りのコードと食い違えば、そちらに従う。
-- 選択を変えた原則は、変えた選択と一緒に報告に挙げる。
+- repositoryの規約や周囲のコードを優先し、それだけでは決められないときに原則を使う。
+- 原則を使って判断を変えたら、原則の名前と変更点を報告する。
 
 ## 依存
 
-- Skill: なし。`mjun-implement`から相対パスで読まれるので、同じ階層に一緒にinstallする必要がある。
+- 単独で使う場合、ほかのskillは不要。`mjun-implement`からは相対パスで読むため、併用する場合は同じ階層にinstallする。
 - 必要なCLIはない。
 
 ## 出典
 
-原則は、[cursor/plugins](https://github.com/cursor/plugins)のpstack(MIT License)のprincipleを元にしている。
+[cursor/plugins](https://github.com/cursor/plugins)のpstack(MIT License)の原則を元にしている。

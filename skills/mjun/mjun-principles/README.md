@@ -2,24 +2,28 @@
 
 [日本語](README_ja.md)
 
-Hold the principles for writing code and running work that the mjun-* skills share, as short sentences in one place, `SKILL.md`.
+The mjun-* skills share principles for writing code and carrying out tasks. Each principle has its own file in [`principles/`](principles/). The index in [`SKILL.md`](SKILL.md) explains when to read each one.
 
 ## Usage
 
-This is not a skill you call yourself. [`mjun-implement`](../mjun-implement/README.md) reads it during its procedure. The main conversation reads `SKILL.md` before implementing, and each subagent (`reviewer`, `verifier`, and `debugger`) receives only the principle lines chosen for its role, appended to its procedure file.
+Read the index when the user names this skill or when starting an implementation with [`mjun-implement`](../mjun-implement/README.md). Read the full text of the principles that apply to the task and any that the procedure names.
 
-The lines are selected by their bold names, so renaming a principle also requires updating `scripts/prepare_run.sh` of `mjun-implement`.
+The [`prepare_run.sh`](../mjun-implement/scripts/prepare_run.sh) script in `mjun-implement` appends the principles each reviewer, verifier, or debugger needs to that role's instructions.
+
+## Adding and changing principles
+
+To add a principle, create a file in `principles/` and add a link to the index with a note on when it applies. When renaming a file, update its references in the index and `prepare_run.sh`.
 
 ## Behavior
 
-- The principles guide decisions only where the repository's conventions and the surrounding code decide nothing. When they disagree, the conventions and the surrounding code win.
-- A principle that changed a choice is listed in the report together with that choice.
+- Follow the repository's conventions and surrounding code. Use the principles when those leave a decision open.
+- When a principle changes a decision, report its name and what changed.
 
 ## Dependencies
 
-- Skills: none. `mjun-implement` reads it by relative path, so it must be installed at the same level.
+- This skill works on its own. When using it with `mjun-implement`, install both in the same directory so the relative paths resolve.
 - No CLI is required.
 
 ## Source
 
-The principles are based on the principles of pstack from [cursor/plugins](https://github.com/cursor/plugins) (MIT License).
+Based on the pstack principles from [cursor/plugins](https://github.com/cursor/plugins) (MIT License).

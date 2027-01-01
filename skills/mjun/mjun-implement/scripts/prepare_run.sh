@@ -24,7 +24,7 @@ worktree=${2:A}
 source=${3:A}
 shift 3
 skill=${0:A:h:h}
-principles=$skill/../mjun-principles/SKILL.md
+principles=$skill/../mjun-principles/principles
 [[ -d $worktree && -f $source ]] || {
     print -u2 "${0:t}: worktreeまたはsourceが見つかりません"
     exit 2
@@ -39,18 +39,18 @@ awk 'NR == 1 && $0 == "---" { skip = 1; next } skip && $0 == "---" { skip = 0; n
 
 # reviewerには、証拠基準・テスト品質・原因判定に使う原則だけを渡す。設計や並行性の原則を渡すと、contractに無い非機能要件で差し戻しが起きる。
 typeset -A role_principles=(
-    reviewer "実物で確かめる 振る舞いをテストする 根本原因を直す"
-    verifier "実物で確かめる"
-    debugger "根本原因を直す"
+    reviewer "prove-it-works test-behavior-not-implementation fix-root-causes"
+    verifier "prove-it-works"
+    debugger "fix-root-causes"
 )
 # 計測値を扱わない作業には関係しない
-[[ $kind == perf ]] && role_principles[reviewer]+=" 数値を説明する"
+[[ $kind == perf ]] && role_principles[reviewer]+=" explain-the-number"
 for role in ${(k)role_principles}; do
     {
         cat "$skill/templates/$role-prompt.md"
-        print -r -- $'\n## 原則\n'
         for name in ${=role_principles[$role]}; do
-            grep -F -- "- **$name**" "$principles"
+            print
+            cat "$principles/$name.md"
         done
     } >"$run/$role-prompt.md"
 done
