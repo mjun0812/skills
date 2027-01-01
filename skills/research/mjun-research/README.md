@@ -6,14 +6,14 @@ Research public sources in English and Japanese and answer with cited evidence. 
 
 ## Usage
 
-- `mjun-research DuckDB` covers use cases, how it works, its origins, independent coverage, and alternatives.
-- `mjun-research --dry-run DuckDB vs. SQLite` previews the questions, search terms in both languages, and types of sources before any searches run.
+- “Research DuckDB in depth” covers use cases, how it works, its origins, independent coverage, and alternatives.
+- “Just draft a research plan for choosing between DuckDB and SQLite” (or `--dry-run`) previews the questions, search terms in both languages, and types of sources before any searches run.
 
 ## Behavior
 
-For each question, the skill reads primary sources and independent accounts, then checks for counterexamples and recent changes. It leads with the conclusion and supporting evidence, identifies disagreements and open questions, and links key claims to numbered references.
+The skill searches in both Japanese and English and links key claims to numbered references. Given only the name of a product or technology, it also reads independent articles and writes an overview.
 
-The skill returns the findings in the response. A calling workflow can specify the output format and handles saving files and downloading images.
+The skill returns the findings in the response.
 
 ## Requirements
 

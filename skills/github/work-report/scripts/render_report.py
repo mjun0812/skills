@@ -262,7 +262,9 @@ def render(data: dict[str, Any]) -> str:
         The page as HTML.
     """
     stats = "".join(
-        f"<span><b>{s['value']}</b>{escape(s['label'])}</span>" for s in data["stats"]
+        f"<span><b>{s['value']}</b>{escape(s['label'])}</span>"
+        for s in data["stats"]
+        if s["value"] != 0
     )
     header = (
         f"<header>\n<h1>{escape(data['heading'])}</h1>\n"

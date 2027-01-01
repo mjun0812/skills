@@ -158,7 +158,7 @@ apm update
 | [mjun-principles](skills/mjun/mjun-principles/README_ja.md)   |      ×      | mjun-*のskillが共有する、コードの書き方と作業の進め方の原則と索引。ほかのmjun-*のskillが読む                      |
 | [mjun-rule-lint](skills/mjun/mjun-rule-lint/README_ja.md)     |      ○      | 文章で書かれたコード規約を、repositoryに含めないlocalのlintに変換する                                             |
 
-`mjun-implement` の `principles/` は、[cursor/plugins](https://github.com/cursor/plugins)のpstack(MIT License)のprincipleを元にしている。
+[`mjun-principles`の原則](skills/mjun/mjun-principles/principles/)は[cursor/plugins](https://github.com/cursor/plugins)のpstack(MIT License)を元にしている。
 
 ### [prompts](skills/prompts)
 
@@ -235,7 +235,7 @@ flowchart LR
     mjun-implement -.-> agent-browser
     mjun-orchestrate -.-> herdr & rex
     cognitive-rhythm-writing --> japanese-tech-writing
-    exhtml -.-> japanese-writing & japanese-tech-writing & cognitive-rhythm-writing & stop-ai-slop-jp
+    exhtml -.-> japanese-writing
 ```
 
 実線は必須の呼び出し、点線は任意の呼び出し(installされていれば読み込む)を表す。`mjun-orchestrate` は、動いているmultiplexerに合わせて `herdr` か `rex` を読み込む。`herdr`、`rex`、`agent-browser` は、このrepositoryの外で配布されているskillである。

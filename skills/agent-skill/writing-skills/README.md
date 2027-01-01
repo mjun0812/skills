@@ -19,7 +19,7 @@ Create, edit, or review an agent skill. In every case the judgment rests on beha
 | ------------------------ | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Create a new skill       | `playbooks/create.md` | Observes how an agent fails without the skill, writes only what addresses that failure, and checks that the failure is gone with the skill. Writes nothing if no failure appears |
 | Edit an existing skill   | `playbooks/edit.md`   | Picks the tests from the kind of change and compares the same tests before and after the change                                                                                  |
-| Review an existing skill | `playbooks/review.md` | Leaves the skill unedited and reports each problem with its evidence and a proposed fix, from five items that reading alone can settle, the trigger test, and the scenario test  |
+| Review an existing skill | `playbooks/review.md` | Leaves the skill unedited and reports each problem with its evidence and a proposed fix, from file checks, the scenario test, and the trigger test                               |
 
 The kind of change decides the tests. A test whose result cannot change is not run.
 
@@ -35,14 +35,14 @@ The kind of change decides the tests. A test whose result cannot change is not r
 
 There are six principles.
 
-| Principle                                            | File                                     |
-| ---------------------------------------------------- | ---------------------------------------- |
-| Observe before writing                               | `principles/observe-before-writing.md`   |
-| Write only the trigger conditions in the description | `principles/description-is-a-trigger.md` |
-| Match the form to the failure                        | `principles/match-form-to-failure.md`    |
-| Close the loopholes                                  | `principles/close-loopholes.md`          |
-| Keep only the text that earns its place in context   | `principles/earn-context.md`             |
-| Make the skill complete on its own                   | `principles/self-contained.md`           |
+| Principle                                          | File                                     |
+| -------------------------------------------------- | ---------------------------------------- |
+| Observe before writing                             | `principles/observe-before-writing.md`   |
+| Describe the purpose and trigger conditions        | `principles/description-is-a-trigger.md` |
+| Match the form to the failure                      | `principles/match-form-to-failure.md`    |
+| Close the loopholes                                | `principles/close-loopholes.md`          |
+| Keep only the text that earns its place in context | `principles/earn-context.md`             |
+| Make the skill complete on its own                 | `principles/self-contained.md`           |
 
 ## Dependencies
 

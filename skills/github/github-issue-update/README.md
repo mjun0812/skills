@@ -26,13 +26,12 @@ In Codex, name it with `$github-issue-update`.
 
 ## Behavior
 
-- Close candidates: duplicates among open issues (the older one is kept), resolved issues (all completion checkboxes ticked, or referenced files/code gone), and stale issues (not updated for over 90 days and with no comments or only vague completion criteria).
-- Label candidates use only labels that already exist in the repository. Labels are never created.
-- Multiple actions on one issue are bundled. Candidates are prioritized: resolved close, duplicate close, stale close, label changes, comments. Candidates beyond `--max` are dropped from the lowest priority and the count is reported.
-- The summary is grouped into close, comment, and label changes. Approval is asked in steps: apply all, select individually, cancel all, or inspect details of specific candidates first. Rejected candidates are only counted as skipped.
-- Applying: actions on the same issue run serially, different issues in parallel in batches of 5 to 10 (no more than 20 in a row, to respect rate limits). A failure does not stop the others and is reported.
-- An issue is always closed after posting a reason comment, using `gh issue comment` and `gh issue close` rather than `gh issue close --comment`.
-- The final report lists closed, commented, relabeled, skipped, capped, and failed counts.
+- Close candidates: duplicates among open issues (the older one is kept), resolved issues, and stale issues (not updated for over 90 days and with no comments or only vague completion criteria). An issue being closed gets a reason comment and no other change.
+- Label candidates use only labels that already exist in the repository.
+- Comment candidates are cross-links to related open issues and mismatches between the body and the current code.
+- When candidates exceed `--max`, they are picked in this order: resolved close, duplicate close, stale close, label changes, comments. The number left out is reported.
+- Candidates are listed in the conversation with their reasons, grouped into close, label changes, and comments. Reply with what to apply, such as "apply all" or "leave out #5".
+- The final report lists closed, relabeled, commented, skipped, capped, and failed counts.
 
 ## Dependencies
 

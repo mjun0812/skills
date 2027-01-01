@@ -13,17 +13,16 @@ The look is fixed by a bundled template; the agent writes only the content. It i
 
 ## Behavior
 
-- Fixes the subject (conversation content, a given file, or research results) and the intended reader, and plans the structure.
-- The glossary is written after the body and holds only terms the intended reader does not know, in the order they first appear in the body. It has at most 20 entries, and every entry is linked from the body.
-- Fills `assets/template.html`. The template part, the runtime block (theme toggle and table of contents generation), and page-specific `<style>` / `<script>` are not edited. Unused optional blocks (MathJax, Shiki, Mermaid) are removed.
-- Runs `scripts/check_exhtml.py` and fixes the file until it reports `ok`. A file that has not passed is not reported as a result.
-- Output goes to `/tmp/YYYY-MM-DD-<slug>.html`, overwriting a file with the same name. An existing exhtml page is updated by changing only the body, glossary, and `updated`.
+- Writes the body in the order background, main content, related topics, and puts only terms the intended reader does not know in the glossary.
+- Fills `assets/template.html`. The template part and the runtime block (theme toggle and table of contents generation) are not edited, and unused optional blocks (MathJax, Shiki, Mermaid) are removed.
+- Runs `scripts/check_exhtml.py` and fixes the file until it reports `ok`. Among other things, it checks that the glossary has at most 20 entries, in order of first appearance, all linked from the body.
+- Output goes to `/tmp/YYYY-MM-DD-<slug>.html`, overwriting a file with the same name. An existing exhtml page is edited in place and its `updated` date changes; the creation date and model name stay.
 - On macOS it opens the file with `open`.
-- Design rules: template tokens only for color, rounded corners only on chips, and no emoji, gradients, shadows, or external images. Figures use hand-drawn SVG for structure and Mermaid for branching, sequence, ER, and state diagrams. Simple one-way procedures are numbered lists, not figures.
+- Design rules: rounded corners only on chips, and no emoji, gradients, shadows, or external images. Figures use hand-drawn SVG for structure and Mermaid for branching, sequence, ER, and state diagrams.
 
 ## Dependencies
 
-- The `japanese-writing` skill is called for prose style when it is installed. Without it, the installed ones among `japanese-tech-writing`, `cognitive-rhythm-writing`, and `stop-ai-slop-jp` are called. exhtml defines only structure and appearance.
+- When installed, `japanese-writing` supplies the prose style rules. exhtml defines only structure and appearance.
 - `python3` runs the check script.
 
 The full procedure lives in [SKILL.md](SKILL.md).

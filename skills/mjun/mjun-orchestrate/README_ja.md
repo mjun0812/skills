@@ -32,7 +32,7 @@ workerを権限確認なしで起動するため、ユーザーが明示的に�
 4. 起動と依頼: `scripts/launch.sh`でboardに記録したモデルとeffortを使ってworkerを権限確認なしで起動し、`scripts/dispatch.sh`で依頼文を送る。依頼文の後ろには、作業場所の注意、memory、報告ファイルだけを添える([templates/worker-prompt.md](templates/worker-prompt.md))。受領はHerdrのstateの変化で確かめる。Autoで起動に失敗したときは、原因を伝えてユーザーの指示を待つ。既定・固定指定では、失敗した種別を飛ばしてclaude、codex、opencodeの順に試す。モデル名が存在しない場合はユーザーに指定し直してもらう。
 5. 対応: workerの状態変化を`scripts/watch.sh`で受け取る。受領回数(`Run`)と状態を前回の値と比べるため、監視の合間にworkerが再開して同じ状態で止まっても検出できる。foregroundで監視するときは、停止したworkerへの対応と報告を済ませ、実行中のtaskが残っていれば再び待つ。止まったworkerが何を待っているかは、`scripts/last.sh`がworkerの会話履歴(claudeの`~/.claude/projects/`とcodexの`~/.codex/sessions/`のJSONL)から最後の発言と質問を取り出して読み、読めないときだけpaneの画面を読む。画面は端末の大きさで折り返され、長い質問は上へ流れて消えるためである。workerの質問やdialogは、ユーザーの依頼から答えが決まるものだけをorchestratorが答え、ユーザーにしか決められないものはユーザーに確認する。dialogへの自動応答は、起動したセッションかtaskのrepositoryのroot、またはorchestratorが作ったworktreeのフォルダ信頼確認に限る。workerが死んだときは同じpaneで1回だけ起動し直し、同じtaskで2回止まったらユーザーへ伝える。
 6. 完了: 報告ファイルを読んで結果をboardに記録し、workerを自分の終了コマンドで終わらせてから、workerのtabを閉じる。worktreeは、未commitの変更が無ければ`--force`なしで削除し、branchは削除しない。未commitの変更があれば、workerとpaneを残してユーザーの判断を待つ。paneを閉じてから`done`と終了時刻を記録し、依存が解消したtaskを続けて起動する。
-7. 結果の表示と終了: 全taskが`done`または`needs-user`になったら、次の入力を待たずにOutcome、Tasks、Blocked、Workers、Next、ユーザーにしかできないことをまとめる。ユーザーが終了を指示したときは、mode中の全taskをまとめ、worker用のworkspaceに残ったtabを閉じるかを1回だけ確認し、tab labelの印を外してmodeを抜ける。
+7. 結果の表示と終了: 全taskが`done`または`needs-user`になったら、次の入力を待たずにOutcome、Tasks、Blocked、Workers、Next (`status.sh`が抽出した未実施の提案にPRリンクやコマンド、積んだPRのmerge順を添えたもの)をまとめる。ユーザーが終了を指示したときは、mode中の全taskをまとめ、worker用のworkspaceに残ったtabを閉じるかを1回だけ確認し、tab labelの印を外してmodeを抜ける。
 
 modeは終了を指示するまで続く。modeの間は次のように動く。
 
@@ -45,7 +45,7 @@ modeは終了を指示するまで続く。modeの間は次のように動く。
 - Rexでは、workerの起動、依頼の送信、状態の待機を`scripts/rex.sh`で行う。Rexにはこれらを1回で行うコマンドが無く、agentが端末へ報告した状態(OSC 7501)を読んで補う。workerは、worker用のsessionを1つ作り、その1つのtabにpaneで並べる。Rexのsidebarに並ぶのはsessionとtabなので、workerが増えても行は増えない。アプリが表示していないsessionのpaneは、分割しても80桁24行のまま縮まないので、このsessionは表示させない。worktreeを使う場合は、そのcheckoutで同じsessionのpaneを開く。止まったworkerが何を待っているかを読むときは、agentが状態と一緒に報告した文も使う。workerにできるのは、状態を報告する`claude`、`codex`、`opencode`である。
 - 計画と進捗は`<run-dir>/board.md`にorchestratorだけが書き(`scripts/board.sh`)、会話のcontextを失っても、boardとHerdrのstateから復元できる。
 - labelの印にはNerd Fontのglyphを使う。orchestratorのtabには`nf-fa-sitemap`(U+F0E8)を、作業中のworkerと、worker用のworkspace(Rexではsession)には`nf-fa-gear`(U+F013)を、ユーザーの判断待ちか止まっているworkerには`nf-fa-triangle_exclamation`(U+F071)を、labelの先頭に付ける。workerのlabelは、Herdrではworkerのtabのlabel、Rexではpaneのlabelである。glyphは文字なので、labelと同じ文字色で表示される。
-- `pending`または`running`のtaskが残っている間は、taskが完了するたびにその名前と結果の要点を短く伝える。完了報告だけなら表は付けない。ユーザーの判断が必要になったら(`needs-user`)、判断事項と`scripts/status.sh`が作る状態表をすぐに示す。workerへの対応中にユーザーのmessageが届いたら、ユーザーへの返信を優先する。
+- `pending`または`running`のtaskが残っている間は、taskが完了するたびにその名前と結果の要点を短く伝える。完了報告だけなら表は付けない。ユーザーの判断が必要になったら(`needs-user`)、判断事項と`scripts/status.sh`が作る状態表をすぐに示す。workerへの対応中にユーザーのmessageが届いたら、ユーザーへの返信を優先する。toolを呼ぶ前の発話は要約されて届くことがあるため、表と結果はターンの最後の応答に書く。
 - Codexでは、最初のtaskを追加するときに`scripts/board.sh`が`CODEX_THREAD_ID`をboardの`Codex thread`に記録する。これにより、orchestratorのスレッドだけが`scripts/status.sh --json <run-dir>`でworkerの状態を取得できる。
 - `scripts/status.sh --json --pane <pane-id>`は、そのpaneのorchestratorのtaskの状態をJSONで出す。状態表とJSONにはモデル、effort、難易度が含まれる。値が分からなければ表では `-`、JSONでは `null` になる。orchestratorの画面にworkerの状態を並べるprogram(status lineやplugin)が読む。modeを終えるとboardに`Ended`を書くので、終えたmodeのtaskは出ない。
 

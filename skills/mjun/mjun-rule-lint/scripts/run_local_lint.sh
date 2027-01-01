@@ -18,9 +18,10 @@ base=$2
 [[ -d .mjun/lint ]] || exit 0
 
 # .mjun/ (worktreeではsymlink) はignoreの設定にかかわらず対象から外す
+# 日本語のファイル名がquoteされると、lintがファイルを見つけられない
 files=$({
-    git diff --name-only --diff-filter=ACMR "$base"
-    git ls-files --others --exclude-standard
+    git -c core.quotePath=false diff --name-only --diff-filter=ACMR "$base"
+    git -c core.quotePath=false ls-files --others --exclude-standard
 } | grep -v -E '^\.mjun(/|$)' | sort -u || true)
 [[ -n $files ]] || exit 0
 targets=()

@@ -16,7 +16,7 @@
 
 `<block>`はworkerのblock ID、`<session-id>`はorchestratorのsession ID、`<worker-session>`はworker用session ID、`<skill-dir>`はSKILL.mdのあるディレクトリ。
 
-### Phase 1
+### modeを始めるとき
 
 | すること                    | Rexのコマンド                                                                                                                  |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -25,7 +25,7 @@
 | 現在のtab label             | `rex window ls -s <session-id> --json`で自分のwindowの`label`                                                                  |
 | tab labelに印を付ける、外す | `rex window rename -s <session-id> <window-id> "<label>"`                                                                      |
 
-### Phase 3
+### 場所を作るとき
 
 `<作業dir>`はkind `tab`なら`<task-repo>`、常駐workerなら`<repo-root>`、kind `worktree`なら作成したworktreeの`<checkout_path>`、中継taskなら依頼元のcheckout。
 
@@ -36,7 +36,7 @@
 | worker用sessionへblock追加 | `rex split -s <session内block> -b <session内block> --split=right -c <作業dir> --focus=false --env MJUN_ORCH_WORKER=1 --json`(向きは`right`と`below`を交互、既存blockは`rex block ls -s <worker-session> --json`の`.blocks[].block_id`)。`.block_ids[0]`が新block |
 | workerのlabel変更          | `rex block rename -s <block> <block> "<label>"`                                                                                                                                                                                                                  |
 
-### Phase 4とPhase 5
+### 起動と対応
 
 | すること                  | Rexのコマンド                                                                                                                |
 | ------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -53,10 +53,10 @@
 
 context喪失時はboardを読んだ後、`rex block ls -A --json`と`rex.sh state`で同期する。
 
-### workerの終了とPhase 6・Phase 8
+### 片付け
 
 | すること             | Rexのコマンド                                                                                                                                            |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | shell復帰の確認      | `zsh <skill-dir>/scripts/rex.sh wait <block> --until none --timeout 10000`                                                                               |
 | workerの場所を閉じる | `rex block close -s <block> <block>`。閉じた後に`rex block ls -s <worker-session> --json`の`.blocks`が空なら`rex kill <worker-session>`で空sessionを消す |
-| worktreeを片付ける   | `SKILL.md`のPhase 6に従い、worktreeを削除できたときだけ上の「workerの場所を閉じる」を行う                                                                |
+| worktreeを片付ける   | `SKILL.md`の「5. 片付けて次へ進む」に従い、worktreeを削除できたときだけ上の「workerの場所を閉じる」を行う                                                |

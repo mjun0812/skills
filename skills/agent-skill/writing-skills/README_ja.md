@@ -19,7 +19,7 @@ agent skillを作成・編集・レビューする。どの場合も、判断の
 | --------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | 新しいskillを作る     | `playbooks/create.md` | skillなしのagentの失敗を観察し、その失敗に対処する文だけを書き、skillありで失敗が消えたことを確かめる。失敗が現れなければ書かない |
 | 既存のskillを直す     | `playbooks/edit.md`   | 変更の種類からテストを決め、変更前と変更後を同じテストで比べる                                                                    |
-| 既存のskillのレビュー | `playbooks/review.md` | skillを編集せず、読むだけで真偽が決まる5項目、trigger test、シナリオテストの結果から、問題ごとに根拠と修正案を報告する            |
+| 既存のskillのレビュー | `playbooks/review.md` | skillを編集せず、ファイルの確認、シナリオテスト、trigger testの結果から、問題ごとに根拠と修正案を報告する                         |
 
 テストは変更の種類で決める。結果が変わりえないテストは実行しない。
 
@@ -38,7 +38,7 @@ agent skillを作成・編集・レビューする。どの場合も、判断の
 | 原則                                | ファイル                                 |
 | ----------------------------------- | ---------------------------------------- |
 | 観察してから書く                    | `principles/observe-before-writing.md`   |
-| descriptionには発動条件だけを書く   | `principles/description-is-a-trigger.md` |
+| descriptionに用途と発動条件を書く   | `principles/description-is-a-trigger.md` |
 | 形式を失敗に合わせる                | `principles/match-form-to-failure.md`    |
 | 抜け道を塞ぐ                        | `principles/close-loopholes.md`          |
 | contextに置く価値のある文だけを残す | `principles/earn-context.md`             |
@@ -48,6 +48,6 @@ agent skillを作成・編集・レビューする。どの場合も、判断の
 
 - subagent: シナリオテストとtrigger testに使う。
 - 任意: `codex`、`claude`は、別のclientでのtrigger testと、実際のsessionでの読み込みの確認に使う。無ければその部分をskipする。
-- 任意: `git`は、`scripts/description-changed.sh`がdescriptionを変えたかどうかを判定するのに使う。
+- 任意: `git`は`scripts/description-changed.sh`がdescriptionを変えたかどうかを判定するのに使う。
 
 手順の詳細は[SKILL.md](SKILL.md)を参照。

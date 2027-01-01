@@ -69,7 +69,7 @@ typeset -A label_of=(
     pending 未起動 working 作業中 blocked 入力待ち idle 待機中 unknown 不明
     no-pane pane無し needs-user 判断待ち done 完了
 )
-typeset -a rows tasks
+typeset -a rows tasks next_steps
 told_done=0
 for slug in $slugs; do
     board_status=${field[$slug,Status]:-}
@@ -94,6 +94,11 @@ for slug in $slugs; do
         [[ $state != working && -n $report_status ]] && note="報告: $report_status"
         ;;
     done)
+        if ((! $#json)) && [[ -f $run_dir/reports/$slug.md ]]; then
+            while IFS= read -r proposal; do
+                next_steps+=("- $slug (担当はユーザー、未実施) $proposal")
+            done < <(awk '/^## / { next_section = ($0 ~ /^## Next[[:space:]]*$/); next } next_section && NF { sub(/^[[:space:]]*- /, ""); if (NF) print }' "$run_dir/reports/$slug.md")
+        fi
         if [[ ${field[$slug,Told]:-} == yes ]]; then
             ((told_done += 1))
             continue
@@ -147,6 +152,10 @@ if ((${#rows})); then
     print '| task | agent | model | effort | 難易度 | 状態 | 経過 | 待ち・結果 |'
     print '| --- | --- | --- | --- | --- | --- | --- | --- |'
     print -rl -- $rows
+fi
+if ((${#next_steps})); then
+    print -r -- $'\nworkerからの提案'
+    print -rl -- $next_steps
 fi
 ((told_done)) && print "\n伝え済みの完了: ${told_done}件"
 exit 0

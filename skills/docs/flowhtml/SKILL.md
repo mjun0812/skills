@@ -1,57 +1,53 @@
 ---
 name: flowhtml
-description: >-
-  アプリの画面UIを再現し、画面遷移をFigmaやMiro風のインタラクティブな無限キャンバスHTMLとして作成するSkill。
-  ユーザーが「画面遷移をFigmaやMiroみたいなcanvasで作って」「アプリの画面遷移図をHTMLで作って」「画面を再現して矢印で繋いだグリッドを作って」のように依頼したら使うこと。
-  文章主体のHTML解説(exhtml)や、画面再現を伴わない単純なMermaid図の作成には使わない。
+description: アプリの画面を再現し、画面遷移を矢印でつないだHTMLキャンバスを作る。文章主体の解説(exhtml)や単純なMermaid図には使わない。
 allowed-tools: Read, Write, Edit, Glob, Grep, Bash(python3:*), Bash(date:*), Bash(open:*), Bash(ls:*)
 ---
 
 # flowhtml
 
-対象アプリの実際の画面UIと画面遷移を、パン・ズーム・ノード移動・自動矢印ルーティングを備えた1枚の自己完結HTML(ビルド不要)にまとめる。キャンバスの見た目と矢印・ラベル衝突回避エンジンは同梱のtemplateで固定し、agentは画面の再現と遷移データだけを書く。
+アプリで実際に開ける画面(確認のダイアログやモーダルも含む)と遷移を調べ、`assets/template.html`をコピーしてプレースホルダーを埋める。画面が無ければ、作らずにそう伝える。
 
-## 手順
+## 手順と配置ルール
 
-1. **アプリの画面と遷移を調査する**: ルーター、View/Component、モーダル・シート、拡張機能、既存スクリーンショットなどを読み、画面一覧・状態分岐・遷移トリガーを洗い出す。
-2. **ゾーンと座標グリッドを設計する**: 画面を役割ごとのゾーン(例: エントリー、メイン画面、シート/モーダル)へ分け、重ならない座標に並べる。
-   - ゾーン間の縦余白は`120px`以上取り、上下を結ぶ矢印ラベルが収まるレーンを確保する
-   - 同一行の画面同士は横間隔`60〜70px`を空ける
-   - 各ゾーンの`.section-box`は配下の全ノードを余裕を持って囲むサイズとし(`top`上部にラベル分`34px`出るため)、ノードの`top`はセクションの`top + 45〜55px`程度に設定する
-3. **テンプレートからHTMLを作成する**: `assets/template.html`をコピーしてプレースホルダーを埋める。保存先は指定がなければ`/tmp/YYYY-MM-DD-<app-slug>-screen-flow.html`とする。
-4. **検証scriptが`ok`を返すまで修正する** (`<skill-dir>`はこの`SKILL.md`があるディレクトリ)。通していないファイルは成果物として報告しない:
+- 保存先は、指定がなければ`/tmp/YYYY-MM-DD-<app-slug>-screen-flow.html`にする。
+- HTMLはオフラインで開けるようにする。外部CDNや外部画像(`http://`, `https://`)は読み込まず、手元にない外部素材は、画像なら同じ寸法の代替表示、アイコンならインラインSVG、フォントならシステムフォントで再現する。
+- 横の画面間隔は150px以上とし、長いラベルには幅に加えて矢印用に40px以上空ける。上下のゾーン間は120px以上空ける。
+- `.section-box`は`top`上部にラベル分`34px`出るため、ノードの`top`はセクションの`top + 45〜55px`程度にし、ゾーンの下端はヘッダーを含む各`.node`の下端より外に置く。
+- 上部のボタンで絞り込めるように、`screens`と`edges`の両方に`flows`を書く。
+- 別画面への遷移には`data-jump="<遷移先の画面ID>"`を付ける。画面内のタブはクリックで表示内容を切り替える。`button`などの標準部品以外で操作を受ける要素には`data-interactive`を付け、高さが変わる操作の後に`window.ScreenFlowCanvas.renderEdges()`を呼ぶ。
+- 次の検証scriptが`ok`を返すまで直す。通していないファイルは成果物として報告しない。
 
-   ```bash
-   python3 "<skill-dir>/scripts/check_flowhtml.py" <file.html>
-   ```
+```bash
+python3 "<このskillのdir>/scripts/check_flowhtml.py" <file.html>
+```
 
-5. 作成したHTMLをユーザーに開いて見せる(環境ルールがあればそれに従い、無ければmacOSでは`open <file.html>`)。収録した画面構成・操作方法・保存先だけを簡潔に報告する。
+HTMLを開いて見せ、保存先、画面の構成、キャンバスの操作方法を1〜2文ずつで報告する。素材を置き換えた場合は実物との違いも添える。検証の結果や、調べた経緯は書かない。
 
-## テンプレート
+## テンプレート契約
 
 `assets/template.html`のプレースホルダー:
 
 | プレースホルダー   | 内容                                                                                                                                                                |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `{{TITLE}}`        | `<title>` (例: `AppName — 画面遷移キャンバス`)                                                                                                                      |
+| `{{TITLE}}`        | `<title>` (`<アプリ名> — 画面遷移キャンバス`)                                                                                                                       |
 | `{{BRAND_ICON}}`   | 左上ブランドバッジ内のアイコン文字またはインラインSVG                                                                                                               |
 | `{{BRAND_NAME}}`   | 左上タイトル(例: `AppName 画面遷移`)                                                                                                                                |
 | `{{FLOW_BUTTONS}}` | 上部バーのフロー絞り込みボタン群。先頭に`<button class="hud-btn active" data-flow="all">すべて</button>`を必ず含める                                                |
 | `{{LEGEND_ITEMS}}` | 下部凡例の`<span class="leg-item"><span class="leg-line" style="background:..."></span>意味</span>`の並び                                                           |
-| `{{APP_STYLES}}`   | 対象アプリの画面UIを再現するためのCSS (ウィンドウ、カード、フォーム、モバイル枠など)                                                                                |
+| `{{APP_STYLES}}`   | 対象アプリの画面UIを再現するためのCSS (操作部品の表示調整もここで行う)                                                                                              |
 | `{{SECTIONS}}`     | セクション枠`<div class="section-box" data-zone="<id>" style="left:...;top:...;width:...;height:...;--zone-color:#...;"><div class="section-label">...</div></div>` |
 | `{{NODES}}`        | 各画面アートボード`<div class="node" id="node-<id>" data-id="<id>" data-zone="<zone>" style="left:...;top:...;width:...;">`                                         |
 | `{{DATA_JSON}}`    | `screens` / `edges` / `zones`を持つJSON                                                                                                                             |
 | `{{APP_SCRIPT}}`   | 画面内タブ切替やステップ切替などの任意JS (不要なら空コメントのみ)                                                                                                   |
 
-### 書き換え禁止
+書き換え禁止(既存のHTMLを更新するときも同じ):
 
 - 先頭行`<!-- flowhtml template v1 -->`
 - `<!-- flowhtml:core-style -->` 〜 `<!-- /flowhtml:core-style -->`
 - `<!-- flowhtml:core-runtime -->` 〜 `<!-- /flowhtml:core-runtime -->`
-- 外部CDNや外部画像(`http://`, `https://`)の読み込み(完全オフラインで開ける自己完結HTMLにする)
 
-### ノードHTMLの書き方
+### 必須DOM構造(ノード)
 
 ```html
 <div
@@ -74,9 +70,7 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash(python3:*), Bash(date:*), Bas
 </div>
 ```
 
-- `node-badge`の色バリエーション: デフォルト(青)、`entry`(緑)、`sheet`(オレンジ)、`aux`(紫)
-- 画面内のボタンやメニュー項目に`data-jump="<target-id>"`を付けると、クリックで遷移先画面へズーム移動する
-- 画面内のタブ切替・選択トグルなど、クリックしてもノード選択と干渉させたくない要素には`data-interactive`を付け、高さが変わる操作の後に`window.ScreenFlowCanvas.renderEdges()`を呼ぶ
+- `node-badge`の色バリエーション: デフォルト(青)、`entry`(緑)、`sheet`(オレンジ)、`aux`(紫)。
 
 ### `{{DATA_JSON}}`のスキーマ
 
@@ -109,5 +103,4 @@ allowed-tools: Read, Write, Edit, Glob, Grep, Bash(python3:*), Bash(date:*), Bas
 }
 ```
 
-- `edges[].color`は`blue` / `green` / `orange` / `purple` / `slate`の5色から選ぶ
-- 矢印のポート分散・同一行の長距離アーチ・ラベル衝突回避・ミニマップ・全体フィットは`core-runtime`が自動処理する
+- `edges[].color`は`blue` / `green` / `orange` / `purple` / `slate`の5色から選ぶ。

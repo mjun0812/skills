@@ -1,15 +1,15 @@
-# ドメインを構造で表す (`model-the-domain.md`)
+# ドメインを構造で表す
 
 散らばった条件分岐で表しているドメインの規則を、不正な状態を表せないデータ構造へ置き換える。
 
 ## 手段
 
-- 散らばったboolean・段階・ライフサイクルのcheck → state machine
+- 散らばったboolean、段階、ライフサイクルのcheck → state machineや1つのenum・union
 - 緩い引数や複数箇所で繰り返す形の前提 → 型付きのmodel
-- ファイルをまたぐ分岐 → map・registry・lookup table・判別できるunion型
-- その場しのぎの状態書き換え → reducer・command / event
-- 読まれ方に合わないデータ構造 → index・queue・正規化したcollection
-- 処理の順(読む・検証・変換・保存)で分けたmodule → ドメイン知識ごとのmodule
+- ファイルをまたぐ分岐 → map、registry、lookup table、判別できるunion型
+- その場しのぎの状態書き換え → reducer、command / event
+- 読まれ方に合わないデータ構造 → index、queue、正規化したcollection
+- 処理の順(読む、検証、変換、保存)で分けたmodule → ドメイン知識ごとのmodule
 
 ## 例外
 

@@ -23,7 +23,7 @@ It takes no arguments.
 1. Decide the kind of document. The kinds are reference, explanation, and personal account. When the document is one of 13 finer kinds such as a PR description, an incident report, minutes, or an email, the skill keeps what is normal for that kind.
 2. Decide the kind of work. Writing produces new text, and revision fixes existing text.
 3. Read the references for that kind.
-4. When writing, check the draft against the structure and vocabulary catalogs and fix it.
+4. When writing, check the draft against the list of patterns to avoid and fix it.
 5. When revising, read the original once as a first-time reader, then find the problems and fix all of them. Report each change with the quoted original, the revised sentence and the reason.
 
 When rules collide, the skill follows this order.
@@ -36,13 +36,12 @@ An AI-sounding expression is rewritten when its content can be written out from 
 
 The references contain the following.
 
-- `references/argument.md`: paragraph and argument structure, rigor, reader load, restraint in rhetoric
-- `references/paragraph.md`: paragraph writing for documents that state claims and grounds
-- `references/rewriting.md`: rules that decide what to fix and what to keep in existing text
-- `references/doc-types.md`: what to keep and what to fix for each of the 13 finer kinds
-- `references/markup.md`: when to use tables, lists, diagrams, or prose
-- `references/structures.md`: catalog of structures to avoid
-- `references/phrases.md`: catalog of vocabulary to avoid
+- [argument.md](references/argument.md) covers evidence and conditions for claims.
+- [paragraph.md](references/paragraph.md) covers topic sentences and paragraph order.
+- [rewriting.md](references/rewriting.md) explains how to revise text and report changes.
+- [doc-types.md](references/doc-types.md) lists conventions to preserve for each document type.
+- [markup.md](references/markup.md) covers emphasis, tables, lists, and diagrams.
+- [phrases.md](references/phrases.md) and [structures.md](references/structures.md) guide the final check for wording and structure.
 
 ## Dependencies
 

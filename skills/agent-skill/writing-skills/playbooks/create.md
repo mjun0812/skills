@@ -7,12 +7,16 @@
    - lint、hook、validationで機械的に強制できる制約 (自動化する)
 2. **失敗を観察する。** [scenario-test.md](scenario-test.md) の手順で、skillなしのagentにシナリオを実行させる。agentが失敗しなければ、skillを書かずに終了し、その結果を報告する。
 3. **形式を選ぶ。** 観察した失敗を [principles/match-form-to-failure.md](../principles/match-form-to-failure.md) で分類する。
-4. **書く。** 観察した失敗に対処する文だけを書く。
+4. **書く。** 除外する内容も含め、依頼の各条件を本文の1か所に書く。出力形式が決まっていれば、見出しの順や各行の書式はひな形で示す。手順には各欄を埋める判断基準と、ひな形で表せない条件を書く。観察した失敗を防ぐために必要な説明だけを補う。
    - `name` と `description`: [principles/description-is-a-trigger.md](../principles/description-is-a-trigger.md)
    - 本文の量と分割: [principles/earn-context.md](../principles/earn-context.md)
    - ファイルの置き方、script、他のskillの呼び方、完了条件: [principles/self-contained.md](../principles/self-contained.md)
-5. **確かめる。** 同じシナリオをskillありで実行し、失敗が消えたことを確かめる。続けて [trigger-test.md](trigger-test.md) でdescriptionを確かめる。
-6. **抜け道を塞ぐ。** ルールを守らせるskillで、skillありのagentが言い訳をして従わなかった場合は、[principles/close-loopholes.md](../principles/close-loopholes.md) に従って直し、手順5を繰り返す。
-7. **報告する。** 観察した失敗、書いたファイル、skillありの結果、trigger testの結果を伝える。
+5. **確かめる。** 同じシナリオをskillありで実行する。本文と実行結果を依頼の各条件と照合し、抜けや失敗が残れば文を直して繰り返す。agentが言い訳をして従わなければ、[抜け道を塞ぐ](../principles/close-loopholes.md)に沿って直す。
+6. [trigger test](trigger-test.md)でdescriptionを確かめる。
+7. 最後の回答には、書いたファイル、次の比較表、trigger testの場面別集計を順に載せる。途中で報告した結果も表に含める。
 
-置き場所は、ユーザーの指定かrepositoryの規約に従う。どちらも無ければ、実行環境のskillsディレクトリ (Claude Codeでは `~/.claude/skills/`) に置く。commitは、ユーザーが依頼したときだけ行う。
+   | シナリオ | skillなしの実行結果                | skillありの実行結果                    |
+   | -------- | ---------------------------------- | -------------------------------------- |
+   | <入力>   | <実際の出力と、満たせなかった条件> | <同じ入力での出力と、条件を満たしたか> |
+
+置き場所は指定かrepositoryの規約に従い、どちらも無ければ実行環境のskillsディレクトリにする。commitは、ユーザーが依頼したときだけ行う。

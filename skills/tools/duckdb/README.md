@@ -15,13 +15,11 @@ Use it to check row counts and distributions in data files. Also use it to check
 
 ## Behavior
 
-- Checks the schema with `DESCRIBE` / `SUMMARIZE` before aggregating, and writes SQL with the column names and types it confirmed. For columns with mixed types, it looks at the breakdown with `json_type()`.
-- Prints output as `-csv` or `-markdown`, and returns only the rows it needs through aggregation or `LIMIT`.
-- Reads CSVs with differing columns with `union_by_name`, and JSONL whose records differ in shape with `from_json` and `unnest`.
-- Follows rules for writing SQL (give every alias `AS`, parenthesize expressions whose precedence is unclear, separate statements with `;`).
-- Before using DuckDB-specific functions or options, caches DuckDB's official full-text search index locally and searches it ([references/docs-search.md](references/docs-search.md)).
-- Looks up the extension and the read and write options for Excel, SQLite, geospatial data, and Avro in a table ([references/formats.md](references/formats.md)).
-- Reads files in S3, R2, GCS, or over HTTPS without downloading them ([references/remote.md](references/remote.md)).
+- Checks the columns and types with `DESCRIBE` before aggregating. For columns with mixed types, it looks at the breakdown with `json_type()`.
+- Reads [remote files](references/remote.md) directly from S3, R2, GCS, or HTTPS.
+- Never overwrites the input file. Results are written to another path.
+- Before answering that DuckDB lacks a feature, or when unsure about syntax or arguments, caches DuckDB's official full-text search index locally and searches it ([references/docs-search.md](references/docs-search.md)).
+- Checks the [extensions and options by format](references/formats.md) and fixes the axis order when exporting geospatial data with a coordinate system.
 
 ## Dependencies
 
@@ -30,6 +28,6 @@ Use it to check row counts and distributions in data files. Also use it to check
 
 ## Source
 
-This skill combines five skills from [duckdb/duckdb-skills](https://github.com/duckdb/duckdb-skills) (MIT License) into one. They are `read-file` / `query` / `convert-file` / `duckdb-docs` / `s3-explore`. It is rewritten for agents to use in the middle of a task. The docs search procedure and the way to read remote files are based on `duckdb-docs` and `s3-explore`, respectively.
+This skill combines five skills from [duckdb/duckdb-skills](https://github.com/duckdb/duckdb-skills) (MIT License) into one. They are `read-file` / `query` / `convert-file` / `duckdb-docs` / `s3-explore`. It is rewritten for agents to use in the middle of a task. The docs search procedure is based on `duckdb-docs`.
 
 See [SKILL.md](SKILL.md) for the full procedure.

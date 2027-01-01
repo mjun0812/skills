@@ -47,11 +47,11 @@ surface configurationのフィールド:
 | `initial working directory` | text         | 起動時のcwd                                                  |
 | `command`                   | text         | shellの代わりに実行するコマンド                              |
 | `initial input`             | text         | 起動後に入力するテキスト。改行を含めると、その行が実行される |
-| `environment variables`     | textのリスト | `KEY=VALUE` 形式の環境変数                                   |
+| `environment variables`     | textのリスト | `KEY=VALUE`形式の環境変数                                    |
 | `font size`                 | real         | フォントサイズ(pt)                                           |
 | `wait after command`        | boolean      | コマンド終了後もterminalを開いたままにする                   |
 
-`window-inherit-working-directory = false`の環境では分割元のcwdを引き継がないため、cwd固定時は`initial working directory`を指定する。
+split・tab・windowは、IDを返す形で作り、cwdを指定する。
 
 ```bash
 osascript -e 'tell application "Ghostty"' \
@@ -59,13 +59,8 @@ osascript -e 'tell application "Ghostty"' \
   -e 'set initial working directory of cfg to "/path/to/dir"' \
   -e 'get id of (split terminal id "<ID>" direction right with configuration cfg)' \
   -e 'end tell'
-```
-
-新しいtab・windowの作成時は中のterminal IDを取り出して保持する:
-
-```bash
-osascript -e 'tell application "Ghostty" to get id of focused terminal of (new tab in window id "<WINDOW_ID>")'
-osascript -e 'tell application "Ghostty" to get id of focused terminal of selected tab of (new window)'
+# tab:    get id of focused terminal of (new tab in window id "<ID>" with configuration cfg)
+# window: get id of focused terminal of selected tab of (new window with configuration cfg)
 ```
 
 ### フォーカスと選択

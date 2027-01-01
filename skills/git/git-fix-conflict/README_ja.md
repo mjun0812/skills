@@ -2,9 +2,7 @@
 
 [English](README.md)
 
-進行中のmerge、rebase、cherry-pick、revert、`am`、`apply`で発生したコンフリクトを検出して解消する。進行中の操作が無くても、現在のbranchのPRが`CONFLICTING`の場合は、PRのbase branchをmergeして解消する。
-
-進行中の操作を継続し、リポジトリのtest・lint・buildを実行したうえで、PRから検出した言語(PRが無ければ依頼とリポジトリ内の直近のcommitから判定)で結果を報告する。
+進行中のmerge、rebase、cherry-pick、revert、`am`、`apply`で発生したコンフリクトを解消し、操作を完了させる。進行中の操作が無ければ指定されたPR (省略時は現在のbranchのPR) を対象に、baseとのコンフリクトを解消してpushする。
 
 ## 使い方
 
@@ -13,25 +11,26 @@
 
 ```text
 /git-fix-conflict
+/git-fix-conflict 123
 /git-fix-conflict --dry-run
 ```
 
 ## 引数
 
-| 引数        | 効果                                                                                                      |
-| ----------- | --------------------------------------------------------------------------------------------------------- |
-| `--dry-run` | コンフリクトファイル一覧と解消方針の提案のみを提示する。ファイル編集・`git add`・commit・pushは行わない。 |
+| 引数        | 効果                                                               |
+| ----------- | ------------------------------------------------------------------ |
+| `PR番号`    | 進行中の操作がないときに対象とするPR。省略時は現在のbranchのPR。   |
+| `--dry-run` | コンフリクトするファイルと解消方針の案だけを示し、何も変更しない。 |
 
 ## 動作
 
-- branch、Git状態、進行中の操作、未解決ファイル(`git diff --name-only --diff-filter=U`)を確認する。コンフリクトが無ければ、その旨を報告して終了する。
-- 未解決ファイルがあれば、進行中の操作を解消する。無い場合、PRが`CONFLICTING`ならfetchして`git merge origin/<base-branch>`で開始する。`--dry-run`ではmergeせず、`git merge-tree`で非破壊的に検出する。
-- 各コンフリクトの両側を分析する。操作によってHEADとtheirsが指す側が入れ替わる点を踏まえて解消を適用し、判断理由を説明する。
-- 解消したファイルをstageし、操作を完了させる(merge commit、`rebase --continue`、`cherry-pick --continue`、`revert --continue`、`am --continue`)。`apply`はstageまで行い、必要に応じてcommitする。
-- リポジトリのテスト・lint・buildコマンドを実行し、失敗した場合は解消内容を見直す。
-- PR branchへの反映が必要な場合はpushする。新規にrebaseを開始しない。履歴を書き換えるpushは事前にユーザーへ確認し、`--force`ではなく`--force-with-lease`のみを使う。
-- 複雑なコンフリクト(大きなファイル、アーキテクチャの変更)は、自動で解消せずユーザーに判断を求める。
-- 報告は[references/summary_template_ja.md](references/summary_template_ja.md)(英語は[references/summary_template.md](references/summary_template.md))に従う。
+- 進行中の操作と未解決ファイル、対象PRの状態を確認し、コンフリクトが無ければその旨を報告して終了する。
+- 未解決ファイルがあれば新規にmergeやrebaseを開始せず進行中の操作を完了させる。無ければPRのbase branchを`git merge origin/<base-branch>`で取り込んで解消する(新規にrebaseを開始しない)。`--dry-run`時は`git merge-tree`で作業ツリーを変えずに検出する。
+- 操作によって入れ替わる`HEAD (ours)`と`theirs`の意味を踏まえて解消し、両側の設計が両立しないコンフリクトは違いを示してユーザーに判断を求める。
+- merge commitの1行目は`merge: <branch>とのコンフリクトを解消` (英語は`merge: resolve conflicts with <branch>`)にする。言語はPRに合わせ、PRが無ければ直近のcommitに合わせる。
+- 解消後にrepositoryのテスト・lint・buildを実行し、失敗したら該当箇所の解消を見直す。
+- PR branchへの反映が必要なときだけpushする。履歴を書き換えるpushは事前にユーザーへ確認し、`--force-with-lease`を使う。
+- 解消したファイル・解決方法・理由の表と、実行した操作を、依頼の言語で報告する。書式は[日本語](references/summary_template_ja.md)と[英語](references/summary_template.md)を用意している。
 
 ## 依存
 

@@ -2,13 +2,13 @@
 
 [日本語](README_ja.md)
 
-Reads the staged and unstaged changes, generates a Conventional Commits message that summarizes them, and commits. If nothing is staged, it splits the current changes into logical units, then stages and commits each unit. It never pushes.
+Reads the staged and unstaged changes, generates a Conventional Commits message that summarizes them, and commits. If nothing is staged, it splits the current changes into logical units, then stages and commits each unit. It commits to the current branch and never pushes.
 
 The message is written in the language you specify (English by default). The only output is the generated commit message.
 
 ## Usage
 
-- Use when running `git commit`: "現在の変更を確認して、コミットする"
+- Use when committing changes: "コミットして"
 
 ```text
 /git-commit
@@ -23,7 +23,6 @@ The message is written in the language you specify (English by default). The onl
 
 ## Behavior
 
-- Collects `git diff --cached`, `git diff`, `git status`, and the current branch before starting.
 - If there are no staged or unstaged changes, it reports that there is nothing to commit and exits.
 - If changes are already staged, it makes one commit from only those and does not stage anything more.
 - If nothing is staged, it splits the current changes into logical units (one feature, one bug fix, and so on) and makes one commit per unit. An implementation goes in the same unit as its tests and documentation. When all the changes serve one purpose, there is one commit.

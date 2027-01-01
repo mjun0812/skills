@@ -27,18 +27,19 @@ To fix only conflicts or only CI, use [`git-fix-conflict`](../../git/git-fix-con
 ## Behavior
 
 - Stops with an error when no PR is found, or when the PR comes from a fork the user cannot push to.
-- Creates a worktree on a local branch `pr-fix/<number>`, taken from the fetched PR head ref. An existing worktree or local branch with that name is preserved and aborts the run.
-- The PR's language is detected once from its title and body (English when ambiguous) and passed to every sub-skill and the final summary.
-- Detection runs in parallel. Conflicts are handled when the PR is `CONFLICTING`. CI is handled when any check is `FAILURE`, `CANCELLED`, or `TIMED_OUT`. Review comments are handled when there is at least one unresolved inline thread, or when a review summary body or PR-level issue comment from another user is still unaddressed. Threads are counted with `scripts/fetch_review_threads.sh --only-unresolved`. A review summary body or PR-level issue comment counts as unaddressed when it contains a request or question that no later commit or comment of your own has dealt with.
-- Sub-skills run in this order, and a failure in one does not stop the next: `git-fix-conflict`, `github-fix-ci`, `github-resolve-pr-comment`. It asks the user before large changes.
-- Pushes go explicitly to the PR head branch with `git push <push-remote> HEAD:<head-ref-name>`. For cross-repository PRs, the head repository is the push remote rather than `origin`.
+- Checks out the latest PR head, detached, in a dedicated worktree. No local branch is created. If another worktree still holds uncommitted fixes for the head branch, it leaves them untouched, stops, and asks what to do.
+- The language of the PR's title and body is passed to every sub-skill.
+- Handles only what it finds among conflicts, failing CI, and unaddressed comments (unresolved threads, review bodies, PR comments). Checks still running are not waited for and are noted in the final report.
+- Sub-skills run in this order, and a failure in one does not stop the next: `git-fix-conflict`, `github-fix-ci`, `github-resolve-pr-comment`. Pushing and replying happen without asking for confirmation.
+- Pushes go explicitly to the PR head branch with `git push <remote> HEAD:<head branch>`. For PRs from forks, the head repository is the push target.
 - When fixes were pushed, the PR description is updated only where a fix made a statement untrue or added a behavior change the description lacks. Headings and all other text are kept, and the history of the fix is not written. Fixes that do not affect the description leave it unchanged. When someone else authored the PR, the description is not edited, and the proposed update is shown in the summary instead.
-- The original working tree is never edited. At the end, uncommitted changes and unpushed commits are checked, and the PR's final state is shown with a summary (templates in `references/summary_template.md` and `_ja`). The summary is followed by the full report returned by each sub-skill that was called.
-- Only after successful completion with all changes pushed to the PR head is this invocation's worktree removed. After removal succeeds, the local branch is deleted with `git branch -d` and temporary refs are cleaned up. Errors or cancellation, uncommitted changes, unpushed commits, or denied removal preserve the worktree and branch; their paths and the reason are reported. Parent directories and other worktrees are preserved, and denied deletion is never retried through another method.
+- The original working tree is never edited. At the end, it shows a summary with the number of items handled, followed by the full report returned by each sub-skill that was called.
+- This run's worktree is removed when there are no uncommitted changes or unpushed commits. Otherwise it is kept, and the path and reason are reported.
+- [Fetch unresolved threads](scripts/fetch_review_threads.sh) and check review bodies and PR comments for outstanding requests. Report templates are available in [English](references/summary_template.md) and [Japanese](references/summary_template_ja.md).
 
 ## Dependencies
 
 - Skills: [`git-fix-conflict`](../../git/git-fix-conflict/README.md), [`github-fix-ci`](../github-fix-ci/README.md), [`github-resolve-pr-comment`](../github-resolve-pr-comment/README.md)
-- `git`, `gh`, and `jq` CLIs
+- `git`, `gh`, `bash` and `jq`
 
 The full procedure lives in [SKILL.md](SKILL.md).

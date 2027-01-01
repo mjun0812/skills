@@ -1,7 +1,7 @@
 interface:
   display_name: "mjun-ui-design"
   short_description: "UIやWebページを、mjunのdesign規範と好みに沿って作る、または直す"
-  default_prompt: "$mjun-ui-design の索引を読み、当てはまる規範と好みに沿って、指定したUIやWebページを作成または修正してください。"
+  default_prompt: "$mjun-ui-design の規範と好みに沿って、指定したUIやWebページを作成または修正してください。"
 
 policy:
   allow_implicit_invocation: false

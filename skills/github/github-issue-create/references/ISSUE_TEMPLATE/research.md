@@ -17,6 +17,8 @@ assignees: ""
 - Options to compare and evaluate
 -->
 
+## 📌 Considerations & Research
+
 ## Acceptance Criteria
 
 <!-- Describe the state that defines when this research is "done" using bullet points or a checklist.

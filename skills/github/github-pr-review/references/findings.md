@@ -1,53 +1,14 @@
-# 確定指摘の書き方と findings.json
+# findings.json の書き方
 
-`scripts/render_review.py`へ渡すJSON仕様。並び順・連番・Verdict計算・バッジ・フッターはscriptが決めるため内容だけを書く。
-
-## トップレベル項目
-
-| 項目       | 型        | 内容                                                         |
-| ---------- | --------- | ------------------------------------------------------------ |
-| `language` | `ja`/`en` | `render_review.py --pr-text`の出力値                         |
-| `reviewer` | string    | レビュワー名(Claude Codeは`Claude`)                          |
-| `model`    | string    | system promptにある実行中model名                             |
-| `commit`   | string    | 対象の`<latest-commit-sha>`                                  |
-| `baseline` | string    | `<pr-baseline-sha>`                                          |
-| `summary`  | string    | PRの変更内容だけを1〜2文で書く(レビュー結果や件数は書かない) |
-| `notes`    | string[]  | 任意。CI失敗時に1行追加                                      |
-| `findings` | finding[] | 確定指摘(0件なら空配列)                                      |
-
-## 指摘の項目
-
-| 項目                    | 型                          | 内容                                                                                                                             |
-| ----------------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `origin`                | `finder`/`claim`            | 由来                                                                                                                             |
-| `proof`                 | `reproduced`/`traced`       | verifierの`証明`(`再現`→`reproduced`、`追跡`→`traced`、`claim`は`reproduced`のみ)                                                |
-| `reproduction`          | `{command, output}`         | `reproduced`で必須。実行用コピーのrootで動くコマンドと、問題を示す行だけに絞った出力                                             |
-| `path`, `line`, `side`  | string, int, `RIGHT`/`LEFT` | 指摘位置(`side`省略時は`RIGHT`、削除行など変更前側は`LEFT`)                                                                      |
-| `summary`               | string                      | 実害だけを1文で書く(原因は`problem`)                                                                                             |
-| `problem`               | string                      | `finder`: 発生条件・原因・具体的実害を順に3文以内の1段落 / `claim`: PR本文の主張と観察結果の食い違いを順に書く                   |
-| `execution_path`        | string[]                    | `finder`で必須。起点`path:line`〜実害位置を最大3ホップ、`file:line (説明)`形式で書く                                             |
-| `execution_diagram`     | string                      | `finder`のみ任意。分岐(`flowchart TD`)や非同期往復(`sequenceDiagram`)で流れを追いにくい場合だけMermaidソース(フェンス無し)を書く |
-| `basis`                 | string[]                    | `claim`で必須。PR本文の該当記述の引用                                                                                            |
-| `other_locations`       | string[]                    | 任意。同じ問題を持つ他の`file:line`                                                                                              |
-| `notes`                 | string[]                    | 任意。変更前や踏襲元との比較など判断に役立つ補足事実                                                                             |
-| `previous_url`          | string                      | 前回の指摘が直っていない場合に必須。`snapshot-review`が返した元の指摘のURL                                                       |
-| `completion_conditions` | `(string\|{text, note})[]`  | 1件以上。実装方法ではなく解消を判断できる状態を1条件1文で書く(補足ありだけ`{text, note}`)                                        |
-
-## 記述規則
-
-- 平易で自然な表現にし、推測・修正案・実装方法・生の検証ログは書かない
-- `other_locations`と`notes`へ分けた内容は`problem`へ重複させない
-- `execution_diagram`は検証済みの出来事と因果だけを描き、単純な一本道では省く(`execution_path`は残す)。ラベルは出力言語で短く書く
-
-## 例
+並び順、番号、判定、バッジは`render_review.py`が決めるので、内容だけを書く。
 
 ```json
 {
   "language": "ja",
   "reviewer": "Claude",
   "model": "<実行中のmodel名>",
-  "commit": "0123456789abcdef0123456789abcdef01234567",
-  "baseline": "89abcdef0123456789abcdef0123456789abcdef",
+  "commit": "<headのSHA>",
+  "baseline": "<prBaselineのSHA>",
   "summary": "session refresh を logout と独立した非同期処理に分離する。",
   "notes": ["CI: `test (unit)` が失敗している"],
   "findings": [
@@ -67,7 +28,6 @@
         "src/auth/session.ts:88 (logout は session を削除するが refresh を待たない)",
         "src/api/me.ts:20 (残った session で認証が通る)"
       ],
-      "execution_diagram": "sequenceDiagram\n    participant R as refresh\n    participant L as logout\n    participant S as session\n    R->>R: 更新を開始して応答を待つ\n    L->>S: 削除する\n    R->>S: 応答を受けて古い値を書き戻す",
       "completion_conditions": [
         "logout 後に完了した refresh が session を書き戻さない",
         {
@@ -79,3 +39,23 @@
   ]
 }
 ```
+
+トップレベルの項目:
+
+- `summary`: PRが何を変えるかを1〜2文で書く。レビューの結果は書かない
+- `notes`: 任意。CIの失敗などを1行ずつ書く
+
+指摘の項目:
+
+- `origin`: `finder`か`claim`
+- `proof`: 検証の証明が`再現`なら`reproduced`、`追跡`なら`traced`。`claim`は`reproduced`だけ
+- `reproduction`: `reproduced`で必須。コピーのrootで動くコマンドと、問題を示す行だけに絞った出力
+- `side`: 削除された行など、変更前の側を指すときだけ`LEFT`
+- `summary`: 実害だけを1文で書く
+- `problem`: 発生条件、原因、実害を3文以内で書く。PR本文の主張と実際の結果が食い違う場合は、種別にかかわらずその違いを明記する
+- `execution_path`: `finder`で必須。起点から実害まで最大3つ
+- `basis`: `claim`で必須。PR本文の該当する記述の引用 (配列)
+- `completion_conditions`: 直ったと判断できる状態を1件以上書く。直し方は書かない
+- `other_locations`、`notes`: 任意 (配列)。同じ問題がある他の`file:line`と、判断に役立つ補足。`problem`には繰り返さない
+- `previous_url`: 前回の指摘が直っていないときに必須。`snapshot-review`が返した元の指摘のURL
+- `execution_diagram`: `finder`だけ、任意。分岐や非同期の往復があり`execution_path`だけでは追いにくいときに、Mermaidのソースをフェンス無しで書く

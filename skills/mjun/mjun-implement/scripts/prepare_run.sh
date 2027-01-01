@@ -1,30 +1,34 @@
 #!/usr/bin/env zsh
 # 受け渡しディレクトリ <run-dir> を作り、SubAgentへ渡すファイルをそろえる。
-# usage: prepare_run.sh [--conditions <file>] <repo-root> <worktree> <source> [<検証コマンド>...]
+# usage: prepare_run.sh [--conditions <file>] [--defer <保留する依頼>]... <repo-root> <worktree> <source> [<検証コマンド>...]
 #   <run-dir>: <repo-root>/.mjun/runs/<worktreeのbranch>
-#   標準入力: progress.mdの実装方針に書く文
+#   --defer: 依頼文にだけある追加機能 (複数指定可)。完了条件から分けてreviewerに渡す
 #   --conditions: 完了条件を1行に1件書いたファイル。<source>に「## 完了条件」のchecklistが無いときに渡す
 #   置くもの:
 #     <role>-prompt.md   手順のテンプレートに、そのroleの原則をつなげたもの
-#     common.md、contract.md (<source>のfrontmatterより後)、kind-<kind>.md、principles/
+#     common.md、contract.md (<source>のfrontmatterより後)、kind-<kind>.md
 #     checks.txt、checks.adopted.txt   検証コマンド。1行に1コマンド
-#     progress.md   実装方針、番号を振った完了条件、検査と置き場所、実装の記録
+#     progress.md   保留する依頼、番号を振った完了条件、検査と置き場所、実装の記録、Implementation Notes (flakyやdebuggerの知見)
 #     verify.md     verifierに渡す完了条件と置き場所 (確かめる番号は、親が起動promptで指定する)
 # exit: 0 = 作成した、2 = 使い方の誤り
 set -euo pipefail
 
-o_cond=()
-zparseopts -D -E -- -conditions:=o_cond
+o_cond=() defer=()
+zparseopts -D -E -- -conditions:=o_cond -defer+:=defer
 (($# >= 3)) || {
-    print -u2 "usage: ${0:t} [--conditions <file>] <repo-root> <worktree> <source> [<検証コマンド>...]"
+    print -u2 "usage: ${0:t} [--conditions <file>] [--defer <保留する依頼>]... <repo-root> <worktree> <source> [<検証コマンド>...]"
     exit 2
 }
+deferred=()
+for ((i = 2; i <= ${#defer}; i += 2)); do
+    deferred+=("${defer[$i]}")
+done
 repo=${1:A}
 worktree=${2:A}
 source=${3:A}
 shift 3
 skill=${0:A:h:h}
-principles=$skill/../mjun-principles
+principles=$skill/../mjun-principles/principles
 [[ -d $worktree && -f $source ]] || {
     print -u2 "${0:t}: worktreeまたはsourceが見つかりません"
     exit 2
@@ -32,7 +36,7 @@ principles=$skill/../mjun-principles
 branch=$(git -C "$worktree" branch --show-current)
 run=$repo/.mjun/runs/$branch
 evidence=$repo/.mjun/evidence/$branch
-mkdir -p "$run"/{principles,reviewer,verifier,debugger,lint-author} "$evidence"
+mkdir -p "$run"/{reviewer,verifier,debugger,lint-author} "$evidence"
 
 kind=$(awk 'NR == 1 && $0 != "---" { exit } NR > 1 && $0 == "---" { exit } $1 == "kind:" { print $2 }' "$source")
 awk 'NR == 1 && $0 == "---" { skip = 1; next } skip && $0 == "---" { skip = 0; next } !skip' "$source" >"$run/contract.md"
@@ -46,10 +50,15 @@ typeset -A role_principles=(
 # 計測値を扱わない作業には関係しない
 [[ $kind == perf ]] && role_principles[reviewer]+=" explain-the-number"
 for role in ${(k)role_principles}; do
-    cat "$skill/templates/$role-prompt.md" "$principles/principles/"${=^role_principles[$role]}.md >"$run/$role-prompt.md"
+    {
+        cat "$skill/templates/$role-prompt.md"
+        for name in ${=role_principles[$role]}; do
+            print
+            cat "$principles/$name.md"
+        done
+    } >"$run/$role-prompt.md"
 done
 cp "$skill/templates/common.md" "$run/"
-cp "$principles/principles/"*.md "$run/principles/"
 [[ -n $kind && -f $skill/templates/kind-$kind.md ]] && cp "$skill/templates/kind-$kind.md" "$run/"
 
 print -rl -- "$@" >"$run/checks.txt"
@@ -65,10 +74,15 @@ fi
     exit 2
 }
 
-approach="(なし)"
-[[ -t 0 ]] || approach=$(cat)
 {
-    print -r -- "# Progress"$'\n\n'"## 実装方針"$'\n\n'"$approach"$'\n\n'"## 完了条件"$'\n'
+    print -r -- "# Progress"
+    if ((${#deferred})); then
+        print -r -- $'\n## 保留する依頼\n'
+        for item in "${deferred[@]}"; do
+            print -r -- "- $item"
+        done
+    fi
+    print -r -- $'\n## 完了条件\n'
     print -r -- "状態は 未 か 済。自動の検査で確かめられない完了条件には review-only を添える。"$'\n'
     for i in {1..${#conditions}}; do
         print -r -- "$i. ${conditions[$i]}"$'\n'"   - 状態: 未"
@@ -98,5 +112,9 @@ approach="(なし)"
 } >"$run/verify.md"
 
 print -r -- "run-dir: $run"
+print -r -- "実装する操作をcontract.mdの本文と照合してください。本文にない追加機能は実装せず、--defer で保留します。"
+if ((${#deferred})); then
+    print -r -- "保留する依頼: ${(j: / :)deferred}"
+fi
 print -r -- "branch: $branch${kind:+ / kind: $kind}"
 print -r -- "完了条件: ${#conditions}件 / 検証コマンド: ${#@}件"

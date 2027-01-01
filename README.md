@@ -158,7 +158,7 @@ A development flow that connects routing a request, writing a brief, implementin
 | [mjun-principles](skills/mjun/mjun-principles)   |      ×      | Hold the principles for writing code and running work that the mjun-* skills share, with their index; read by the other mjun-* skills           |
 | [mjun-rule-lint](skills/mjun/mjun-rule-lint)     |      ○      | Turn written code conventions into local lints that stay out of the repository                                                                  |
 
-The `principles/` of `mjun-implement` are based on the principles of pstack in [cursor/plugins](https://github.com/cursor/plugins) (MIT License).
+The [principles in `mjun-principles`](skills/mjun/mjun-principles/principles/) are based on pstack in [cursor/plugins](https://github.com/cursor/plugins) (MIT License).
 
 ### [prompts](skills/prompts)
 
@@ -235,7 +235,7 @@ flowchart LR
     mjun-implement -.-> agent-browser
     mjun-orchestrate -.-> herdr & rex
     cognitive-rhythm-writing --> japanese-tech-writing
-    exhtml -.-> japanese-writing & japanese-tech-writing & cognitive-rhythm-writing & stop-ai-slop-jp
+    exhtml -.-> japanese-writing
 ```
 
 Solid lines are required calls; dotted lines are optional calls, loaded when installed. `mjun-orchestrate` loads `herdr` or `rex`, whichever multiplexer it runs in. `herdr`, `rex`, and `agent-browser` are skills distributed outside this repository.

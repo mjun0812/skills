@@ -12,7 +12,7 @@ Evaluate answers based on a wiki or handbook. Specify the document collection an
 
 ## Behavior
 
-The skill separates questions from the answer key and collects each answer in an independent session. It evaluates retrieval, citations, synthesis across documents, and responses to insufficient evidence. It reports the reasoning and references for each verdict and excludes inapplicable or unrun cases from the totals. The documents stay unchanged.
+The skill saves the questions and the answer key separately in a file, then collects each answer in an independent session. If you provide collected answers, it scores those instead. It evaluates retrieval, citations, synthesis across documents, and responses to insufficient evidence. It reports the reasoning and references for each verdict and excludes inapplicable or unrun cases from the totals. The documents stay unchanged.
 
 ## Requirements
 

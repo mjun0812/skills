@@ -1,18 +1,12 @@
 ---
 name: terminal-browser
-description: >-
-  terminal-browser (ターミナルのpaneの中に描画されるブラウザ) でWebページやローカルのHTMLファイルをユーザーに見せ、開いているタブを操作するSkill。
-  ユーザーが「terminal-browserで開いて」「terminal-browserのタブを操作して」のように、terminal-browserと明示して依頼したときや、
-  terminal-browserで開いているタブを読む・操作するときに使うこと。
-  terminal-browserと明示されていないブラウザ操作 (データの取得、テスト、自動化、ユーザーのChromeでの操作) には使わない。
+description: ターミナルのpaneに表示するブラウザ (terminal-browser) でページを見せ、操作する。そう明示されたときだけ使う。
 ---
 
 # terminal-browser
 
-ユーザーに見せるページは、`terminal-browser open <URLまたはHTMLファイルのパス> --split right` で自分のpaneの隣に開く。`--split` を付けないと、ブラウザが自分のpaneを占有する。
+開いているブラウザとタブは`terminal-browser ls`で確かめる。ページは`terminal-browser open <URLかHTMLファイルのパス> --split right`で自分のpaneの隣に開く(`--split`を付けないとブラウザが自分のpaneを占有する)。隣にブラウザがすでに開いていれば、`new-tab`でそこに足す。
 
-開いたタブは `terminal-browser action -- <command>` で操作する。`<command>` はagent-browserのCLIと同じで、`snapshot` が返す要素のref (`@e3`) を `click` や `fill` に渡す。最後の操作を終えたら `terminal-browser action done` を実行する。実行するまで、タブには操作中の表示が残る。
+タブの操作は`terminal-browser action -- <command>`で行う。`<command>`はagent-browserと同じで、`snapshot`が返す要素のref (`@e3`)を`click`や`fill`に渡す。最後の操作を終えたら`terminal-browser action done`を実行する。実行するまで、タブに操作中の表示が残る。
 
-開いているブラウザとタブは `terminal-browser ls` で確かめる。各コマンドのoptionは `terminal-browser <command> --help` で調べる。
-
-ページが自分のpaneの隣に表示され、依頼された操作の結果を報告したら完了とする。開いたブラウザは、閉じるよう依頼されない限り閉じない。
+ほかのコマンドとoptionは `--help` で調べる。ブラウザは、頼まれない限り閉じない。

@@ -1,50 +1,35 @@
 ---
 name: git-fix-conflict
-description: Git/GitHubのmerge、rebase、cherry-pick、revert、apply、PRなどで発生したコンフリクトを検出して解消するSkill。ユーザーが「コンフリクトを直して」「マージコンフリクトを解消して」のように依頼したら使うこと。
+description: Gitのコンフリクトを解消する。
 allowed-tools: Read, Edit, Write, Bash(git:*), Bash(gh:*), Bash(cat:*), Bash(ls:*), Bash(bat:*), Bash(eza:*), Bash(grep:*), Bash(rg:*), Bash(head:*), Bash(tail:*), Bash(jq:*), Bash(test:*), Bash(make:*), Bash(npm:*), Bash(pnpm:*), Bash(yarn:*), Bash(go:*), Bash(cargo:*), Bash(uv:*)
 ---
 
-# Resolve Git Conflicts
+# git-fix-conflict
 
-## Arguments
+進行中の操作(merge / rebase / cherry-pick / revert / `am` / `apply`)のコンフリクト、または指定されたPR (省略時は現在のbranchのPR)とbaseのコンフリクトを解消する。引数`--dry-run`があれば何も変更せず、コンフリクトするファイルと解消方針の案だけを示す。
 
-- `--dry-run`: 検出したコンフリクト一覧と解消方針の提案だけを返し、ファイル編集・`git add`・commit・pushを一切行わない
+## 1. 対象を決める
 
-## 手順
+- `github-pr-fix`から渡されたworktreeとpushコマンドがあればそれを使い、worktreeの外は編集しない。
+- `git status`と`git diff --name-only --diff-filter=U`で進行中の操作と未解決ファイルを確認する。
+  - 未解決ファイルがあれば、新規にmergeやrebaseを開始せず、その進行中の操作を完了させる。
+  - 未解決ファイルが無く、対象PRが`CONFLICTING`ならPRのbase branchをmergeする対象にする。単独で`PR番号`が指定され現在のbranchがそのPRと異なるときは、現在の作業ツリーを上書きせず別のworktreeで対象PRを扱う。
+  - 進行中の操作もPRのコンフリクトも無ければ、コンフリクトが無い旨を報告して終える。
 
-### 1. 対象と出力言語の判定
+## 2. コンフリクトを確認して解消する
 
-1. `git status`と`git diff --name-only --diff-filter=U`で進行中の操作と未解決ファイルを確認し、必要なら現在ブランチのPR情報を取得する:
-   - 未解決ファイルあり → 進行中の操作(merge / rebase / cherry-pick / revert / apply / am)を継続する。新規にmergeやrebaseを開始しない
-   - 未解決ファイルなし、かつPRが`mergeable == CONFLICTING` → PR base branchのmergeを対象にする
-   - いずれもなし → 「コンフリクトは検出されませんでした」と報告して終了する
-2. 出力言語を決める(commit messageと報告に使う):
-   - PRあり → PRのタイトルと本文から判定
-   - PRなし → ユーザーの依頼言語と直近コミットメッセージから判定
-   - 曖昧なら英語
+- 進行中の操作は無く、PRが`CONFLICTING`なら、originからfetchしてbase branchを特定する。
+  - 通常時: `git merge origin/<base-branch>`で開始する(新規にrebaseを開始しない)。
+  - `--dry-run`時: 作業ツリーを変えずに`git merge-tree --write-tree --name-only HEAD origin/<base-branch>`で検出し(別PRならfetchしたPRのheadを使う)、コンフリクト一覧と解消方針の案だけを示して終える。進行中の操作中でも、`--dry-run`なら編集・`git add`・commit・pushを行わず案だけを示す。
+- 両側の変更意図を踏まえて解消する。`HEAD (ours)`と`theirs`の意味は操作で入れ替わる(mergeでは`HEAD`を現在branch・`theirs`を取り込む側、rebaseやcherry-pickでは`HEAD`を適用先・`theirs`を再適用中のcommitとみなす)。
+- 両側の設計が両立しないときは、該当するファイルと両側の違いを示して、どちらにするかをユーザーに聞く。
+- 解消したファイルを`git add`し、操作ごとに完了させる。
+  - merge: PRのタイトルと本文(PRが無ければ直近のcommit、曖昧なら英語)に合わせた言語でmerge commitを作る(`merge: resolve conflicts with <branch>` / `merge: <branch>とのコンフリクトを解消`)
+  - rebase / cherry-pick / revert / am: 対応する`--continue`を実行する
+  - apply: stageまで行い、必要な場合だけcommitする
 
-### 2. コンフリクトの開始と確認
+## 3. 検証・push・報告
 
-- 進行中の操作がなくPRの状態が`CONFLICTING`ならoriginからfetchしてbase branchを特定する:
-  - 通常時: `git merge origin/<base-branch>`で開始する(新規にrebaseを開始しない)
-  - `--dry-run`時: mergeせず`git merge-tree --write-tree --name-only HEAD origin/<base-branch>`で非破壊的に検出する
-- 未解決ファイルとコンフリクト箇所を確認する
-- `--dry-run`指定時はここでコンフリクト一覧と解消方針だけ提示して終了する
-
-### 3. 解消と完了処理
-
-1. 両側の変更意図を踏まえて各コンフリクトを解消する:
-   - **HEAD (ours)** と**theirs**は操作で入れ替わる。merge中はHEADを現在ブランチ・theirsをbase branchとし、rebase・cherry-pick中はHEADを適用先(base側)・theirsを再適用中のcommitとみなす
-   - 大きなファイルやアーキテクチャ変更など複雑なコンフリクトは、箇所を示してユーザーに判断を求める
-2. 解消したファイルを`git add`し、進行中の操作を完了させる:
-   - merge: 検出言語でmerge commitを作成(英語: `merge: resolve conflicts with <base-branch>`、日本語: `merge: <base-branch>とのコンフリクトを解消`)
-   - rebase / cherry-pick / revert / am: 対応する`--continue`を実行
-   - apply: stagingまで行い、必要な場合だけcommitする
-
-### 4. 検証・push・報告
-
-1. リポジトリのテスト・lint・buildを実行する。失敗したら該当箇所の解消を見直す
-2. PR branchへ反映する必要がある場合は`git push`する。rebaseなどで履歴が書き換わっている場合は事前にユーザーへ確認し、`--force`ではなく`git push --force-with-lease`を使う
-3. 検出言語のテンプレートで結果を報告する:
-   - English: [`references/summary_template.md`](references/summary_template.md)
-   - Japanese: [`references/summary_template_ja.md`](references/summary_template_ja.md)
+- repositoryのテスト・lint・buildを実行し、失敗したら該当箇所の解消を見直す。
+- PR branchへの反映が必要なときだけpushする(進行中のローカル操作を勝手にpushしない)。rebaseなどで履歴を書き換えた場合は、進行中だった操作を終えた場合も含め、push先と`git push --force-with-lease`を示して承認を得てから実行する(`--force`は使わない)。
+- 依頼の言語に合わせて[日本語の報告書式](references/summary_template_ja.md)か[英語の報告書式](references/summary_template.md)を使う。ほかの言語なら列名と項目名を訳す。

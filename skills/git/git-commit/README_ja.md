@@ -2,13 +2,13 @@
 
 [English](README.md)
 
-stage済みとunstagedの変更を読み取り、内容を要約したConventional Commits形式のメッセージを生成してcommitする。stageされた変更が無ければ、現在の変更を論理単位に分け、単位ごとにstageしてcommitする。pushは行わない。
+stage済みとunstagedの変更を読み取り、内容を要約したConventional Commits形式のメッセージを生成してcommitする。stageされた変更が無ければ、現在の変更を論理単位に分け、単位ごとにstageしてcommitする。commitは現在のbranchに行い、pushは行わない。
 
 メッセージは指定した言語(デフォルトは英語)で記述する。出力は生成したcommitメッセージのみ。
 
 ## 使い方
 
-- `git commit`を実行する際に使う: 「現在の変更を確認して、コミットする」
+- 変更をcommitするときに使う: 「コミットして」
 
 ```text
 /git-commit
@@ -23,7 +23,6 @@ stage済みとunstagedの変更を読み取り、内容を要約したConvention
 
 ## 動作
 
-- 開始前に`git diff --cached`、`git diff`、`git status`、現在のbranchを取得する。
 - stage済み・unstagedの変更がどちらも無い場合は、commit対象が無い旨を報告して終了する。
 - すでにstageされた変更がある場合は、それだけを1つのcommitにし、追加のstageは行わない。
 - stageされた変更が無い場合は、現在の変更を論理単位(1つの機能追加、1つのバグ修正など)に分け、単位ごとに1つのcommitにする。実装と、そのテストや説明文書は同じ単位に入れる。変更全体が1つの目的に収まる場合は、commitは1つになる。

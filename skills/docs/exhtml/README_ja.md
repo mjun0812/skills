@@ -13,17 +13,16 @@
 
 ## 動作
 
-- 対象(会話の内容、指定ファイル、調査結果)と想定読者を確定し、構成を決める。
-- 用語集は本文を書いた後に作り、想定読者が知らない語だけを本文での初出順に置く。20項目までとし、本文からリンクしない語は置かない。
-- `assets/template.html`を埋めて作成する。テンプレート部分、runtimeブロック(テーマ切替と目次生成)、ページ固有の`<style>`と`<script>`は編集しない。使わない任意ブロック(MathJax, Shiki, Mermaid)は削除する。
-- `scripts/check_exhtml.py`を実行し、`ok`になるまで修正する。チェックを通っていないファイルは成果物として報告しない。
-- 保存先は`/tmp/YYYY-MM-DD-<slug>.html`。同名ファイルがあれば上書きする。既存のexhtml成果物は、本文・用語集・`updated`だけを更新する。
+- 本文を「背景 → 本文 → 関連事項」の順に書き、想定読者が知らない語だけを用語集に置く。
+- `assets/template.html`を埋めて作成する。テンプレート部分とruntimeブロック(テーマ切替と目次生成)は編集せず、使わない任意ブロック(MathJax, Shiki, Mermaid)は削除する。
+- `scripts/check_exhtml.py`を実行し、`ok`になるまで修正する。用語集は20項目までで、初出順に並び、すべて本文からリンクされていることなどを調べる。
+- 保存先は`/tmp/YYYY-MM-DD-<slug>.html`。同名ファイルがあれば上書きする。既存のexhtml成果物は、元のファイルを直し、`updated`を変える。作成日とモデル名は残す。
 - macOSでは`open`でファイルを開く。
-- デザイン規則: 色はtemplateのtokenだけを使い、角丸はchipだけに許し、絵文字・グラデーション・影・外部画像は使わない。図は、構造には手描きSVG、分岐・シーケンス・ER・状態遷移にはMermaidを使う。一方向の単純な手順は図にせず番号付きの説明にする。
+- デザイン規則: 角丸はchipだけに許し、絵文字・グラデーション・影・外部画像は使わない。図は、構造には手描きSVG、分岐・往復・ER・状態遷移にはMermaidを使う。
 
 ## 依存
 
-- `japanese-writing` skill: インストールされていれば、文章の規範としてSkill toolで呼ぶ。無ければ `japanese-tech-writing`、`cognitive-rhythm-writing`、`stop-ai-slop-jp` skillのうちインストールされているものを呼ぶ。exhtmlは構成と見た目だけを定める。
+- `japanese-writing` skill (任意): インストール済みなら文章の規範としてSkill toolで呼ぶ。exhtmlは構成と見た目だけを定める。
 - `python3`: チェックscriptの実行に使う。
 
 手順の詳細は[SKILL.md](SKILL.md)を参照。

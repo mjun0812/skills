@@ -15,13 +15,11 @@ DuckDB CLIで、レコードの集まりからなるデータファイル (JSONL
 
 ## 動作
 
-- 集計の前に `DESCRIBE` / `SUMMARIZE` でschemaを確かめ、確かめた列名と型でSQLを書く。型が揃わない列は `json_type()` で内訳を見る。
-- 出力は `-csv` か `-markdown` にし、集計や `LIMIT` で必要な行だけを出す。
-- 列の違うCSVは `union_by_name`、レコードごとに形が違うJSONLは `from_json` と `unnest` で読む。
-- SQLを書くときの注意 (別名には `AS` を付ける、優先順位がはっきりしない式は括弧で囲む、文を `;` で区切る) を持つ。
-- DuckDB固有の関数やオプションは、書く前にDuckDB公式の全文検索indexを手元にcacheして検索する ([references/docs-search.md](references/docs-search.md))。
-- Excel・SQLite・地理データ・Avroは、必要な拡張と読み書きの指定を表で確かめる ([references/formats.md](references/formats.md))。
-- S3・R2・GCS・HTTPS上のファイルは、ダウンロードせずに読む ([references/remote.md](references/remote.md))。
+- 集計の前に `DESCRIBE` で列と型を確かめる。型が揃わない列は `json_type()` で内訳を見る。
+- [S3・R2・GCS・HTTPS上のファイル](references/remote.md)はURLから直接読む。
+- 入力ファイルは上書きせず、別のパスに書き出す。
+- DuckDBに機能が無いと答える前と、構文や引数に確信が無いときは、DuckDB公式の全文検索indexを手元にcacheして検索する ([references/docs-search.md](references/docs-search.md))。
+- [形式ごとの拡張と指定](references/formats.md)を確認し、座標系の付いた地理データを書き出すときは軸の順序を固定する。
 
 ## 依存
 
@@ -30,6 +28,6 @@ DuckDB CLIで、レコードの集まりからなるデータファイル (JSONL
 
 ## 出典
 
-[duckdb/duckdb-skills](https://github.com/duckdb/duckdb-skills) (MIT License) の `read-file`・`query`・`convert-file`・`duckdb-docs`・`s3-explore` を1つにまとめ、agentが作業の途中で使う形に書き直した。docs検索の手順とリモートのファイルの読み方は、それぞれ `duckdb-docs` と `s3-explore` をもとにしている。
+[duckdb/duckdb-skills](https://github.com/duckdb/duckdb-skills) (MIT License) の `read-file`・`query`・`convert-file`・`duckdb-docs`・`s3-explore` を1つにまとめ、agentが作業の途中で使う形に書き直した。docs検索の手順は `duckdb-docs` をもとにしている。
 
 手順の詳細は[SKILL.md](SKILL.md)を参照。

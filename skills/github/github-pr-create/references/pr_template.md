@@ -1,4 +1,4 @@
-<!-- Omit the Overview heading if no sections other than Related Issues apply. -->
+<!-- Omit the Overview heading when Usage, Breaking Changes, and Validation are all absent. -->
 
 ## Overview
 
@@ -14,6 +14,7 @@
 
 ## Breaking Changes
 
+<!-- Show the migration in a `diff` block. -->
 <!-- Only for breaking changes, identify who is affected and what they need to do. -->
 
 ## Validation

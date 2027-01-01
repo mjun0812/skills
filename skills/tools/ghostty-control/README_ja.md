@@ -26,12 +26,12 @@ ghosttyの隣のpaneで make build を実行して
 - `split` と `goto_split` は同じtab内のフォーカスを移し、`new window`・`new tab`・`close tab`・`focus`・`activate window` はGhosttyを前面アプリにする。移動を求められていない限り、完了後に元の前面アプリとterminalへフォーカスを戻す。
 - コマンドは `scripts/send_text.applescript` で送る。Ghosttyの `input text` はペースト相当で、テキスト中の改行ではコマンドが実行されないため、scriptがテキストのあとにEnterを送る。
 - 結果は `scripts/read_text.applescript` で読み取る。Ghosttyには表示内容を直接返す手段が無いため、scriptは内容を一時ファイルへ書き出させ、そのパスをクリップボード経由で受け取る。クリップボードは退避して復元する。alternate screenを使うプログラム(TUI、coding agent)では現在の画面だけが返るため、過去の出力が必要なら、そのプログラムにファイルへ書かせて読む。
-- 長時間コマンドの完了は、terminalの `pid`(前面プロセスのPID)がshellのPIDへ戻ることで検知し、末尾に付けたmarker(例: `__GHOSTTY_DONE_0__`)から終了コードを判定する。
+- 長時間コマンドの完了は、terminalの `pid`(前面プロセスのPID)がshellのPIDへ戻ることで検知し、末尾に付けたmarker(例: `__DONE_0__`)から終了コードを判定する。
 - 最終報告には、実行した操作、作成・操作したterminalやtabのID、コマンド送信時は読み取りによる検証結果を含める。
 
 ## 依存
 
-- macOS版Ghostty 1.4以降(実機確認済みのコマンドは[references/applescript_reference.md](references/applescript_reference.md)にある)
+- macOS版Ghostty 1.4以降。[AppleScriptの操作例](references/applescript_reference.md)を同梱
 - `osascript`(macOS標準)
 - 実行元のアプリに対する、Ghosttyを操作するオートメーション権限
 

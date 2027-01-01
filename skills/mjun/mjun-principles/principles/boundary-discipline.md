@@ -1,4 +1,4 @@
-# 境界に検証を集める (`boundary-discipline.md`)
+# 境界に検証を集める
 
 検証・型の絞り込み・エラー処理はsystemの境界(CLI引数、設定ファイル、外部API、network)に集める。業務判断はframeworkから独立した純粋な関数へ置く。
 
