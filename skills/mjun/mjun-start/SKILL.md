@@ -1,12 +1,12 @@
 ---
 name: mjun-start
-description: repositoryのコードや設定を変える依頼 (バグ修正、機能追加、整理、高速化など) では、小さなものでも、最初に必ず読み込む。PR、CI、Issue、brief、設計docを指定された依頼には使わない。SubAgentは、名前で指定されたときだけ読み込む。
+description: repositoryのコードや設定を変える依頼 (バグ修正、機能追加、整理、高速化など) では、小さなものでも、最初に必ず読み込む。PR、CI、Issue、brief、設計docを指定された依頼には使わない。SubAgentやworkerは、名前で指定されたときだけ読み込む。
 allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, Bash(git:*), Bash(gh:*), Bash(zsh:*), Bash(ls:*), Bash(cat:*), Bash(mkdir:*), Bash(mktemp:*), Skill(mjun-implement), Skill(mjun-review-loop), Skill(git-commit), Skill(github-pr-create)
 ---
 
 # mjun-start
 
-Issue番号で依頼されたら、最初に`gh issue view`で内容と状態を確認する。closedならそのIssueの作業は始めず、閉じていることを伝えて終える。
+Issue番号で依頼されたら、最初に`gh issue view`で内容と状態を確認する。closedならそのIssueの作業は始めず、閉じていることを伝えて終える。openで、`.mjun/briefs/`に`Source: #<番号>`を持つ`status: active`のbriefがあれば、種類の分類や小さな変更の判定をせず、そのままSkill toolで`mjun-implement`へ渡す。
 
 作業ごとに種類と理由を1行で伝える。複数の種類を含む依頼は、個別に完了を判定できれば作業を分けて順に進め、briefは別々に渡す。分けられなければ表の下のほうの種類にする。途中で前提が崩れたときや、`mjun-implement`がbriefの矛盾や不足で止まったときは、確認を取らずに合う種類へ切り替え、理由を伝えて続ける。
 
@@ -34,12 +34,12 @@ Issue番号で依頼されたら、最初に`gh issue view`で内容と状態を
 - 「レビューはどうしますか？」: 次の順に4つまで。小さな変更と、`NEEDS_AGENT`での報告を求められたworkerでは聞かない
   1. 「実装の中で済ませる」: 実装に関わっていないSubAgentがレビューすると説明に書く
   2. 「PRのレビューbot(`<bot>`)に任せる」(`--pr-review`): PRを選べて、`zsh <skill-dir>/../mjun-implement/scripts/review_bot.sh detect`がbotを出力したときだけ出す
-  3. 「`<agent>`を起動し、指摘がなくなるまで繰り返す」(`--external-review <agent>`): `zsh <skill-dir>/../mjun-review-loop/scripts/reviewer.sh list`が出力したagentを、自分と同じ種類を除いて出力順に並べる。並べきれないagentの名前と、`codex:<model>`の形でmodelも自由入力できることを説明に書く。終了コードが3なら、「別のagentと、指摘がなくなるまで繰り返す」の1つにする
+  3. 「`<agent>`を起動し、指摘がなくなるまで繰り返す」(`--external-review`とレビュー役を指定): `zsh <skill-dir>/../mjun-review-loop/scripts/reviewer.sh list`が出力したagentを、自分と同じ種類を除いて出力順に並べる。並べきれないagentの名前と、`codex:<model>`の形でmodelも自由入力できることを説明に書く。終了コードが3なら、「別のagentと、指摘がなくなるまで繰り返す」の1つにする
 
 ## 実装への引き渡し
 
 小さな変更は、読んだ手順に沿ってこのskillで実装し、報告して終える。
 
-それ以外では、Issue番号の依頼で、`.mjun/briefs/`に`Source: #<番号>`を持つ`status: active`のbriefがあれば、それをそのまま渡す。無ければ[briefの書き方](references/brief.md)と種類ごとの手順に従い、briefを作る。
+それ以外では、[briefの書き方](references/brief.md)と種類ごとの手順に従い、briefを作る。
 
-briefの完了条件と範囲(触るもの・触らないもの)を読み返し、briefごとに1回、Skill toolで`mjun-implement .mjun/briefs/<slug>.md <選ばれたflag>`を呼ぶ。最後に、種類と理由、切り替えた経緯、briefのパスを報告する。
+briefの完了条件と範囲(触るもの・触らないもの)を読み返し、briefごとに1回、Skill toolで`mjun-implement .mjun/briefs/<slug>.md <選ばれたflag>`を呼ぶ(別のagentのレビューを選んだときは、`--external-review`にレビュー役の指定を添える)。最後に、種類と理由、切り替えた経緯、briefのパスを報告する。

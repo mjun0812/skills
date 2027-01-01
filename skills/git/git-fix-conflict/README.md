@@ -11,6 +11,7 @@ Resolves conflicts from an in-progress merge, rebase, cherry-pick, revert, `am`,
 
 ```text
 /git-fix-conflict
+/git-fix-conflict 123
 /git-fix-conflict --dry-run
 ```
 
@@ -23,12 +24,13 @@ Resolves conflicts from an in-progress merge, rebase, cherry-pick, revert, `am`,
 
 ## Behavior
 
-- When the designs on the two sides are incompatible, it shows the differences and asks the user to decide.
+- Checks for an in-progress operation, unresolved files, and the PR's state, and exits with a report when no conflicts exist.
+- With unresolved files, it completes the in-progress operation without starting a new merge or rebase. Otherwise, it resolves conflicts with `git merge origin/<base-branch>` (never starting a new rebase). With `--dry-run`, it detects conflicts non-destructively with `git merge-tree`.
+- Resolves each conflict accounting for how `HEAD (ours)` and `theirs` swap meaning across operations; when the designs on the two sides are incompatible, it shows the differences and asks the user to decide.
 - The first line of a merge commit is `merge: resolve conflicts with <branch>` (in Japanese, `merge: <branch>とのコンフリクトを解消`). The language follows the PR, or the recent commits when there is no PR.
-- It asks before any push that rewrites history, and uses `--force-with-lease`.
-- It reports a table of the resolved files, resolutions, and reasons, plus the operations it ran, in the language of the request.
-
-The report follows the [English](references/summary_template.md) or [Japanese](references/summary_template_ja.md) template.
+- Runs the repository's test, lint, and build checks after resolving, and revisits the affected resolution if any check fails.
+- Pushes only when the PR branch needs the update. It asks before any push that rewrites history, and uses `--force-with-lease`.
+- Reports a table of the resolved files, resolutions, and reasons, plus the operations it ran, in the language of the request, following the [English](references/summary_template.md) or [Japanese](references/summary_template_ja.md) template.
 
 ## Dependencies
 

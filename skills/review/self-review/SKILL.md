@@ -11,7 +11,7 @@ disable-model-invocation: true
 ## 引数
 
 - `<commit>`: そのcommitだけをレビューする
-- `--base <ref>`: branchの変更の起点。省略すると、open PRのbase branch、PRが無ければdefault branch
+- `--base <ref>`: branchの変更の起点。省略すると、open PRのbase branch、PRが無ければdefault branch (`<commit>`との同時指定は不可)
 - `--spec <path>`: 完了条件を書いた仕様
 - `--prior <path>`: 前回の指摘と対応を書いたファイル。直した差分だけを見直すときは、`--base`に前回レビューしたcommitを指定する
 
@@ -35,7 +35,7 @@ bash "<skill-dir>/scripts/self_review_target.sh" --repo "<repo-root>" [--base "<
 | 2以上     | false            | 「branchの変更 (Recommended)」「最新のcommitだけ」から聞く |
 | 1以上     | true             | 上の2つに「未commitの変更だけ」を加えて聞く                |
 
-- `AskUserQuestion`で聞き、答えを待つ。選択肢には`stats`の変更量を添え、branchの変更にはcommit数とPR番号も、未commitの変更を含むものには`untrackedFiles`の件数も添える。`headIsMerge`が`true`なら「最新のcommitだけ」を外す。
+- `AskUserQuestion`で聞き、答えを待つ。選択肢には`stats`の変更量を添え、branchの変更にはcommit数とPR番号も、未commitの変更を含むものには`untrackedFiles`の件数も添える。`headIsMerge`が`true`なら「最新のcommitだけ」を外し、残り1択なら質問せず確定する。
 - 終了コード10で`--base`を指定していたら、対象を変えずに中止し、指定したrefを使えない理由を伝える。省略時だけ、未commitの変更があればそれだけを対象にし、無ければ`--base`を指定してもらう。
 
 ## 2. snapshotを作る
@@ -53,11 +53,12 @@ metadata_path=$(bash "<skill-dir>/scripts/self_review_snapshot.sh" create-commit
 
 Skill toolで`snapshot-review`を呼び、次を渡す。
 
-- 変更の説明: ユーザーが伝えた目的。無ければ、branchの変更ではPRのタイトルと本文 (`--base`がPRのbaseと違うときは使わない)、1つのcommitではcommit message
-- snapshot: `worktree`、`baselineSha`、`<head-id>`として`headSha`、`diffFile`、`changedFilesFile`、`commitsFile`。branchの変更では、未commitの変更がindexに入っているので、`git diff --cached <baselineSha>`で比べることも伝える
-- `--spec`のファイルを`<spec-file>`として、`--prior`のファイルを以前の指摘とその対応として、絶対パスで渡す
+- `<target-kind>`: branchの変更なら`Local branch changes`、未commitの変更だけなら`Local uncommitted changes`、1つのcommitなら`Local commit`
+- 変更の説明: ユーザーが伝えた目的。無ければ、branchの変更ではPRのタイトルと本文(`--base`がPRのbaseと違うときは使わない)、それも無ければ「`<baseRef>`からの変更」、1つのcommitではcommit message
+- snapshot: `worktree`、`baselineSha`、`<head-id>` (1つのcommitでは`headSha`、branchの変更と未commitの変更だけなら「HEAD `<headSha>`に未commit変更を重ねたsnapshotのindex。baselineとの比較にはsnapshot内で`git diff --cached <baselineSha>`を使う」)、`diffFile`、`changedFilesFile`、`commitsFile` (`hasUncommitted`が`true`なら「未commit変更を含む」を添える)
+- `--spec`のファイルを`<spec-file>`として、`--prior`のファイルを`<prior-findings-file>`として、絶対パスで渡す
 
-PRの説明を渡すときは、Claimも起動させる。レビューできなければ、「5. 片付ける」の後に原因だけを報告する。
+PRのタイトルと本文を使うときか、`--spec`があるときは、Claimも起動させる。レビューできなければ、「5. 片付ける」の後に原因だけを報告する。
 
 ## 4. 結果を示す
 
@@ -88,9 +89,9 @@ bash "<skill-dir>/scripts/self_review_hunk.sh" show --metadata "$metadata_path" 
 }
 ```
 
-削除された行には、`newLine`の代わりに`oldLine`を使う。
+削除された行には、`newLine`の代わりに`oldLine`を使う(renameファイルの削除行は変更前path、追加行は変更後path)。Claim由来の指摘では`rationale`に根拠も含める。
 
-続けて、すべての指摘をユーザーの言語でチャットに書く。再現した指摘、追跡した指摘の順に番号を振る。0件なら1行目を`**指摘はありません。**`にする。件数にかかわらず、末尾に次の書式で`対象:`から始まる独立した行を置く。
+続けて、すべての指摘をユーザーの言語でチャットに書く。再現した指摘、追跡した指摘の順(同じ証明の中ではFinder、Claimの順)に番号を振る。0件なら1行目を`**指摘はありません。**`にする。件数にかかわらず、末尾に次の書式で`対象:`から始まる独立した行を置く。
 
 ```markdown
 **指摘が<n>件あります。**
@@ -113,4 +114,7 @@ snapshotを作ったら、途中で終えるときも必ず実行する。
 bash "<skill-dir>/scripts/self_review_snapshot.sh" cleanup --metadata "$metadata_path"
 ```
 
-失敗したら、強制的に消さずに、残ったパスと理由を報告する。
+- 削除対象は今回作成したworktreeのみ。失敗したら、強制的に消さずに残ったパスと理由を報告する。
+- 承認拒否をforce・reset・clean・再帰削除・wrapper置換などで迂回しない。metadata作成前の失敗で残った部分worktreeもパスを報告するだけにする。
+- 親directory・レビュー資料・他worktree・Hunkのsessionやnote・開いたHerdr paneは削除しない。
+- 元repositoryへ`reset`・`restore`・`stash`・`checkout`・`clean`を実行しない。

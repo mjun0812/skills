@@ -1,7 +1,7 @@
 ---
 name: github-issue-create
 description: バグ報告やメモの内容を確かめて、GitHub Issueを起票する。
-allowed-tools: Bash(gh:*), Bash(git log:*), Bash(git blame:*), Bash(ls:*), Read, Write, Glob, Grep, WebSearch, WebFetch
+allowed-tools: Bash(gh:*), Bash(git log:*), Bash(git blame:*), Bash(ls:*), Bash(mktemp:*), Read, Write, Glob, Grep, WebSearch, WebFetch
 ---
 
 # GitHub Issueの起票
@@ -10,7 +10,8 @@ allowed-tools: Bash(gh:*), Bash(git log:*), Bash(git blame:*), Bash(ls:*), Read,
 
 - `gh`の認証に失敗したら、`gh auth login`の実行を頼んで止まる。
 - 同じ問題のopen Issueがあれば、作らずにそれを示し、新しく作るか、やめるかを尋ねる。同じ症状でclosedのIssueがあれば、番号と状態も伝える。
-- タイトル、本文の全文、labelの案と、素材と違っていた点をチャットに示す。この案で起票してよいかを尋ね、承認を得てから作る。
+- 裏取りはヒット箇所と呼び出し元・先の1段までにとどめ、原因の深掘りや解決策の比較はしない(1回で確認できなければ未確認とする)。主張は確認済み・推測・未確認に分け、確認済みの事実にはcommit hashや出典URLを添え、推測や未確認は仮説や調査事項として書いて決めつけない。
+- タイトル、本文の全文、labelの案と、素材と違っていた点をチャットに示す。この案で起票してよいかを尋ね、承認を得てから、本文をMarkdownファイルへ書き出して`gh issue create --title "<title>" --body-file <file>` (labelや画像があれば`--label`や`--attach`を添える)で作る。
 - 作成後に`gh issue view`で本文を確かめ、URL・タイトル・labelを報告する。未決事項があれば、実装前に何を決める必要があるかを案内して起票を終える。
 - public repositoryのIssueとweb検索に、private repositoryの名前・URL・固有の情報を書かない。
 

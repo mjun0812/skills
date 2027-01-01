@@ -1,6 +1,6 @@
 ---
 name: writing-skills
-description: agent skill (SKILL.md) を作るとき、直すとき、評価するときは、最初に必ず読み込む。
+description: agent skill (SKILL.md) の作成・編集・レビュー・評価を行う。SKILL.mdを作るとき、直すとき、レビュー・評価するときは最初に必ず読み込む。
 ---
 
 # Writing Skills

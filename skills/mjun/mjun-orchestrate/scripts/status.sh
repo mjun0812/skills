@@ -94,14 +94,14 @@ for slug in $slugs; do
         [[ $state != working && -n $report_status ]] && note="報告: $report_status"
         ;;
     done)
-        if [[ ${field[$slug,Told]:-} == yes ]]; then
-            ((told_done += 1))
-            continue
-        fi
         if ((! $#json)) && [[ -f $run_dir/reports/$slug.md ]]; then
             while IFS= read -r proposal; do
                 next_steps+=("- $slug (担当はユーザー、未実施) $proposal")
-            done < <(awk '/^## / { next_section = ($0 == "## Next"); next } next_section && NF' "$run_dir/reports/$slug.md")
+            done < <(awk '/^## / { next_section = ($0 ~ /^## Next[[:space:]]*$/); next } next_section && NF { sub(/^[[:space:]]*- /, ""); if (NF) print }' "$run_dir/reports/$slug.md")
+        fi
+        if [[ ${field[$slug,Told]:-} == yes ]]; then
+            ((told_done += 1))
+            continue
         fi
         ;;
     esac

@@ -35,7 +35,6 @@ To fix only conflicts or only CI, use [`git-fix-conflict`](../../git/git-fix-con
 - When fixes were pushed, the PR description is updated only where a fix made a statement untrue or added a behavior change the description lacks. Headings and all other text are kept, and the history of the fix is not written. Fixes that do not affect the description leave it unchanged. When someone else authored the PR, the description is not edited, and the proposed update is shown in the summary instead.
 - The original working tree is never edited. At the end, it shows a summary with the number of items handled, followed by the full report returned by each sub-skill that was called.
 - This run's worktree is removed when there are no uncommitted changes or unpushed commits. Otherwise it is kept, and the path and reason are reported.
-
 - [Fetch unresolved threads](scripts/fetch_review_threads.sh) and check review bodies and PR comments for outstanding requests. Report templates are available in [English](references/summary_template.md) and [Japanese](references/summary_template_ja.md).
 
 ## Dependencies

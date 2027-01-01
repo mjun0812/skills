@@ -35,7 +35,6 @@ PRをmerge可能な状態へ戻すSkill。コンフリクト、CI失敗、未対
 - 修正をpushした場合は、PR本文のうち、修正で事実と合わなくなった記述と、本文に無い挙動の変更だけを書き換える。見出しと他の記述は残し、修正の経緯は書かない。本文に影響しない修正では更新しない。PRの作成者が自分でない場合は本文を更新せず、更新案をサマリーに載せる。
 - 元の作業ツリーは編集しない。最後に、対応した件数のサマリーと、呼び出した各サブSkillの報告の全文を示す。
 - 未commitの変更と未pushのcommitが無ければ、今回作ったworktreeを削除する。あれば残し、パスと理由を報告する。
-
 - [未解決のthread](scripts/fetch_review_threads.sh)を取得し、review本文やPRコメントと合わせて対応の要否を判断する。報告書式は[日本語](references/summary_template_ja.md)と[英語](references/summary_template.md)を用意している。
 
 ## 依存

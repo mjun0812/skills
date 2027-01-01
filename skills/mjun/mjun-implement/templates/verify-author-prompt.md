@@ -19,7 +19,7 @@
 
 ## 手順
 
-1. コードと文書から、利用者が触る面 (web、CLI、TUI、API、library)、起動方法、操作の手段、取れる証拠、実データや他のインスタンスと重ならない動かし方を調べる。操作には既存のE2Eなどを優先し、無ければwebとElectronは`agent-browser`、CLIとTUIはtmuxかPTYを使う。
+1. コードと文書から、利用者が触る面(web、CLI、TUI、API、library)、起動方法、操作の手段、取れる証拠、実データや他のインスタンスと重ならない動かし方を調べる。操作には既存のE2Eなどを優先し、無ければwebとElectronはSkill toolで`agent-browser`を呼び、CLIとTUIはtmuxかPTYを使う。
 2. 手を加えないcheckoutがbuildや起動に失敗したら、何も書かずに原因を報告して終える。
 3. [verify-guide.md](verify-guide.md)の見出しを埋めて、`.mjun/verify/README.md`を書く。
 4. 主な機能3〜5件を、[verify-feature.md](verify-feature.md)の形で`features/`に書き、`features/README.md`に索引と共通の前提を書く。

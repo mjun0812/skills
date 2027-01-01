@@ -1,24 +1,28 @@
 #!/usr/bin/env zsh
 # 受け渡しディレクトリ <run-dir> を作り、SubAgentへ渡すファイルをそろえる。
-# usage: prepare_run.sh [--conditions <file>] [--defer <保留する依頼>] <repo-root> <worktree> <source> [<検証コマンド>...]
+# usage: prepare_run.sh [--conditions <file>] [--defer <保留する依頼>]... <repo-root> <worktree> <source> [<検証コマンド>...]
 #   <run-dir>: <repo-root>/.mjun/runs/<worktreeのbranch>
-#   --defer: 依頼文にだけある追加機能。完了条件から分けてreviewerに渡す
+#   --defer: 依頼文にだけある追加機能 (複数指定可)。完了条件から分けてreviewerに渡す
 #   --conditions: 完了条件を1行に1件書いたファイル。<source>に「## 完了条件」のchecklistが無いときに渡す
 #   置くもの:
 #     <role>-prompt.md   手順のテンプレートに、そのroleの原則をつなげたもの
 #     common.md、contract.md (<source>のfrontmatterより後)、kind-<kind>.md
 #     checks.txt、checks.adopted.txt   検証コマンド。1行に1コマンド
-#     progress.md   保留する依頼、番号を振った完了条件、検査と置き場所、実装の記録
+#     progress.md   保留する依頼、番号を振った完了条件、検査と置き場所、実装の記録、Implementation Notes (flakyやdebuggerの知見)
 #     verify.md     verifierに渡す完了条件と置き場所 (確かめる番号は、親が起動promptで指定する)
 # exit: 0 = 作成した、2 = 使い方の誤り
 set -euo pipefail
 
 o_cond=() defer=()
-zparseopts -D -E -- -conditions:=o_cond -defer:=defer
+zparseopts -D -E -- -conditions:=o_cond -defer+:=defer
 (($# >= 3)) || {
-    print -u2 "usage: ${0:t} [--conditions <file>] [--defer <保留する依頼>] <repo-root> <worktree> <source> [<検証コマンド>...]"
+    print -u2 "usage: ${0:t} [--conditions <file>] [--defer <保留する依頼>]... <repo-root> <worktree> <source> [<検証コマンド>...]"
     exit 2
 }
+deferred=()
+for ((i = 2; i <= ${#defer}; i += 2)); do
+    deferred+=("${defer[$i]}")
+done
 repo=${1:A}
 worktree=${2:A}
 source=${3:A}
@@ -41,7 +45,7 @@ awk 'NR == 1 && $0 == "---" { skip = 1; next } skip && $0 == "---" { skip = 0; n
 typeset -A role_principles=(
     reviewer "prove-it-works test-behavior-not-implementation fix-root-causes"
     verifier "prove-it-works"
-    debugger "fix-root-causes"
+    debugger "redesign-from-first-principles fix-root-causes attack-the-premise"
 )
 # 計測値を扱わない作業には関係しない
 [[ $kind == perf ]] && role_principles[reviewer]+=" explain-the-number"
@@ -72,8 +76,11 @@ fi
 
 {
     print -r -- "# Progress"
-    if ((${#defer})); then
-        print -r -- $'\n## 保留する依頼\n\n'"${defer[2]}"
+    if ((${#deferred})); then
+        print -r -- $'\n## 保留する依頼\n'
+        for item in "${deferred[@]}"; do
+            print -r -- "- $item"
+        done
     fi
     print -r -- $'\n## 完了条件\n'
     print -r -- "状態は 未 か 済。自動の検査で確かめられない完了条件には review-only を添える。"$'\n'
@@ -106,8 +113,8 @@ fi
 
 print -r -- "run-dir: $run"
 print -r -- "実装する操作をcontract.mdの本文と照合してください。本文にない追加機能は実装せず、--defer で保留します。"
-if ((${#defer})); then
-    print -r -- "保留する依頼: ${defer[2]}"
+if ((${#deferred})); then
+    print -r -- "保留する依頼: ${(j: / :)deferred}"
 fi
 print -r -- "branch: $branch${kind:+ / kind: $kind}"
 print -r -- "完了条件: ${#conditions}件 / 検証コマンド: ${#@}件"

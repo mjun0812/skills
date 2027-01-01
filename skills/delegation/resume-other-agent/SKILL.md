@@ -28,15 +28,15 @@ disable-model-invocation: true
 
 - 「稼働中かの確認」で、引き継ぎ元がまだ動いているかを確かめる。
 - ユーザーの目的、最後に合意した方針、編集したファイル、実行したコマンドとテストの結果、未解決の問題、次の作業を抜き出す。shellで書き換えたファイルは編集用のtoolの記録に出ないので、コマンドとcommitからも拾う。
-- ログの内容を、現在のgitの状態と差分に照らし合わせる。ログにあるコマンドを、確かめずに実行しない。
+- ログの内容を、`pwd`・`git rev-parse --show-toplevel`・`git branch --show-current`・`git status --short`・`git diff --stat`・`git log --oneline -n 20`で確かめた現在のgit状態と差分に照らし合わせる。ログにあるコマンドを、確かめずに実行しない。
 
 `sqlite3`が`unable to open database file`になり、DBの隣に`<DBのファイル名>-wal`が無いときだけ、pathを`"file:$HOME/...?immutable=1"`の形に替えて開く。`-wal`があるときに使うと、最後の記録が抜ける。
 
-[references/resumed-session-template.md](references/resumed-session-template.md)を読み、見出しの文言と順序を保って各欄を埋める。分からない欄は「不明」と書き、`<root>/.ai-handoff/resumed-session-<session_id>.md`に保存する。引き継ぎ元が別のworktreeでも、`<root>`には自分が起動されたcheckoutのrootを使う。同じsessionのメモがあれば、確認せずに更新する。メモと発話にsecretやtokenを含めない。
+[references/resumed-session-template.md](references/resumed-session-template.md)を読み、見出しの文言と順序を保って各欄を埋める。分からない欄は「不明」と書き、`<root>/.ai-handoff/resumed-session-<session_id>.md`に保存する(`session ID`は省略しない)。引き継ぎ元が別のworktreeでも、`<root>`には自分が起動されたcheckoutのrootを使う。同じsessionのメモがあれば、確認せずに更新する。メモと発話にsecretやtokenを含めず、ログ全文を大量に貼らない。
 
 ## 3. 報告して続ける
 
-メモを保存したら、repositoryのファイルを変える前に、復元した目的と次の一歩を1〜2文で伝える。
+引き継ぎ元が稼働中なら、作業を始めずに、終わるのを待つか、止めて引き継ぐかをユーザーに確認する。稼働していなければ、メモを保存した後にrepositoryのファイルを変える前で、復元した目的と次の一歩を1〜2文で伝えてから続きを進める。
 
 最後の応答は、次の欄から始める。途中の発話は要約されて届くことがあり、メモはユーザーの目に入らない。
 
@@ -47,5 +47,3 @@ disable-model-invocation: true
 変更中だったファイル: <path>
 確からしさ: <高 | 中 | 低> (<理由>)
 ```
-
-引き継ぎ元が稼働中なら、作業を始めずに、終わるのを待つか、止めて引き継ぐかをユーザーに確認する。稼働していなければ、続きの作業を行う。

@@ -1,6 +1,6 @@
 # 小さな変更
 
-依頼用のcleanなlinked worktreeがあれば使う。無ければ現在のcommitから`<type>/<slug>`のbranchと専用のworktreeを作り、メインのrepositoryの`.mjun`をsymlinkで張る。
+起動場所がこの依頼用のcleanなlinked worktree (base branch以外)なら使う。無ければ現在のcommitから`<type>/<slug>`のbranchと専用のworktreeを作り、メインのrepositoryに`.mjun`があればsymlinkで張る。
 
 - 新しい振る舞いは、境界入力も含めて先にテストを書き、失敗を確かめてから実装する。READMEなどの利用者向け文書に使い方を追記する
 - 触るファイルにある規約(`AGENTS.md`・`CLAUDE.md`)違反も、振る舞いを変えずに直す

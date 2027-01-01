@@ -22,7 +22,7 @@ Issueを調べ、専用のworktreeで実装し、独立したレビューを通�
 
 1. Issueの本文、コメント、labelから受け入れ基準を決め、実装方針を示す。確認は取らずに次へ進む。
 2. 最新のdefault branchから、branch `<type>/<Issue番号>-<slug>`と専用のworktreeを作る。`<type>`はConventional Commitsの種別、`<slug>`は40文字以内の英語のkebab-caseにする。
-3. worktreeで実装する。テストスイートがあれば、振る舞いを変える前にテストを書き、失敗した出力を控える。
+3. worktreeで実装する。テストスイートがあれば、振る舞いを変える前にテストを書き、失敗した出力を控える。レビュー(手順5)が終わるまで、commit・push・PR作成や、`git reset --hard`などの破壊的リセットは行わない。
 4. CIやmanifestにある検証コマンドをすべて実行し、出力とexit codeをworktreeの外に保存する。この変更による失敗は直し、同じ原因で2回直しても通らなければ中止する。変更前から落ちているものは直さず、PRと最後の報告に書いて先へ進む。
 5. 実装に関わっていないSubAgentに、[templates/reviewer-prompt.md](templates/reviewer-prompt.md)の絶対パスを最初に読ませ、レビューさせる。worktreeのパス、base branch、Issueの要約、受け入れ基準、実装方針、変更前のテストの失敗出力、手順4の保存先、変更前から落ちている検証を渡す。`VERDICT: APPROVED`のときだけ手順6へ進む。判定がなければ同じSubAgentに判定を求め、得られなければ中止する。`REJECTED`なら、指摘を直して手順4からやり直し、同じSubAgentに見直させる。2周で通らなければ、残った指摘を報告して中止する。
 6. worktreeで、Skill toolで`git-commit`を呼び、続けて`github-pr-create`を呼ぶ。どちらにもIssueの言語を`language`で渡し、`github-pr-create`には`spec`にIssue番号を、指定があれば`--draft`を渡す。PRの本文に`Closes #<Issue番号>`が無ければ足す。

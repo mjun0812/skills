@@ -31,13 +31,16 @@
 
 別のclientでも、同じpromptを標準入力から渡して試す。自分がClaude Codeなら`codex exec --sandbox read-only --ephemeral --skip-git-repo-check --json -`、Codexなら`claude -p --tools "" --disable-slash-commands --strict-mcp-config --no-session-persistence --output-format json`を使う。1回目が通ったら、残りの4回を並列に実行する。コマンドが無いか認証に失敗したら、該当するclientの試行だけを省き、理由を報告に書く。
 
+- `codex exec`: 回答は`"type":"agent_message"`の`text`、消費tokenは`turn.completed`の`usage` (`input_tokens + output_tokens`)。モデル名は出力に含まれないため、`$CODEX_HOME/config.toml` (既定は`~/.codex/config.toml`)の`model`と`model_reasoning_effort`を読む。
+- `claude -p`: 回答は`result`、消費tokenは`usage`の`input_tokens + cache_creation_input_tokens + cache_read_input_tokens + output_tokens`、モデルは`modelUsage`のキー。
+
 すべてのclientで、すべての場面が5回のうち4回以上期待どおりなら合格にする。3回以下の場面は、descriptionの問題として、選んだ理由の引用と、その語句の修正案を添えて報告する。
 
 ## 実際のsessionで確かめる
 
 1. 確認済みの場面から、読み込むべき依頼と、読み込むべきでない依頼を、合わせて3〜6件選ぶ。skill名を書かず、ユーザーが書く短い言い回しにする。外部へ書き込む依頼は使わない。依頼ごとに、最初に読み込まれるべきskillと、成果 (例: 「commitが1つ増える」) を先に決める。
 2. 依頼ごとに、一時ディレクトリに題材のrepositoryを作り、対象と同じ配置場所のskillを`.claude/skills/<name>` (Codexは`.agents/skills/<name>`) にsymlinkで置く。変更前と比べるときは、変更前の一式を`git worktree add --detach`で取り出し、symlinkの先だけを替える。
-3. 新しいsessionへ1件ずつ渡す。`--setting-sources project,local`は、ユーザーのskillと設定を外す。
+3. 新しいsessionへ1件ずつ渡す。`--setting-sources project,local`でユーザーのskillと設定を外し、`--allowedTools`は依頼の作業に必要なものへ絞る。
 
    ```bash
    claude -p "<依頼>" --setting-sources project,local --model <model> \
@@ -45,7 +48,7 @@
      --allowedTools "Read,Edit,Write,Glob,Grep,Skill,Bash(git:*)" > <出力先>.jsonl
    ```
 
-   最初に呼ばれた`Skill`の`input.skill`を記録する。Codexでは、`codex exec --json`が最初に読んだ`SKILL.md`のパスを見る。
+   最初に呼ばれた`Skill`の`input.skill`を記録する。Codexでは、`codex exec`から`--skip-git-repo-check`を外して題材のrepositoryで実行し、ファイル変更を伴う依頼では`--sandbox workspace-write`にする。最初に読んだ`SKILL.md`のパスを記録する。Codexはユーザー側のskillを外せないため、同名のskillがある場合は読んだ`SKILL.md`のパスでどちらを読んだかを判別する。
 
 4. 各1回実行し、期待か変更前と違った依頼だけを各5回にする。
 5. 読み込みと成果を別々に採点する。成果は、応答だけでなくrepositoryの状態でも確かめる。
@@ -58,6 +61,6 @@
 - 模擬の選択: 場面、期待、clientごとの期待どおりの回数と選ばれたskillの内訳の表 (模擬であることも書く)
 - 期待と違う判定の理由の引用
 - clientごとの使ったモデルと消費token (分からなければ「不明」)
-- 実際のsession: 依頼、最初に読み込まれたskill、成果の合否の表。実行できなかった依頼は、件数と理由を別に書く
+- 実際のsession: 依頼、期待する読み込みと成果、clientごとの最初に読み込まれたskill、成果の合否の表。実行できなかった依頼は、件数と理由を別に書く
 
 再テストでは、直す前と後の回数を同じ表に並べる。

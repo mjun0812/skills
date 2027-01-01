@@ -29,11 +29,9 @@ Run make build in the next ghostty pane
 - Completion of a long-running command is detected when the terminal's `pid` (the foreground process) returns to the shell's PID, and the exit code is read from a marker appended to the command (e.g. `__DONE_0__`).
 - The final report lists the operations performed and the terminal and tab IDs created or operated on. When a command was sent, it also includes the result verified by reading the terminal.
 
-See the [AppleScript reference](references/applescript_reference.md) for commands and examples.
-
 ## Dependencies
 
-- Ghostty 1.4 or later on macOS
+- Ghostty 1.4 or later on macOS (bundled with the [AppleScript reference](references/applescript_reference.md))
 - `osascript` (ships with macOS)
 - The Automation permission that lets the calling app control Ghostty
 

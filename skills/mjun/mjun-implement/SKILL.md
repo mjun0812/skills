@@ -1,6 +1,6 @@
 ---
 name: mjun-implement
-description: brief (`.mjun/briefs/`) や設計docのとおりに実装し、PRやmergeまで進める。SubAgentやworkerがこのスキルを使えるのは、親が`mjun-implement`を名指ししたときだけ。
+description: brief (`.mjun/briefs/`) や対応するIssue番号、設計docのとおりに実装し、PRやmergeまで進める。briefや設計docが無い依頼には使わない。SubAgentやworkerが使えるのは、親が`mjun-implement`を名指ししたときだけ。
 allowed-tools: Task, Read, Write, Edit, Glob, Grep, Bash(gh:*), Bash(git:*), Bash(jq:*), Bash(cd:*), Bash(cat:*), Bash(ls:*), Bash(shasum:*), Bash(zsh:*), AskUserQuestion, Skill(git-commit), Skill(github-pr-create), Skill(github-resolve-pr-comment), Skill(mjun-start), Skill(mjun-review-loop)
 ---
 
@@ -32,10 +32,10 @@ briefか設計docを実装し、独立したレビューを通して、選ばれ
 ## 1. 内容を確かめる
 
 1. sourceを読む。base branchはdefault branchとし、呼び出し元が別のbranchに積んだworktreeだと伝えていれば、そのbranchにする。briefの参照と更新には、メインrepository (`<repo-root>`) の絶対パスを使う。
-2. 次のどれかに当たれば、進める前にユーザーに聞く。
-   - 方針を決める情報が、コードを調べても足りない。足りない項目を挙げる。
-   - 本文に、未決の要確認事項が残っている。一覧で示す。
-   - `Source: #N`のIssueがclosedになっている。
+2. 進める前に、sourceの不足と状態を確認する。
+   - 方針を決める情報が、コードを調べても足りないときは、勝手に進まず不足している項目を挙げて中止する。
+   - 本文に未決の要確認事項が残っているときは、一覧を示して続行するかをユーザーに聞く。
+   - `Source: #N`のIssueがclosedになっているときは、実装済みの可能性を伝えて続行するかをユーザーに聞く。
 3. 依頼された機能ごとに、根拠となるcontractの一節を探す。本文にない機能があれば、先にsourceへの追記が必要だと伝え、`prepare_run.sh`の`--defer`にまとめて渡す。sourceは書き換えず、本文の範囲だけを実装してcommitで止める(`--no-pr`)。
 4. 実装後の操作が決まっていなければ、`AskUserQuestion`で「PRを作る」「commitで止める」「baseへmergeする」から選んでもらう。GitHubのremoteが無ければ、PRの選択肢を出さない。
 5. 実装する項目を短く示し、確認を取らずに進む。

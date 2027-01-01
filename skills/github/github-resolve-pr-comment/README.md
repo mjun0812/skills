@@ -31,7 +31,6 @@ Plain requests such as "レビューコメント来てるよ" or "レビュー�
 - Review bodies and PR comments get no reply on GitHub. The answers are written in the chat.
 - Commit messages and replies use the language of the PR's title and body, or English when ambiguous.
 - If `jafix` is available, the skill checks Japanese replies before posting.
-
 - [Fetch unresolved threads](scripts/fetch_review_threads.sh) and [reply to each thread](scripts/post_review_reply.sh). Report templates are available in [English](references/comment_summary_template.md) and [Japanese](references/comment_summary_template_ja.md).
 
 ## Dependencies

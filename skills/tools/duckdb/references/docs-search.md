@@ -15,9 +15,9 @@ COPY FROM DATABASE remote TO tmp;
 fi
 ```
 
-indexの取得にはduckdb 2.0以降が要る。cacheは1.5でも読める。
+indexの取得にはduckdb 2.0以降が要る。cacheは1.5でも読める。duckdb 1.5で更新すると`ATTACH`が`IO Error`になるが、既存のcacheが残っていればそのまま検索に使える。
 
-検索語は、関数名・SQLのキーワード・名詞だけにする。結果が無ければ1〜2語に減らす。
+検索語は関数名・SQLのキーワード・名詞だけにする。結果が無ければ1〜2語に減らし、それでも無ければ https://duckdb.org/docs を直接参照する。
 
 ```bash
 duckdb "$HOME/.duckdb/docs/duckdb-docs.duckdb" -readonly -json -c "

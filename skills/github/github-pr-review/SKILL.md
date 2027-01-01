@@ -17,7 +17,7 @@ PRのheadを専用のworktreeに固定し、`snapshot-review`の検証を通っ�
 
 ## 1. 準備
 
-1. PRのタイトルと本文、base branch、最新のhead commit (`<head>`)、失敗したCIのログ、自分の既存のレビューのIDを取得する。
+1. PRのタイトルと本文、base branch、最新のhead commit (`<head>`)、失敗したCIのログを取得し、このskillが投稿した(`Reviewed by .+ at [0-9a-f]{40}`を含む)未片付けの既存レビューのIDを控える。
 2. PRのbase側のremoteからbase branchと`refs/pull/<number>/head`をfetchする。PRのSHAが`<head>`と違えば手順1からやり直す。`<head>`を`<repo-root>/.tmp/<repo-name>-worktrees/pr-<number>-review`にdetachedでcheckoutする。そのworktreeがすでにあり、未commitの変更が残っていれば、消さずにユーザーに聞く。
 3. `mktemp -d`で`<tmp>`を作り、PRのタイトルと本文を`<tmp>/pr.md`に書く。
 4. worktreeで次を実行する。`--full`では`--last-review`を付けない。
@@ -47,9 +47,9 @@ Skill toolで`snapshot-review`を呼び、Claimも起動させて、次を渡す
 
 ## 3. レポート
 
-1. [references/findings.md](references/findings.md)に従い、確定指摘を`<tmp>/findings.json`に書く。件数、採否、意味は変えない。
+1. [references/findings.md](references/findings.md)に従い、確定指摘を`<tmp>/findings.json`に書く。件数、採否、意味、`path`、`line`、`side`は変えない。
    - public repositoryのPRには、private repositoryの情報 (名前、番号、URL、固有の名称) を書かない。
-   - `baseline`と`prBaseline`が異なれば、前回のレビューより後の変更だけを対象にしたことを`notes`に書く。`side`が`LEFT`の指摘は、原因に最も近いhead側の行の`RIGHT`にする。
+   - `baseline`と`prBaseline`が異なれば、前回のレビューより後の変更だけを対象にしたことを`notes`に書き、`side`が`LEFT`の指摘だけは原因にもっとも近いhead側の行の`RIGHT`にする。
 2. 次を実行する。`report.md`と`comments.json`ができ、判定が標準出力に出る。エラーが出たら`findings.json`を直す。
 
    ```bash
@@ -68,12 +68,14 @@ Skill toolで`snapshot-review`を呼び、Claimも起動させて、次を渡す
 
 投稿の直前に、PRのheadを取得し直す。`<head>`から進んでいれば、種別を`COMMENT`にして`<head>`に投稿し、既存のレビューは片付けない。指摘が0件なら投稿もしない。
 
+投稿には必ず`post_review.sh`を使い、`gh pr review --body`や`gh api -f body=`は使わない。diff外の指摘は標準エラーに`Warning:`を出してレビュー本文へ載せるため、失敗扱いしない。
+
 ```bash
 bash "<skill-dir>/scripts/post_review.sh" --repo "<owner/repo>" --pr "<number>" --commit "<head>" --event "<種別>" \
   --pr-text "<tmp>/pr.md" --findings "<tmp>/findings.json" --out-dir "<tmp>"
 ```
 
-投稿できたら、準備で控えたIDのレビューとthreadを片付ける。
+投稿できたら、準備で控えたIDのレビューとthreadを片付ける。それぞれの対象ID一覧が空なら、該当スクリプトは呼ばない(引数0件でexit code 2になる)。
 
 ```bash
 bash "<skill-dir>/scripts/retire_my_reviews.sh" --repo "<owner/repo>" --pr "<number>" --review-id "<id>" [--review-id "<id>"]...

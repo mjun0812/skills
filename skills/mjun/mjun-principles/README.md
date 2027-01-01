@@ -17,7 +17,8 @@ To add a principle, create a file in `principles/` and add a link to the index w
 ## Behavior
 
 - Follow the repository's conventions and surrounding code. Use the principles when those leave a decision open.
-- When a principle changes a decision, report its name and what changed.
+- At the end, open the diff function by function, read each function from the top, and check it against naming and comment conventions. Even for short functions and helpers, check the whole function if even one line changed.
+- When a principle changes a decision, report its name and what changed. Do not cite a principle whose full text was not read.
 
 ## Dependencies
 

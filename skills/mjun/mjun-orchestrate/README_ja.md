@@ -32,7 +32,7 @@ workerを権限確認なしで起動するため、ユーザーが明示的に�
 4. 起動と依頼: `scripts/launch.sh`でboardに記録したモデルとeffortを使ってworkerを権限確認なしで起動し、`scripts/dispatch.sh`で依頼文を送る。依頼文の後ろには、作業場所の注意、memory、報告ファイルだけを添える([templates/worker-prompt.md](templates/worker-prompt.md))。受領はHerdrのstateの変化で確かめる。Autoで起動に失敗したときは、原因を伝えてユーザーの指示を待つ。既定・固定指定では、失敗した種別を飛ばしてclaude、codex、opencodeの順に試す。モデル名が存在しない場合はユーザーに指定し直してもらう。
 5. 対応: workerの状態変化を`scripts/watch.sh`で受け取る。受領回数(`Run`)と状態を前回の値と比べるため、監視の合間にworkerが再開して同じ状態で止まっても検出できる。foregroundで監視するときは、停止したworkerへの対応と報告を済ませ、実行中のtaskが残っていれば再び待つ。止まったworkerが何を待っているかは、`scripts/last.sh`がworkerの会話履歴(claudeの`~/.claude/projects/`とcodexの`~/.codex/sessions/`のJSONL)から最後の発言と質問を取り出して読み、読めないときだけpaneの画面を読む。画面は端末の大きさで折り返され、長い質問は上へ流れて消えるためである。workerの質問やdialogは、ユーザーの依頼から答えが決まるものだけをorchestratorが答え、ユーザーにしか決められないものはユーザーに確認する。dialogへの自動応答は、起動したセッションかtaskのrepositoryのroot、またはorchestratorが作ったworktreeのフォルダ信頼確認に限る。workerが死んだときは同じpaneで1回だけ起動し直し、同じtaskで2回止まったらユーザーへ伝える。
 6. 完了: 報告ファイルを読んで結果をboardに記録し、workerを自分の終了コマンドで終わらせてから、workerのtabを閉じる。worktreeは、未commitの変更が無ければ`--force`なしで削除し、branchは削除しない。未commitの変更があれば、workerとpaneを残してユーザーの判断を待つ。paneを閉じてから`done`と終了時刻を記録し、依存が解消したtaskを続けて起動する。
-7. 結果の表示と終了: 全taskが`done`または`needs-user`になったら、次の入力を待たずにOutcome、Tasks、Blocked、Workers、Next、ユーザーにしかできないことをまとめる。ユーザーが終了を指示したときは、mode中の全taskをまとめ、worker用のworkspaceに残ったtabを閉じるかを1回だけ確認し、tab labelの印を外してmodeを抜ける。
+7. 結果の表示と終了: 全taskが`done`または`needs-user`になったら、次の入力を待たずにOutcome、Tasks、Blocked、Workers、Next (`status.sh`が抽出した未実施の提案にPRリンクやコマンド、積んだPRのmerge順を添えたもの)をまとめる。ユーザーが終了を指示したときは、mode中の全taskをまとめ、worker用のworkspaceに残ったtabを閉じるかを1回だけ確認し、tab labelの印を外してmodeを抜ける。
 
 modeは終了を指示するまで続く。modeの間は次のように動く。
 

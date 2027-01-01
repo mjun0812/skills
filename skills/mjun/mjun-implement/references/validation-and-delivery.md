@@ -17,8 +17,8 @@
    - `GO`: 全チェックが通り、動作の誤りが無い
    - `MANUAL_VERIFY_REQUIRED`: `GO`と同じで、`INCONCLUSIVE`か`review-only`がある。止まらずに進み、手動で確かめることを報告とPRに書く
    - `NO-GO`: 必要なレビュー結果を得られなかったか、修正が収束しなかった
-8. briefのRun Logに`review:`の行を足す。結果を得られなかった場合は`validation=NO-GO`と理由を記録し、「3. 片付ける」へ進む。`verify=`は`reviewer <試した入力の件数>`、`external <回数>`、`pr-review`のどれかにする。`verifier`を起動したときは、`verifier=PASS <n>, FAIL <n>, INCONCLUSIVE <n>`も書く。
-9. `.mjun/verify/README.md`があれば、実物の操作で確かめた振る舞いだけを、[機能ファイルの形](../templates/verify-feature.md)で`.mjun/verify/features/`に足し、索引も直す。各機能ファイルには、小機能・到達方法・操作と結果・注意点の4見出しを残す。
+8. briefのRun Logに`review:`の行を足す。結果を得られなかった場合は`validation=NO-GO`と理由を記録し、「3. 報告する」へ進む。`verify=`は`reviewer <試した入力の件数>`、`external <回数>`、`pr-review`のどれかにする。`verifier`を起動したときは、`verifier=PASS <n>, FAIL <n>, INCONCLUSIVE <n>`も書く。
+9. 判定が`GO`か`MANUAL_VERIFY_REQUIRED`で`.mjun/verify/README.md`があれば、実物の操作で確かめた振る舞いだけを、[機能ファイルの形](../templates/verify-feature.md)で`.mjun/verify/features/`に足し、索引も直す。各機能ファイルには、小機能・到達方法・操作と結果・注意点の4見出しを残す。
 
 ### 別のagentにレビューさせる
 
@@ -28,25 +28,46 @@
 
 ### 規約の指摘をlintにする
 
-`FIXES`に、構文、名前、行で判定できる規約違反があれば、`zsh <skill-dir>/../mjun-rule-lint/scripts/backlog.sh list <repo-root>`で既存のkeyを見て、`backlog.sh add <repo-root> <key> <引用した規約> <file:line> <1行の要約>`で貯める。`backlog.sh list <repo-root> 2`に出力があれば、`lint-author`として新しいSubAgentを起動し、`<skill-dir>/../mjun-rule-lint/SKILL.md`を`--auto`で、`<repo-root>`を作業ディレクトリ、`<run-dir>/lint-author/`を一時ディレクトリとして実行させる。完了は待たず、報告の前に回収する。
+`FIXES`に、構文、名前、行で判定できる規約違反があれば、`zsh <skill-dir>/../mjun-rule-lint/scripts/backlog.sh list <repo-root>`で既存のkeyを見て、`backlog.sh add <repo-root> <key> <引用した規約> <file:line> <1行の要約>`で貯める。`backlog.sh list <repo-root> 2`に出力があれば、`lint-author`として新しいSubAgentを起動し、`<skill-dir>/../mjun-rule-lint/SKILL.md`を`--auto`で、`<repo-root>`を作業ディレクトリ、`<run-dir>/lint-author/`を一時ディレクトリとして実行させる。完了は待たず、報告(`--merge`ではmerge)の前に回収する。
 
 ## 2. 選ばれた操作を行う
 
 `NO-GO`ならこの節を飛ばし、worktreeとbranchを残して中止理由を報告する。
 
-1. base branchをfetchし、`git rebase`で取り込む。remoteに同じ名前のbranchがあれば`git merge`にする。conflictは自動で解かず、worktreeとbranchを残して中止し、衝突したファイルを報告する。取り込んだ後に全チェック (`<name>`は`base-sync`) をやり直し、Run Logに`base-sync=<CLEAN | FIXED | CONFLICT>`を足す。直して振る舞いが変わったら、差分を確かめさせる。
-2. `zsh <skill-dir>/scripts/check_internal_ids.sh`を、`diff <base>`と`log <base>..HEAD`で実行し、見つかった言及を消す。
-3. 選ばれた操作を行う。
+1. 未commitの変更があれば、Skill toolで`git-commit`を呼び、`zsh <skill-dir>/scripts/check_internal_ids.sh log HEAD~1..HEAD`で内部識別子の言及が無いことを確かめる(見つかれば`git commit --amend`で直す)。
+2. base branchをfetchし、`git rebase`で取り込む。remoteに同じ名前のbranchがあれば`git merge`にする。conflictは自動で解かず、worktreeとbranchを残して中止し、衝突したファイルを報告する。取り込んだ後に全チェック(`<name>`は`base-sync`)をやり直し、失敗があれば親が直してSkill toolで`git-commit`を呼ぶ(振る舞いを変えて直したときだけ、差分を確かめさせる)。Run Logに`base-sync=<CLEAN | FIXED | CONFLICT>`を足す。
+3. `zsh <skill-dir>/scripts/check_internal_ids.sh`を、`diff <base>`と`log <base>..HEAD`で実行し、見つかった言及を消す。コードの変更はcommitし、未pushのcommit messageは書き直す(push済みなら報告に残す)。
+4. 選ばれた方法(`--no-pr`、`--merge`、`--pr`)に応じて進める。
    - `--no-pr`: 何もしない。
-   - `--merge`: メインrepositoryがbase branchをcheckoutしていて未commitの変更が無いときだけ、`git merge --ff-only <branch>`を実行する。pushはしない。できなければ、worktreeとbranchを残して報告する。
+   - `--merge`: 起動中の`lint-author`があれば先に完了を待つ。メインrepositoryがbase branchをcheckoutしていて未commitの変更が無いときだけ、`git merge --ff-only <branch>`を実行する。pushはしない。できなければ、worktreeとbranchを残して報告する。
    - `--pr`: Skill toolで`github-pr-create`を呼び、`language`に出力言語、`spec`にIssue番号、検証の根拠として`review.log`、レビューの結果、`verifier`の証拠を渡す。作られたPRに`Closes #N`が無いか、`check_internal_ids.sh text`が本文から見つけた言及があれば直す。
-4. `--pr`と`--pr-review`の併用時は次を最大3回繰り返す。
+5. `--pr`と`--pr-review`の併用時は次を最大3回繰り返す。
    1. `zsh <skill-dir>/scripts/review_bot.sh wait <PR URL> <HEADのSHA>`をbackgroundで実行し、終わるのを待つ。
    2. `done 0`なら終える。`running`か`none`なら、レビューが終わっていないことを報告に書いて終える。
    3. `done <n>`なら、Skill toolで`github-resolve-pr-comment`をPR番号付きで呼ぶ。修正は全チェック (`<name>`は`pr-review`) を通してからcommitする。pushした修正が無ければ終える。3回目の修正はbotに見直されていないと報告に書く。
-5. briefの`status`を`done`にする。
+6. briefの`status`を`done`にする。
 
-## 3. 片付ける
+## 3. 報告する
+
+起動中の`lint-author`があれば完了を待ってから、次の形で書く。該当の無い項目は「なし」とする。Follow-upsをIssueにするかは聞かない。
+
+```markdown
+## 実装結果
+
+- Outcome: <COMPLETE | PARTIAL | 中止した理由>
+- Source / Branch / PR: <Issue番号かパス、branch名、PRのURL>
+- 変更概要: <何を変えたか。バグ修正なら、どの処理がどの条件で誤ったかと直し方。git diff --shortstat <base>...HEAD で確認したファイル数と増減行数>
+- Checks: <件数と結果>
+- 完了条件: <満たした件数、満たせなかった番号と原因。性能目標が未達なら、残り時間を占める関数・処理と実測値。PARTIALなら範囲か目標のどちらをどう変えるか、ユーザーへの質問>
+- レビュー: <周回、直した指摘、試した入力の件数、記録のパス>
+- Validation: <判定、verifierを起動したときはPASS/FAIL/INCONCLUSIVEの件数とPASS以外の詳細、手動で確かめることとその手順、証拠のパス>
+- Base sync: <結果>
+- Follow-ups: <実装を見送った追加要求と必要なsourceの更新、範囲外の懸念、NOTES、見送った指摘と理由。1行に1件>
+```
+
+検証手順、機能マップ、lintを作ったか更新したときは、それも1行ずつ足す。
+
+## 4. 片付ける
 
 使い回したworktreeとそのbranchは、結果にかかわらず残す。今回作ったものだけを片付け、消せないときは強制せずに報告する。
 
@@ -58,24 +79,4 @@
 | `PARTIAL`           | 未commitの変更が無ければ消す | 残す                                |
 | 失敗、中止、`NO-GO` | 残す                         | 残す                                |
 
-`<worktree>-verify`が残っていれば消す。`<run-dir>`は、完了条件をすべて満たして終えたら消し、それ以外では残す。`.mjun/evidence/<branch>/`は常に残す。
-
-## 4. 報告する
-
-次の形で書く。該当の無い項目は「なし」とする。Follow-upsをIssueにするかは聞かない。
-
-```markdown
-## 実装結果
-
-- Outcome: <COMPLETE | PARTIAL | 中止した理由>
-- Source / Branch / PR: <Issue番号かパス、branch名、PRのURL>
-- 変更概要: <何を変えたか。バグ修正なら、どの処理がどの条件で誤ったかと直し方。ファイル数、増減行数>
-- Checks: <件数と結果>
-- 完了条件: <満たした件数、満たせなかった番号と原因。性能目標が未達なら、残り時間を占める関数・処理と実測値。PARTIALなら範囲か目標のどちらをどう変えるか、ユーザーへの質問>
-- レビュー: <周回、直した指摘、試した入力の件数、記録のパス>
-- Validation: <判定、手動で確かめることとその手順、証拠のパス>
-- Base sync: <結果>
-- Follow-ups: <実装を見送った追加要求と必要なsourceの更新、範囲外の懸念、NOTES、見送った指摘と理由。1行に1件>
-```
-
-検証手順、機能マップ、lintを作ったか更新したときは、それも1行ずつ足す。
+`<worktree>-verify`が残っていれば消す。`<run-dir>`は完了条件をすべて満たして終えたら消し、それ以外では残す。`.mjun/evidence/<branch>/`は常に残す。

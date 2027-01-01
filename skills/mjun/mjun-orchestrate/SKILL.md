@@ -80,7 +80,7 @@ worker 1体に1回で任せられる単位に分け、`board.sh add`でboardに�
 
 1. 場所を作る。`--no-focus`と`--env MJUN_ORCH_WORKER=1`を必ず付け、応答からtabとpaneのIDを控える。
    - `worktree`: repositoryごとに最初に1回、default branchをfetchする。同じrepositoryでファイルを変更した未mergeの依存先があればそのbranch (複数なら直列に並べた最後のもの)、無ければdefault branchを`Base`に書き、そこからbranchとworktreeを作る。`herdr workspace create --cwd <worktree> --label <branch> --no-focus --env MJUN_ORCH_WORKER=1`で開く。
-   - `tab`: 「常駐worker」に当てはまる用事なら、先に`persistent.sh pick`を実行する。それ以外は、`herdr tab create --workspace <Worker workspace> --cwd <repository> --no-focus --env MJUN_ORCH_WORKER=1`で開く。worker用のworkspaceがまだ無ければ`herdr workspace create`で作り、IDを`Worker workspace`に書く。
+   - `tab`: 「常駐worker」に当てはまる用事なら、先に`persistent.sh pick`を実行する(同時に複数あるときは先頭1件だけ)。それ以外は、`herdr tab create --workspace <Worker workspace> --cwd <repository> --no-focus --env MJUN_ORCH_WORKER=1`で開く。worker用のworkspaceがまだ無ければ`herdr workspace create`で作り、IDを`Worker workspace`に書く。
 2. tabのlabelを変え、起動して依頼を送る。worker名は`<orch名>-<slug>` (32文字以内) にする。
 
    ```sh
@@ -117,10 +117,11 @@ shellに戻し(`ctrl+c ctrl+c`)、`Model source`で決める。以後のworker�
 | `stale`                      | `herdr agent prompt <worker> "Rewrite your report at <報告の絶対パス> so that it describes the current state."`を送る。もう一度`stale`なら`missing`と同じ |
 | `missing`                    | `zsh <skill-dir>/scripts/last.sh <run-dir> <slug>`か画面から、どれに当たるかを決める                                                                      |
 
-**それ以外**: `last.sh`を実行し、分からなければ画面を読む。`blocked`の画面は`herdr agent read <worker> --source visible --lines 40`で読み、カーソルの位置を見てから`send-keys`で答える。
+**それ以外**: `last.sh`を実行し、分からなければ画面を読む。`blocked`の画面は`herdr agent read <worker> --source visible --lines 40`で読み、カーソルの位置を見てから`send-keys`で答える(自由入力は選択後に`herdr pane send-text <pane-id> "<回答>"`と`enter`)。
 
-- ユーザーの判断が要れば、tabのlabelを判断待ちにし、`Status=needs-user`にして、判断に要る前提と一緒に聞く。答えはそのままworkerに渡し、`Status=running`に戻す。
+- ユーザーの判断が要れば、tabのlabelを判断待ちにし、`Status=needs-user`にして、判断に要る前提と一緒に聞く。答えはそのままworkerに渡す。
 - workerに文を送るのは`herdr agent prompt`で行う。
+- `NEEDS_CONTEXT`への直接回答、`stale`への書き直し依頼、`blocked`のdialogへの自動応答・回答、`needs-user`からの復帰のいずれでも、受領後に`zsh <skill-dir>/scripts/board.sh set <run-dir> <slug> Status=running`を1回実行する(`Run`と`Report`を更新するため必須)。
 
 ### 停止への対応
 
@@ -159,11 +160,12 @@ zsh <skill-dir>/scripts/relay.sh check <run-dir> <依頼先slug> <依頼元check
 
 ### workerを終わらせる
 
-paneを閉じる前に、必ずagentを終わらせ、shellに戻ったことを`herdr pane process-info --pane <pane-id>`で確かめる。
+paneを閉じる前に、必ずagentを終わらせてshellに戻す。
 
 1. `working`か`blocked`なら`esc`で中断し (opencodeは`esc esc`を1回で送る)、`idle`になるのを待つ。
 2. codexの画面に`background terminal running`があれば、`/stop`を送る。
 3. `/exit`を送る。claudeが`Background work is running`と聞いたら`enter`で答える。
+4. `herdr pane process-info --pane <pane-id>`でshellに戻るまで約10秒待つ。戻らなければ画面を確認し、自動応答できるdialogなら答える。それでも戻らなければ閉じて報告する。
 
 ## ユーザーに報告する
 
@@ -171,7 +173,7 @@ paneを閉じる前に、必ずagentを終わらせ、shellに戻ったことを
 - `needs-user`では質問と前提を、`done`では結果の要点とPRのURLを短く書く。
 - **表と結果は、ターンの最後の応答に書く。** toolを呼ぶ前の発話は、要約されてユーザーに届くことがある。途中で`AskUserQuestion`を使ったターンでも、最後の応答に書く。
 - `zsh <skill-dir>/scripts/board.sh told <run-dir>`は、最後の応答の直前に、`status.sh`に続けて実行する。`status.sh`より先に実行すると、終わったtaskが表から外れる。
-- すべてのtaskが`done`か`needs-user`になったら、個別の報告と表の代わりに、次のまとめを1回出す。modeは続ける。`AskUserQuestion`でターンを終える場合は、質問文の冒頭に完了済みのtaskと下記の**Next**を含める。
+- すべてのtaskが`done`か`needs-user`になったら、個別の報告と表の代わりに、`status.sh`を実行して次のまとめを1回出す。modeは続ける。`AskUserQuestion`でターンを終える場合は、質問文の冒頭に完了済みのtaskと下記の**Next**を含める。
   - **Outcome**: `COMPLETE`か`PARTIAL`
   - **Tasks**: slug、種別、結果 (PRのURL、branch)、懸念と確かめていないこと、報告のパス
   - **Blocked**: `needs-user`のtaskと原因、ユーザーがすること
@@ -226,12 +228,15 @@ zsh <skill-dir>/scripts/board.sh set <run-dir> <slug|-> 'Field=値' ...   # - �
 
 taskごとに決めて書くのは、`Status` (`pending`、`running`、`needs-user`、`done`)、`Told`、`Agent`、`Effort`、`Difficulty`、`Model source`、`Kind`、`Repository`、`Branch`、`Base`、`Blocked by`、`Stops`、`Result`。ほかの項目はscriptが書く。`needs-user`か`done`に変えるときは、`Told=no`にする。
 
+- `Blocked by`: `<slug>, ... | none` (カンマと半角スペース区切り。`tasks.sh`が依存する)
+- `Repository` (先頭の`Repository`と違うときだけ): `<task-repo> (default branch <そのdefault branch>)` (`dispatch.sh`が依存する)
+
 `<run-dir>/memory.md`はworker同士の引き継ぎなので、読み書きしない。
 
 ## modeを終える
 
-1. まとめを出す。
-2. 常駐workerは、確認せずに終わらせて閉じる。ほかにworkerが残っていれば、閉じるかを1回だけ聞き、終わらせてから閉じる。
+1. まとめを出す(先に`status.sh`を実行し、`Next`の未実施提案を取り込む)。
+2. 常駐workerは、`needs-user`のtaskを受けていなければ確認せずに終わらせて閉じる。ほかにworkerが残っていれば、閉じるかを1回だけ聞き、終わらせてから閉じる。
 3. 残したworktreeとbranchを、パスと名前で伝える。
 4. `zsh <skill-dir>/scripts/board.sh set <run-dir> - Ended=now`を実行する。
 5. 自分のtabのlabelから、`<orchの印> `を外す。
