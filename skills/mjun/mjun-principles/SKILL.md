@@ -34,4 +34,4 @@ disable-model-invocation: true
 | [根本原因を直す](principles/fix-root-causes.md)                                              | 不具合を調べるとき、修正結果を報告するとき                 |
 | [振る舞いをテストする](principles/test-behavior-not-implementation.md)                       | テストを書くときや、変更した処理の既存テストを見直すとき   |
 | [数値を説明する](principles/explain-the-number.md)                                           | 高速化に取りかかる前や、計測結果を報告するとき             |
-| [コメントは理由だけを書く](principles/comments-explain-why.md)                               | コメントを書くときや、既存のコメントを残すか決めるとき     |
+| [コメントの要否を決める](principles/comments-explain-why.md)                                 | 関数やテストを追加・変更したとき                           |
