@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # GitHub Issue Update
 
-open issueを点検し、ユーザーが承認した変更だけをGitHubに反映する。
+open issueを点検し、ユーザーが承認した変更だけをGitHubに反映する。`gh`が未認証なら、ユーザーに`gh auth login`の実行を頼んで止まる。
 
 引数は、コメントの言語`language` (既定は`ja`) と、反映する候補の上限`--max <N>` (既定は`100`)。上限を超えるときは、次の候補を上から順に選ぶ。
 

@@ -25,7 +25,7 @@ python3 "<skill-dir>/scripts/collect_sessions.py" --since <YYYY-MM-DD> --until <
 
 ## report.json
 
-`$work_dir/report.json`を次の形で、会話の言語で書く。
+`$work_dir/report.json`を次の形で、会話の言語で書く。対象期間に活動がない項目は`stats`と`sections`の両方から外す。「操作なし」だけの行も作らない。
 
 ```json
 {

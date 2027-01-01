@@ -10,7 +10,7 @@ allowed-tools: Read, Edit, Write, Bash(git:*), Bash(gh:*), Bash(cat:*), Bash(ls:
 
 - 両側の設計が両立しないときは、該当するファイルと両側の違いを示して、どちらにするかをユーザーに聞く。
 - merge commitの1行目は、`merge: resolve conflicts with <branch>`か`merge: <branch>とのコンフリクトを解消`にする。言語はPRか直近のcommitに合わせる。
-- 履歴を書き換えたbranchは、ユーザーに確認してから`--force-with-lease`でpushする。
+- rebaseなどで履歴を書き換えたら、進行中だった操作を終えた場合も、push先と`git push --force-with-lease`を示して実行してよいか尋ねる。承認を得てから実行する。
 
 解消し終えたら、依頼の言語で、次の形で始まる応答を返す。
 

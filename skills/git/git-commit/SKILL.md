@@ -10,7 +10,7 @@ allowed-tools: Bash(git status:*), Bash(git add:*), Bash(git branch:*), Bash(git
 
 stagedの変更があれば、それだけを1コミットにする。無ければ目的ごとに分け、同じファイルや共通の変更に依存する目的は1コミットにまとめる。
 
-メッセージは、引数`language` (`ja`か`en`。既定は`en`) の言語で、次の形に書く。
+メッセージの言語は引数`language` (`ja`、`en`)またはユーザーの指定に従う。指定が無ければ会話の言語にかかわらず英語で書く。
 
 ```text
 <type>: <description>

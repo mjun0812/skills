@@ -10,7 +10,7 @@ PRのコンフリクト、CIの失敗、未対応のレビューの指摘を、�
 
 引数はPR番号。省略すると、現在のbranchのPRを対象にする。PRが無いか、forkのheadへpushできなければ中止する。
 
-1. 前回の作業などで、PRのhead branchの修正が別のworktreeに未commitのまま残っていれば、触れずに中止し、扱いをユーザーに聞く。
+1. `git worktree list`で、元の作業ツリー以外にこのPRの未commitの修正が残っているか調べる。残っていれば中止し、パスとbranch名を示して扱いを聞く。元の作業ツリーだけが編集中なら、PRのhead branchを開いていても、そのまま残して手順2へ進む。
 2. PRのbase側のremoteから`refs/pull/<number>/head`をfetchし、その`FETCH_HEAD`を`git worktree add --detach`でcheckoutする。以降はそのworktreeで作業し、`git push <remote> HEAD:<head branch>`でpushする。forkのPRでは、headのrepositoryのURLへpushする。
 3. 見つかった問題だけを、次の順に、Skill toolで対応するskillを呼んで直す。1つが失敗しても次へ進む。
    1. コンフリクト: `git-fix-conflict`
