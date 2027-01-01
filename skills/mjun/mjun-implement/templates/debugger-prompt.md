@@ -17,7 +17,7 @@
 
 ```
 ## Debug Report
-- ROOT_CAUSE: <1〜2文>
+- ROOT_CAUSE: <1〜2文。性能目標の未達なら、自分で計測し、もっとも遅い関数の中で時間を占める処理の名前と実測値を示す>
 - CATEGORY: MISSING_DEPENDENCY | RUNTIME_MISMATCH | MODULE_FORMAT | CONFIG_GAP | LOGIC_ERROR | CHECK_DEFECT | CONTRACT_CONFLICT | EXTERNAL_DEPENDENCY
 - FIX_PLAN:
   1. <対象ファイルを含む具体的な行動>

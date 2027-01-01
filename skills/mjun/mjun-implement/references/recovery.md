@@ -16,4 +16,4 @@
 
 1. 満たせない完了条件のための書きかけを取り除き、全チェックを通して`commit_checked.sh --remaining <満たせない番号>`でcommitする。通らなければ、commitせずにworktreeとbranchを残す。
 2. Run Logに、`result=partial`と、満たせない理由 (`unmet=`) を書く。briefは`active`のままにする。
-3. 報告では、届かなかった条件と原因を示し、範囲か目標をどう変えるかをユーザーに決めてもらう。
+3. ユーザーに範囲か目標をどう変えるか尋ねる。質問文には未達の条件と`debugger`が確かめた原因を含める。性能の計測値は`kind-perf.md`に従う。

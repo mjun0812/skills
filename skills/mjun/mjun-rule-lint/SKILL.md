@@ -20,8 +20,8 @@ allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion, Bash(ast-grep:*),
 - 規約に例外が書かれていなければ除外する範囲を、既存の違反があれば`error`か`warning`かを、ユーザーに確認する
 - 規約が消えたlintは、ユーザーに確認してから消す
 - 動作確認に使ったファイルは残さない
-- `mjun-implement`が貯めたレビュー指摘は、`zsh <skill-dir>/scripts/backlog.sh list <repo-root> 2`が出すもの (2回以上) だけを対象にする。lintにするか見送ったら、`zsh <skill-dir>/scripts/backlog.sh close <repo-root> <key> <理由>`で閉じる
-- 規約ごとに「判定 (完全・部分・不可) / lintファイル / 動作確認 / 既存違反の件数 / severity」の表で報告する
+- `mjun-implement`が貯めたレビュー指摘は、`zsh <skill-dir>/scripts/backlog.sh list <repo-root> 2`が出すもの(2回以上)だけを対象にする。文章の規約になくても、繰り返し受けた指摘自体を出典にして判定する。lintにするか見送ったら、`zsh <skill-dir>/scripts/backlog.sh close <repo-root> <key> <理由>`で閉じる
+- 規約ごとに「判定(完全・部分・不可) / lintファイル / 動作確認 / 既存違反の件数 / severity」の表で報告する。部分的にしか検出できない規約は、見逃す例を添える
 
 ## `--auto`
 

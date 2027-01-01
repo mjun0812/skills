@@ -1,22 +1,22 @@
 #!/usr/bin/env zsh
 # 受け渡しディレクトリ <run-dir> を作り、SubAgentへ渡すファイルをそろえる。
-# usage: prepare_run.sh [--conditions <file>] <repo-root> <worktree> <source> [<検証コマンド>...]
+# usage: prepare_run.sh [--conditions <file>] [--defer <保留する依頼>] <repo-root> <worktree> <source> [<検証コマンド>...]
 #   <run-dir>: <repo-root>/.mjun/runs/<worktreeのbranch>
-#   標準入力: progress.mdの実装方針に書く文
+#   --defer: 依頼文にだけある追加機能。完了条件から分けてreviewerに渡す
 #   --conditions: 完了条件を1行に1件書いたファイル。<source>に「## 完了条件」のchecklistが無いときに渡す
 #   置くもの:
 #     <role>-prompt.md   手順のテンプレートに、そのroleの原則をつなげたもの
 #     common.md、contract.md (<source>のfrontmatterより後)、kind-<kind>.md
 #     checks.txt、checks.adopted.txt   検証コマンド。1行に1コマンド
-#     progress.md   実装方針、番号を振った完了条件、検査と置き場所、実装の記録
+#     progress.md   保留する依頼、番号を振った完了条件、検査と置き場所、実装の記録
 #     verify.md     verifierに渡す完了条件と置き場所 (確かめる番号は、親が起動promptで指定する)
 # exit: 0 = 作成した、2 = 使い方の誤り
 set -euo pipefail
 
-o_cond=()
-zparseopts -D -E -- -conditions:=o_cond
+o_cond=() defer=()
+zparseopts -D -E -- -conditions:=o_cond -defer:=defer
 (($# >= 3)) || {
-    print -u2 "usage: ${0:t} [--conditions <file>] <repo-root> <worktree> <source> [<検証コマンド>...]"
+    print -u2 "usage: ${0:t} [--conditions <file>] [--defer <保留する依頼>] <repo-root> <worktree> <source> [<検証コマンド>...]"
     exit 2
 }
 repo=${1:A}
@@ -70,10 +70,12 @@ fi
     exit 2
 }
 
-approach="(なし)"
-[[ -t 0 ]] || approach=$(cat)
 {
-    print -r -- "# Progress"$'\n\n'"## 実装方針"$'\n\n'"$approach"$'\n\n'"## 完了条件"$'\n'
+    print -r -- "# Progress"
+    if ((${#defer})); then
+        print -r -- $'\n## 保留する依頼\n\n'"${defer[2]}"
+    fi
+    print -r -- $'\n## 完了条件\n'
     print -r -- "状態は 未 か 済。自動の検査で確かめられない完了条件には review-only を添える。"$'\n'
     for i in {1..${#conditions}}; do
         print -r -- "$i. ${conditions[$i]}"$'\n'"   - 状態: 未"
@@ -103,5 +105,9 @@ approach="(なし)"
 } >"$run/verify.md"
 
 print -r -- "run-dir: $run"
+print -r -- "実装する操作をcontract.mdの本文と照合してください。本文にない追加機能は実装せず、--defer で保留します。"
+if ((${#defer})); then
+    print -r -- "保留する依頼: ${defer[2]}"
+fi
 print -r -- "branch: $branch${kind:+ / kind: $kind}"
 print -r -- "完了条件: ${#conditions}件 / 検証コマンド: ${#@}件"

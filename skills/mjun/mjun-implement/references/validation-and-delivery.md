@@ -4,8 +4,8 @@
 
 1. `verify-author`を起動していれば完了を待ち、`<worktree>-verify`を消す。検証手順を作れていなければ、原因を報告に書いて続ける。
 2. 画面 (GUI、TUI、Web) の表示や操作を述べる完了条件のうち、自動チェックが実物の画面を操作していないものがあれば、`verifier`を起動し、その番号を渡す。無ければ起動しない。
-3. `reviewer`を起動し、`ROUND: 1`と、`<run-dir>/checks/implement/summary.md`、`<run-dir>/mechanical.md`のパスを渡す。`--external-review`では起動せず、「別のagentにレビューさせる」に従う。`--pr-review`でも起動しない。`reviewer`を使わないときは、`mechanical.md`の弱められたテストの候補を親が確かめ、理由の無いものを戻す。
-4. 両方の結果を待つ。`verifier`の結果は`zsh <skill-dir>/scripts/check_verification.sh <worktree> <run-dir> <番号,...>`で確かめ、証拠の無い`PASS`は`INCONCLUSIVE`とみなす。`LEFTOVER_FILES`は親が消す。
+3. 親が新しいSubAgentを`reviewer`として起動し、`ROUND: 1`と、`<run-dir>/checks/implement/summary.md`、`<run-dir>/mechanical.md`のパスを渡す。`--external-review`では代わりに「別のagentにレビューさせる」に従う。`--pr`と`--pr-review`の併用時はPR作成後にbotのレビューを受ける。`reviewer`を使わないときは、`mechanical.md`の弱められたテストの候補を親が確かめ、理由の無いものを戻す。
+4. 起動した各役の結果を待つ。PRのbotに任せる場合を除き、`reviewer`の`## Review Verdict`または`--external-review`の結果を得られなければ、`NO-GO`とし、手順8へ進む。`verifier`の結果は`zsh <skill-dir>/scripts/check_verification.sh <worktree> <run-dir> <番号,...>`で確かめ、証拠の無い`PASS`は`INCONCLUSIVE`とみなす。`LEFTOVER_FILES`は親が消す。
 5. 指摘を親がまとめて直し、全チェック (`<name>`は`review`) を通して`commit_checked.sh`でcommitする。直す前のHEADを控えておく。
    - `FINDINGS`と`FAIL` (動作の誤り): 実装が当然と見ていた誤った前提を1文で書き、その前提を捨てる形に直す。直した後、入力の要素の組み合わせを1つのscriptで生成して変更前の出力と比べ、同じ原因の別の失敗が無いことを確かめる。scriptの実行は1分以内に収める。
    - `FIXES`: 示された場所だけを直す。振る舞いが変わるか、事実に合わない指摘は、直さずに理由を記録する。
@@ -16,9 +16,9 @@
 7. 判定する。
    - `GO`: 全チェックが通り、動作の誤りが無い
    - `MANUAL_VERIFY_REQUIRED`: `GO`と同じで、`INCONCLUSIVE`か`review-only`がある。止まらずに進み、手動で確かめることを報告とPRに書く
-   - `NO-GO`: 収束せずに中止した
-8. briefのRun Logに`review:`の行を足す。`verify=`は、`reviewer <試した入力の件数>`、`external <回数>`、`pr-review`のどれかにする。`verifier`を起動したときは、`verifier=PASS <n>, FAIL <n>, INCONCLUSIVE <n>`も書く。
-9. `.mjun/verify/README.md`があれば、実物の操作で確かめた振る舞いだけを、[機能ファイルの形](../templates/verify-feature.md)で`.mjun/verify/features/`に足し、索引も直す。
+   - `NO-GO`: 必要なレビュー結果を得られなかったか、修正が収束しなかった
+8. briefのRun Logに`review:`の行を足す。結果を得られなかった場合は`validation=NO-GO`と理由を記録し、「3. 片付ける」へ進む。`verify=`は`reviewer <試した入力の件数>`、`external <回数>`、`pr-review`のどれかにする。`verifier`を起動したときは、`verifier=PASS <n>, FAIL <n>, INCONCLUSIVE <n>`も書く。
+9. `.mjun/verify/README.md`があれば、実物の操作で確かめた振る舞いだけを、[機能ファイルの形](../templates/verify-feature.md)で`.mjun/verify/features/`に足し、索引も直す。各機能ファイルには、小機能・到達方法・操作と結果・注意点の4見出しを残す。
 
 ### 別のagentにレビューさせる
 
@@ -32,13 +32,15 @@
 
 ## 2. 選ばれた操作を行う
 
+`NO-GO`ならこの節を飛ばし、worktreeとbranchを残して中止理由を報告する。
+
 1. base branchをfetchし、`git rebase`で取り込む。remoteに同じ名前のbranchがあれば`git merge`にする。conflictは自動で解かず、worktreeとbranchを残して中止し、衝突したファイルを報告する。取り込んだ後に全チェック (`<name>`は`base-sync`) をやり直し、Run Logに`base-sync=<CLEAN | FIXED | CONFLICT>`を足す。直して振る舞いが変わったら、差分を確かめさせる。
 2. `zsh <skill-dir>/scripts/check_internal_ids.sh`を、`diff <base>`と`log <base>..HEAD`で実行し、見つかった言及を消す。
 3. 選ばれた操作を行う。
    - `--no-pr`: 何もしない。
    - `--merge`: メインrepositoryがbase branchをcheckoutしていて未commitの変更が無いときだけ、`git merge --ff-only <branch>`を実行する。pushはしない。できなければ、worktreeとbranchを残して報告する。
    - `--pr`: Skill toolで`github-pr-create`を呼び、`language`に出力言語、`spec`にIssue番号、検証の根拠として`review.log`、レビューの結果、`verifier`の証拠を渡す。作られたPRに`Closes #N`が無いか、`check_internal_ids.sh text`が本文から見つけた言及があれば直す。
-4. `--pr-review`では、次を最大3回繰り返す。
+4. `--pr`と`--pr-review`の併用時は次を最大3回繰り返す。
    1. `zsh <skill-dir>/scripts/review_bot.sh wait <PR URL> <HEADのSHA>`をbackgroundで実行し、終わるのを待つ。
    2. `done 0`なら終える。`running`か`none`なら、レビューが終わっていないことを報告に書いて終える。
    3. `done <n>`なら、Skill toolで`github-resolve-pr-comment`をPR番号付きで呼ぶ。修正は全チェック (`<name>`は`pr-review`) を通してからcommitする。pushした修正が無ければ終える。3回目の修正はbotに見直されていないと報告に書く。
@@ -67,13 +69,13 @@
 
 - Outcome: <COMPLETE | PARTIAL | 中止した理由>
 - Source / Branch / PR: <Issue番号かパス、branch名、PRのURL>
-- 変更概要: <何を変えたか、ファイル数、増減行数>
+- 変更概要: <何を変えたか。バグ修正なら、どの処理がどの条件で誤ったかと直し方。ファイル数、増減行数>
 - Checks: <件数と結果>
-- 完了条件: <満たした件数、満たせなかった番号と原因>
+- 完了条件: <満たした件数、満たせなかった番号と原因。性能目標が未達なら、残り時間を占める関数・処理と実測値。PARTIALなら範囲か目標のどちらをどう変えるか、ユーザーへの質問>
 - レビュー: <周回、直した指摘、試した入力の件数、記録のパス>
 - Validation: <判定、手動で確かめることとその手順、証拠のパス>
 - Base sync: <結果>
-- Follow-ups: <範囲外の懸念、NOTES、見送った指摘と理由。1行に1件>
+- Follow-ups: <実装を見送った追加要求と必要なsourceの更新、範囲外の懸念、NOTES、見送った指摘と理由。1行に1件>
 ```
 
 検証手順、機能マップ、lintを作ったか更新したときは、それも1行ずつ足す。

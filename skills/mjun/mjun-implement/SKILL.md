@@ -1,6 +1,6 @@
 ---
 name: mjun-implement
-description: brief (`.mjun/briefs/`) や設計docのとおりに実装し、PRやmergeまで進める。SubAgentは、名前で指定されたときだけ使う。
+description: brief (`.mjun/briefs/`) や設計docのとおりに実装し、PRやmergeまで進める。SubAgentやworkerがこのスキルを使えるのは、親が`mjun-implement`を名指ししたときだけ。
 allowed-tools: Task, Read, Write, Edit, Glob, Grep, Bash(gh:*), Bash(git:*), Bash(jq:*), Bash(cd:*), Bash(cat:*), Bash(ls:*), Bash(shasum:*), Bash(zsh:*), AskUserQuestion, Skill(git-commit), Skill(github-pr-create), Skill(github-resolve-pr-comment), Skill(mjun-start), Skill(mjun-review-loop)
 ---
 
@@ -12,9 +12,10 @@ briefか設計docを実装し、独立したレビューを通して、選ばれ
 
 ## 守ること
 
-- sourceの本文に無い変更は、依頼文が一緒に求めていても実装しない。sourceは書き換えず、本文の範囲だけをcommitし、追加分は先にsourceの書き直しが要ると伝える。
+- 引き受ける単位はsourceの本文。設計変更の依頼は同じメッセージにあっても次の作業として保留する。
 - コード、テスト名、commit message、PRに、`.mjun/`のパス、完了条件の番号、「briefによると」のような言及を書かない。
-- pushとPR作成は、レビューが終わるまで行わない。破壊的なリセットはしない。
+- 親が独立したレビューを手配する。自己レビューで代用しない。結果を受け取るまでpush、PR作成、mergeは行わない。`--pr`と`--pr-review`を併用するときだけ、先にpushしてPRを作る。
+- 破壊的なリセットはしない。
 
 ## 引数
 
@@ -35,8 +36,9 @@ briefか設計docを実装し、独立したレビューを通して、選ばれ
    - 方針を決める情報が、コードを調べても足りない。足りない項目を挙げる。
    - 本文に、未決の要確認事項が残っている。一覧で示す。
    - `Source: #N`のIssueがclosedになっている。
-3. 実装後の操作が指定されていなければ、`AskUserQuestion`で「PRを作る」「commitで止める」「baseへmergeする」から選んでもらう。GitHubのremoteが無ければ、PRの選択肢を出さない。
-4. 実装方針を短く示し、確認を取らずに進む。
+3. 依頼された機能ごとに、根拠となるcontractの一節を探す。本文にない機能があれば、先にsourceへの追記が必要だと伝え、`prepare_run.sh`の`--defer`にまとめて渡す。sourceは書き換えず、本文の範囲だけを実装してcommitで止める(`--no-pr`)。
+4. 実装後の操作が決まっていなければ、`AskUserQuestion`で「PRを作る」「commitで止める」「baseへmergeする」から選んでもらう。GitHubのremoteが無ければ、PRの選択肢を出さない。
+5. 実装する項目を短く示し、確認を取らずに進む。
 
 コメント、commit、PRは、repositoryで使われている言語で書く。
 
@@ -55,9 +57,7 @@ briefか設計docを実装し、独立したレビューを通して、選ばれ
 実装の前に、受け渡し用のディレクトリ`<run-dir>` (`<repo-root>/.mjun/runs/<branch>/`) を作る。
 
 ```bash
-zsh <skill-dir>/scripts/prepare_run.sh <repo-root> <worktree> <source> <検証コマンド>... <<'EOF'
-<実装方針>
-EOF
+zsh <skill-dir>/scripts/prepare_run.sh [--defer "<本文にない依頼>"] <repo-root> <worktree> <source> <検証コマンド>...
 ```
 
 - `<検証コマンド>`は、repositoryの自動化から拾ったtest、lint、build、smokeのコマンド。`.mjun/lint/`があれば、`zsh <skill-dir>/../mjun-rule-lint/scripts/run_local_lint.sh <worktree> <base>`も渡す。
@@ -82,7 +82,7 @@ mjun-implementの<role>として作業する。役割と手順は <run-dir>/<rol
 2. 実装しながら、完了条件ごとの検証コマンドを`<run-dir>/checks.txt`の末尾に足す。`# <完了条件の番号>` (複数なら`# 3, 4`) の行のすぐ次に、1行でコマンドを書く。
    - 自動で確かめられない完了条件は`review-only`とし、理由、満たしているコード、手動で確かめる方法を控える。
    - 変更するファイルが`AGENTS.md`や`CLAUDE.md`の規約に反していれば、振る舞いを変えない範囲で直す。
-   - contractと現実が矛盾するか、範囲外の変更が要るときは、回避策を取らず、[references/recovery.md](references/recovery.md)に従うか、ユーザーに聞く。
+   - 完了条件を満たすために範囲外の変更が必要なら、[references/recovery.md](references/recovery.md)に従い、`debugger`に原因を確かめさせてからユーザーに聞く。
 3. 次を実行する。以降、これを**全チェック**と呼ぶ。`<name>`は`implement`にする。
 
    ```bash
@@ -91,10 +91,10 @@ mjun-implementの<role>として作業する。役割と手順は <run-dir>/<rol
 
    - 終了コード1: 失敗したログを読んで直す。変更と無関係なテストが落ち、単独では通るなら、flakyとして記録して進む。
    - 終了コード3: 検証コマンドの無い完了条件が`review-only`だけで、消えたチェックに完了条件上の理由があれば進む。そうでなければ`checks.txt`を補う。期待値を実装に合わせて弱めない。
-   - 同じ原因で2回直しても通らないか、完了条件を満たせなければ、[references/recovery.md](references/recovery.md)に従う。
+   - 同じ原因で2回直しても通らないか、完了条件を満たせなければ、[references/recovery.md](references/recovery.md)の手順で新しいSubAgentに原因を調べさせる。範囲外の処理が原因と見えるときも、`PARTIAL`を決める前に調べる。
 
 4. `<run-dir>/progress.md`の`## 実装の記録`に、レビューする人に要ることを書く: `kind-<kind>.md`が求める証拠、`review-only`の内容、変えたチェックとその理由、範囲外で見つけた懸念。
-5. commit messageを`<run-dir>/commit-message.txt`に書き、commitする。本文には、複数の案から選んだ判断ごとに (sourceで決まっていたものも含む)、採らなかった案と理由を書く。一緒に直した規約違反も書く。
+5. `<run-dir>/commit-message.txt`にcommit messageを書く。sourceで決まっていた判断も含め、本文に「採らなかった案」と「採ると何が困るか」を対で書く。バグ修正なら原因の処理と発生条件を示す。一緒に直した規約違反も書いてcommitする。
 
    ```bash
    zsh <skill-dir>/scripts/commit_checked.sh [--review-only <番号,...>] <worktree> <run-dir> <run-dir>/commit-message.txt
@@ -110,4 +110,4 @@ mjun-implementの<role>として作業する。役割と手順は <run-dir>/<rol
 
 ## 4. レビューから片付けまで
 
-[references/validation-and-delivery.md](references/validation-and-delivery.md)を読み、レビュー、選ばれた操作、報告、片付けまで行う。途中で終えるときも、報告と片付けは行う。
+[references/validation-and-delivery.md](references/validation-and-delivery.md)を読み、レビュー、選ばれた操作、報告、片付けまで行う。途中で終えるときも、報告と片付けは行う。最終報告には`git diff --shortstat <base>...HEAD`で確認した変更規模、見送った要求と理由、未検証の項目を人が確かめる手順を含める。
