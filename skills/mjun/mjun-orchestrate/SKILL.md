@@ -94,7 +94,7 @@ worker 1体に1回で任せられる単位に分け、`board.sh add`でboardに�
 
 ### 起動の失敗、利用上限、認証切れ
 
-shellに戻し (`ctrl+c ctrl+c`)、`Model source`で決める。
+shellに戻し(`ctrl+c ctrl+c`)、`Model source`で決める。以後のworkerに対する一括指定は`fixed`なので、利用上限に達したら同じworktreeで次の種別を起動する。
 
 - `auto`: 切り替えずに、モデル名と原因を伝えて`needs-user`にする。
 - `default`、`fixed`: 失敗した種別を飛ばし、`claude`、`codex`、`opencode`の順で次を既定のモデルで起動する。`Agent`、`Effort=`、`Model source=default`をboardに書き、切り替えたことを伝える。
@@ -131,7 +131,7 @@ shellに戻っているか`unknown`が続くなら、`Stops`を1増やす。
 
 ### 別のagentへの中継
 
-報告が`NEEDS_AGENT`のとき、次をすべて満たせば、`## Request`を別のworkerに渡す。満たさなければ依頼元を`needs-user`にし、要旨を伝える。
+報告が`NEEDS_AGENT`のとき、次をすべて満たせば、`## Request`を別のworkerに渡す。満たさなければ依頼元だけを`needs-user`にする。質問するとターンが終わる環境では、並行している別の中継を結果の返却と片付けまで進めてから聞く。質問文にはどのworkerが誰にどのファイルやbranchの変更を頼もうとしたかを書く。
 
 - 依頼元のtaskの依頼文が、別のagentへの依頼か、それを行うskillを求めている。
 - `## Request`が、ファイルの変更、commit、push、merge、外部への投稿を求めていない。
@@ -149,7 +149,7 @@ zsh <skill-dir>/scripts/relay.sh check <run-dir> <依頼先slug> <依頼元check
 
 ## 5. 片付けて次へ進む
 
-1. PRのURL、branch、`## Next`、懸念、確かめていないことを`Result`に書く。
+1. PRのURL、branch、懸念、確かめていないことを`Result`に書く。`## Next`は`status.sh`が未実施の提案として担当者と一緒に出す。
 2. workerを片付ける。
    - 常駐workerのtask: `persistent.sh release`を実行する。`not-cleared`なら、`Persistent worker`の記録を消し、`tab`と同じように片付ける。
    - `tab`: 「workerを終わらせる」の後に、tabを閉じる。
@@ -171,13 +171,12 @@ paneを閉じる前に、必ずagentを終わらせ、shellに戻ったことを
 - `needs-user`では質問と前提を、`done`では結果の要点とPRのURLを短く書く。
 - **表と結果は、ターンの最後の応答に書く。** toolを呼ぶ前の発話は、要約されてユーザーに届くことがある。途中で`AskUserQuestion`を使ったターンでも、最後の応答に書く。
 - `zsh <skill-dir>/scripts/board.sh told <run-dir>`は、最後の応答の直前に、`status.sh`に続けて実行する。`status.sh`より先に実行すると、終わったtaskが表から外れる。
-- すべてのtaskが`done`か`needs-user`になったら、個別の報告と表の代わりに、次のまとめを1回出す。modeは続ける。
+- すべてのtaskが`done`か`needs-user`になったら、個別の報告と表の代わりに、次のまとめを1回出す。modeは続ける。`AskUserQuestion`でターンを終える場合は、質問文の冒頭に完了済みのtaskと下記の**Next**を含める。
   - **Outcome**: `COMPLETE`か`PARTIAL`
   - **Tasks**: slug、種別、結果 (PRのURL、branch)、懸念と確かめていないこと、報告のパス
   - **Blocked**: `needs-user`のtaskと原因、ユーザーがすること
   - **Workers**: 残っているworkerとpane
-  - **Next**: 報告の`## Next`の提案 (実行していないと書く)
-  - **ユーザーにしかできないこと**: PRのmerge、判断、branchの削除を、リンクかコマンドを付けて1行に1件。積んだPRにはmergeの順を添える
+  - **Next**には`status.sh`が表の下に出した提案を「担当はユーザー、未実施」の部分も含めて転記し、該当するPRへのリンクやコマンドを添える。積んだPRにはmergeの順を書く。
 
 mode中の発言は、次のように扱う。
 

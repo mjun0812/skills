@@ -11,7 +11,7 @@ disable-model-invocation: true
 
 ## 1. sessionを決める
 
-引数のsession IDを使う。無ければ、次の表のreferenceにある「sessionの一覧」で、自分以外のagentが現在のrepository (`git worktree list`に出るどれかのpath) で作業したsessionを集め、更新の新しい順に`AskUserQuestion`で選んでもらう。
+引数にsession IDがあれば、それを使う。無ければ、実行中のagentと同じ種類を候補から外す(Codexで実行中ならほかのCodexのsessionも除く)。残りのagentについて次の表のreferenceの「sessionの一覧」を使い、`git worktree list`に出る全checkoutのsessionを集める。agentごとの一覧を合わせて更新日時を同じタイムゾーンで比較し、新しい順に並べてから`AskUserQuestion`で選んでもらう。
 
 | agent                 | ログの場所                                                                                                   | reference                                              |
 | --------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------ |
@@ -32,7 +32,7 @@ disable-model-invocation: true
 
 `sqlite3`が`unable to open database file`になり、DBの隣に`<DBのファイル名>-wal`が無いときだけ、pathを`"file:$HOME/...?immutable=1"`の形に替えて開く。`-wal`があるときに使うと、最後の記録が抜ける。
 
-結果を[references/resumed-session-template.md](references/resumed-session-template.md)の書式で、`<root>/.ai-handoff/resumed-session-<session_id>.md`に保存する。`<root>`は、引き継ぎ元が別のworktreeで作業していても、自分が起動されたcheckoutのrootにする。同じsessionのメモがあれば、確認せずに更新する。secretやtokenは、メモにも発話にも書かない。
+[references/resumed-session-template.md](references/resumed-session-template.md)を読み、見出しの文言と順序を保って各欄を埋める。分からない欄は「不明」と書き、`<root>/.ai-handoff/resumed-session-<session_id>.md`に保存する。引き継ぎ元が別のworktreeでも、`<root>`には自分が起動されたcheckoutのrootを使う。同じsessionのメモがあれば、確認せずに更新する。メモと発話にsecretやtokenを含めない。
 
 ## 3. 報告して続ける
 
