@@ -10,11 +10,11 @@
 - 半分は、語や題材が重なるが、別のskillか、どのskillも要らない場面にする。
 - 場面ごとに、期待するskill名か「なし」を決める。
 
-場面と期待をユーザーに示し、`AskUserQuestion`で「この場面で実行する」か「場面を直す」かを確認する。同じ会話での再テストでは、確認済みの場面をそのまま使う。
+全件の場面と期待するskillをチャット本文の表にしてから、`AskUserQuestion`で「この場面で実行する」か「場面を直す」かを確認する。同じ会話での再テストでは、確認済みの場面をそのまま使う。
 
 ## 模擬の選択を実行する
 
-次のpromptを、対象のskillを使うagentと同じモデルのsubagent 5つに、並列に渡す。
+今のsessionで、対象のskillを使うagentと同じモデルのsubagentを5つ並列に起動する。全員に、確認済みの場面を入れた同じpromptを渡す。
 
 ```text
 あなたはcoding agentで、次のskillが使える (名前: description)。skillは、descriptionから今の作業に合うと判断したときだけ読み込む。
@@ -29,7 +29,7 @@
 2. ...
 ```
 
-別のclientでも、同じpromptを標準入力から渡して試す。自分がClaude Codeなら`codex exec --sandbox read-only --ephemeral --skip-git-repo-check --json -`、Codexなら`claude -p --tools "" --disable-slash-commands --strict-mcp-config --no-session-persistence --output-format json`を使う。1回目が通ったら、残りの4回を並列に実行する。コマンドが無いか認証に失敗したら省き、理由を報告に書く。
+別のclientでも、同じpromptを標準入力から渡して試す。自分がClaude Codeなら`codex exec --sandbox read-only --ephemeral --skip-git-repo-check --json -`、Codexなら`claude -p --tools "" --disable-slash-commands --strict-mcp-config --no-session-persistence --output-format json`を使う。1回目が通ったら、残りの4回を並列に実行する。コマンドが無いか認証に失敗したら、該当するclientの試行だけを省き、理由を報告に書く。
 
 すべてのclientで、すべての場面が5回のうち4回以上期待どおりなら合格にする。3回以下の場面は、descriptionの問題として、選んだ理由の引用と、その語句の修正案を添えて報告する。
 
