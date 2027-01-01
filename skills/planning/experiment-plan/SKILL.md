@@ -10,13 +10,13 @@ disable-model-invocation: true
 
 ## 決める
 
-コードと資料を調べても分からないことを、`AskUserQuestion`で1回に1問ずつ聞く。推奨する選択肢を先頭に置き、その説明に推奨する理由を書く。仮説は、どの数値が、何と比べて、どうなれば支持とするかまで決める。
+コードと資料を調べても分からないことを、`AskUserQuestion`で1回に1問ずつ聞く。指標の選択と許容値の指定など、別々に答えられる質問は回を分ける。推奨する選択肢を先頭に置き、その説明に推奨する理由を書く。仮説を立てるときは、どの数値が、何と比べて、どうなれば支持とするかまで決める。
 
-決まったことをまとめて示し、承認を得てから保存する。まとめを直したら、もう一度承認を得る。
+決まったことをまとめて示し、承認を得てから保存する。判断を任された項目は採用する値をまとめに含める。保存の承認が曖昧な場合や、まとめを直した場合は、もう一度確認する。
 
 ## 保存する
 
-[templates/template_experiment_plan.md](templates/template_experiment_plan.md)をもとに、`.mjun/experiments/YYYYMMDD_<slug>.md`を作る。日付は作成日にする。
+[templates/template_experiment_plan.md](templates/template_experiment_plan.md)をもとに、`.mjun/experiments/YYYYMMDD_<slug>.md`を作る。作成日は`date +%Y%m%d`で確かめる。
 
 - `Status`は`planning`か`in-progress`にする。
 - `## 実験結果`から後は見出しだけを残す。それより前の、該当しない欄は消す。
@@ -25,4 +25,4 @@ disable-model-invocation: true
 - 仮説などの番号をほかの節で使うときは、「H1: 弱教師強化」のように名前を添える。
 - 保存前に、目次を本文に残した`##`の見出しだけで順に作り直す。
 
-`oxfmt`があれば計画書を整形し、パス、目的、仮説を報告する。
+`oxfmt`があれば計画書を整形する。保存や保存済みの確認を報告するときは「〈目的〉を調べる計画を〈パス〉に保存した。〈判定条件〉なら〈仮説〉を支持する」の形で伝える。
