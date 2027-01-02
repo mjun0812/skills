@@ -130,11 +130,10 @@ apm update
 
 ### [research](skills/research)
 
-| skill                                                       | auto-invoke | 説明                                                                |
-| ----------------------------------------------------------- | :---------: | ------------------------------------------------------------------- |
-| [mjun-research](skills/research/mjun-research/README_ja.md) |      ○      | 日英の公開資料を調べて主張を検証し、根拠と出典を示す                |
-| [wiki-eval](skills/research/wiki-eval/README_ja.md)         |      ○      | 知識ベースの質問応答を評価し、回答の根拠と判定理由を示す            |
-| [x-read](skills/research/x-read/README_ja.md)               |      ○      | Xの投稿をURLから無料で読み、検索とブックマークの取得だけX APIを使う |
+| skill                                               | auto-invoke | 説明                                                                |
+| --------------------------------------------------- | :---------: | ------------------------------------------------------------------- |
+| [wiki-eval](skills/research/wiki-eval/README_ja.md) |      ○      | 知識ベースの質問応答を評価し、回答の根拠と判定理由を示す            |
+| [x-read](skills/research/x-read/README_ja.md)       |      ○      | Xの投稿をURLから無料で読み、検索とブックマークの取得だけX APIを使う |
 
 ### [review](skills/review)
 
@@ -145,7 +144,9 @@ apm update
 
 ### [mjun](skills/mjun)
 
-依頼の振り分けからbriefの作成、実装、検証までをつなぐ開発フローの一式。作業用の文書は、利用先repositoryの`.mjun/`に置く。互いのファイルを相対パスで読むため、7つをまとめてinstallする。
+#### 開発フロー
+
+依頼の振り分けからbriefの作成、実装、検証までを担う。以下の7つは互いのファイルを相対パスで読むため、まとめてインストールする。作業用の文書は利用先リポジトリの`.mjun/`に置く。
 
 | skill                                                         | auto-invoke | 説明                                                                                                              |
 | ------------------------------------------------------------- | :---------: | ----------------------------------------------------------------------------------------------------------------- |
@@ -154,10 +155,19 @@ apm update
 | [mjun-implement](skills/mjun/mjun-implement/README_ja.md)     |      ○      | briefや設計docを、実装からcommit、PR作成まで進める                                                                |
 | [mjun-orchestrate](skills/mjun/mjun-orchestrate/README_ja.md) |      ×      | HerdrかRexのpaneで複数のworker agentを動かし、ユーザーの代わりに依頼と応答を行う                                  |
 | [mjun-review-loop](skills/mjun/mjun-review-loop/README_ja.md) |      ○      | 別のagentのレビューと修正を、指摘がなくなるまで繰り返す                                                           |
-| [mjun-principles](skills/mjun/mjun-principles/README_ja.md)   |      ×      | mjun-*のskillが共有する、コードの書き方と作業の進め方の原則と索引。ほかのmjun-*のskillが読む                      |
+| [mjun-principles](skills/mjun/mjun-principles/README_ja.md)   |      ×      | 開発フローで共有する、コードの書き方と作業の進め方の原則と索引                                                    |
 | [mjun-rule-lint](skills/mjun/mjun-rule-lint/README_ja.md)     |      ○      | 文章で書かれたコード規約を、repositoryに含めないlocalのlintに変換する                                             |
 
 [`mjun-principles`の原則](skills/mjun/mjun-principles/principles/)は[cursor/plugins](https://github.com/cursor/plugins)のpstack(MIT License)を元にしている。
+
+#### 単独で使えるスキル
+
+| skill                                                     | auto-invoke | 説明                                                                                    |
+| --------------------------------------------------------- | :---------: | --------------------------------------------------------------------------------------- |
+| [mjun-research](skills/mjun/mjun-research/README_ja.md)   |      ○      | 日英の公開資料を調べて主張を検証し、根拠と出典を示す                                    |
+| [mjun-ui-design](skills/mjun/mjun-ui-design/README_ja.md) |      ×      | UIやWebページのdesign規範と、mjunの好みをまとめた索引。当てはまるものを読んで画面を作る |
+
+`mjun-ui-design` のdesign規範は、[shadcn/ui](https://ui.shadcn.com)を参考にした。
 
 ### [prompts](skills/prompts)
 
@@ -179,14 +189,6 @@ apm update
 | skill                                                            | auto-invoke | 説明                                                     |
 | ---------------------------------------------------------------- | :---------: | -------------------------------------------------------- |
 | [japanese-writing](skills/writing/japanese-writing/README_ja.md) |      ○      | 日本語の文章を、文書の種類に合った規範で書く、または直す |
-
-### [design](skills/design)
-
-| skill                                                       | auto-invoke | 説明                                                                                    |
-| ----------------------------------------------------------- | :---------: | --------------------------------------------------------------------------------------- |
-| [mjun-ui-design](skills/design/mjun-ui-design/README_ja.md) |      ×      | UIやWebページのdesign規範と、mjunの好みをまとめた索引。当てはまるものを読んで画面を作る |
-
-`mjun-ui-design` のdesign規範は、[shadcn/ui](https://ui.shadcn.com)を参考にした。
 
 ### [docs](skills/docs)
 

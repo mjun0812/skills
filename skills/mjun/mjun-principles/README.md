@@ -2,7 +2,7 @@
 
 [日本語](README_ja.md)
 
-The mjun-* skills share principles for writing code and carrying out tasks. Each principle has its own file in [`principles/`](principles/). The index in [`SKILL.md`](SKILL.md) explains when to read each one.
+The development workflow skills share principles for writing code and carrying out tasks. Each principle has its own file in [`principles/`](principles/). The index in [`SKILL.md`](SKILL.md) explains when to read each one.
 
 ## Usage
 

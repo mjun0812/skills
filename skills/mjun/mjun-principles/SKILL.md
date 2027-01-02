@@ -1,6 +1,6 @@
 ---
 name: mjun-principles
-description: mjun-*のskillが共有する、コードの書き方と作業の進め方の原則。名前で指定されたときだけ使う。
+description: 開発フローで共有する、コードの書き方と作業の進め方の原則。名前で指定されたときだけ使う。
 disable-model-invocation: true
 ---
 
