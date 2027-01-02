@@ -130,11 +130,10 @@ Skills marked × in the `auto-invoke` column run only when the user names them.
 
 ### [research](skills/research)
 
-| skill                                          | auto-invoke | Description                                                                           |
-| ---------------------------------------------- | :---------: | ------------------------------------------------------------------------------------- |
-| [mjun-research](skills/research/mjun-research) |      ○      | Verify claims against public sources in English and Japanese and cite the evidence    |
-| [wiki-eval](skills/research/wiki-eval)         |      ○      | Evaluate answers against a knowledge base and report evidence for each verdict        |
-| [x-read](skills/research/x-read)               |      ○      | Read X posts from their URL for free, and use the X API only for search and bookmarks |
+| skill                                  | auto-invoke | Description                                                                           |
+| -------------------------------------- | :---------: | ------------------------------------------------------------------------------------- |
+| [wiki-eval](skills/research/wiki-eval) |      ○      | Evaluate answers against a knowledge base and report evidence for each verdict        |
+| [x-read](skills/research/x-read)       |      ○      | Read X posts from their URL for free, and use the X API only for search and bookmarks |
 
 ### [review](skills/review)
 
@@ -145,7 +144,9 @@ Skills marked × in the `auto-invoke` column run only when the user names them.
 
 ### [mjun](skills/mjun)
 
-A development flow that connects routing a request, writing a brief, implementing it, and verifying it. Working documents live under `.mjun/` in the target repository. The skills read each other's files by relative path, so install all seven together.
+#### Development workflow
+
+These seven skills cover request routing, brief creation, implementation, and verification. Install them together because they read each other’s files by relative path. Working documents live under `.mjun/` in the target repository.
 
 | skill                                            | auto-invoke | Description                                                                                                                                     |
 | ------------------------------------------------ | :---------: | ----------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -154,10 +155,19 @@ A development flow that connects routing a request, writing a brief, implementin
 | [mjun-implement](skills/mjun/mjun-implement)     |      ○      | Carry a brief or design doc from implementation through commit and PR creation                                                                  |
 | [mjun-orchestrate](skills/mjun/mjun-orchestrate) |      ×      | Drive several worker agents in Herdr or Rex panes, sending requests and answering on the user's behalf                                          |
 | [mjun-review-loop](skills/mjun/mjun-review-loop) |      ○      | Repeat another agent's review and the fixes until no findings remain                                                                            |
-| [mjun-principles](skills/mjun/mjun-principles)   |      ×      | Hold the principles for writing code and running work that the mjun-* skills share, with their index; read by the other mjun-* skills           |
+| [mjun-principles](skills/mjun/mjun-principles)   |      ×      | Index the principles for writing code and carrying out tasks in the development workflow                                                        |
 | [mjun-rule-lint](skills/mjun/mjun-rule-lint)     |      ○      | Turn written code conventions into local lints that stay out of the repository                                                                  |
 
 The [principles in `mjun-principles`](skills/mjun/mjun-principles/principles/) are based on pstack in [cursor/plugins](https://github.com/cursor/plugins) (MIT License).
+
+#### Standalone skills
+
+| skill                                        | auto-invoke | Description                                                                                            |
+| -------------------------------------------- | :---------: | ------------------------------------------------------------------------------------------------------ |
+| [mjun-research](skills/mjun/mjun-research)   |      ○      | Verify claims against public sources in English and Japanese and cite the evidence                     |
+| [mjun-ui-design](skills/mjun/mjun-ui-design) |      ×      | Hold mjun's design rules and preferences for UIs and web pages, with an index of when each one applies |
+
+The design rules of `mjun-ui-design` are inspired by [shadcn/ui](https://ui.shadcn.com).
 
 ### [prompts](skills/prompts)
 
@@ -179,14 +189,6 @@ The `prune-test` skill is based on [catnose's post](https://x.com/catnose99/stat
 | skill                                               | auto-invoke | Description                                                                |
 | --------------------------------------------------- | :---------: | -------------------------------------------------------------------------- |
 | [japanese-writing](skills/writing/japanese-writing) |      ○      | Write or revise Japanese prose under rules chosen for the kind of document |
-
-### [design](skills/design)
-
-| skill                                          | auto-invoke | Description                                                                                            |
-| ---------------------------------------------- | :---------: | ------------------------------------------------------------------------------------------------------ |
-| [mjun-ui-design](skills/design/mjun-ui-design) |      ×      | Hold mjun's design rules and preferences for UIs and web pages, with an index of when each one applies |
-
-The design rules of `mjun-ui-design` are inspired by [shadcn/ui](https://ui.shadcn.com).
 
 ### [docs](skills/docs)
 

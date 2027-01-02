@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-mjun-*のskillが共有するコードの書き方と作業の進め方の原則を、[`principles/`](principles/)に1原則1ファイルで置く。[`SKILL.md`](SKILL.md)の索引に、各原則をいつ読むかを記載する。
+開発フローで共有するコードの書き方と作業の進め方の原則を、[`principles/`](principles/)に1原則1ファイルで置く。[`SKILL.md`](SKILL.md)の索引に、各原則をいつ読むかを記載する。
 
 ## 使い方
 

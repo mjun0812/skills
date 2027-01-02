@@ -1,6 +1,6 @@
 interface:
   display_name: "mjun-principles"
-  short_description: "mjun-*のskillが共有する、コードの書き方と作業の進め方の原則"
+  short_description: "開発フローで共有する、コードの書き方と作業の進め方の原則"
   default_prompt: "$mjun-principles の原則に従って、この作業を進めてください。"
 
 policy:
