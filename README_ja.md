@@ -112,15 +112,15 @@ apm update
 | [github-pr-fix](skills/github/github-pr-fix/README_ja.md)                         |      ○      | PRの全問題 (コンフリクト、CI失敗、レビューコメント) を検出してworktree内で修正する         |
 | [github-pr-review](skills/github/github-pr-review/README_ja.md)                   |      ○      | Finder/Verifier SubAgentでPRのコードレビューを行い、レポートとインラインコメントを投稿する |
 | [github-resolve-pr-comment](skills/github/github-resolve-pr-comment/README_ja.md) |      ○      | PRのレビューコメントを確認し、対応・返信する                                               |
-| [work-report](skills/github/work-report/README_ja.md)                             |      ×      | 期間内のPR・Issue・レビューとエージェントとの会話を集計し、HTMLの作業報告にする            |
 
 `github-pr-create` は[mattpocock/skillsの`pr` skill](https://github.com/mattpocock/skills/tree/main/skills/engineering/pr)を参考にした。
 
-### [delegation](skills/delegation)
+### [agents](skills/agents)
 
-| skill                                                                   | auto-invoke | 説明                                                          |
-| ----------------------------------------------------------------------- | :---------: | ------------------------------------------------------------- |
-| [resume-other-agent](skills/delegation/resume-other-agent/README_ja.md) |      ×      | 別のcoding agentのsession logから直前作業を復元してresumeする |
+| skill                                                               | auto-invoke | 説明                                                                                               |
+| ------------------------------------------------------------------- | :---------: | -------------------------------------------------------------------------------------------------- |
+| [resume-other-agent](skills/agents/resume-other-agent/README_ja.md) |      ×      | 別のcoding agentのsession logから直前作業を復元してresumeする                                      |
+| [writing-skills](skills/agents/writing-skills/README_ja.md)         |      ○      | skillを作成・編集・レビューする。skillなしとskillありでsubagentに実行させ、agentが従うかを確かめる |
 
 ### [planning](skills/planning)
 
@@ -132,10 +132,11 @@ apm update
 
 ### [research](skills/research)
 
-| skill                                                       | auto-invoke | 説明                                                     |
-| ----------------------------------------------------------- | :---------: | -------------------------------------------------------- |
-| [mjun-research](skills/research/mjun-research/README_ja.md) |      ○      | 日英の公開資料を調べて主張を検証し、根拠と出典を示す     |
-| [wiki-eval](skills/research/wiki-eval/README_ja.md)         |      ○      | 知識ベースの質問応答を評価し、回答の根拠と判定理由を示す |
+| skill                                                       | auto-invoke | 説明                                                                |
+| ----------------------------------------------------------- | :---------: | ------------------------------------------------------------------- |
+| [mjun-research](skills/research/mjun-research/README_ja.md) |      ○      | 日英の公開資料を調べて主張を検証し、根拠と出典を示す                |
+| [wiki-eval](skills/research/wiki-eval/README_ja.md)         |      ○      | 知識ベースの質問応答を評価し、回答の根拠と判定理由を示す            |
+| [x-read](skills/research/x-read/README_ja.md)               |      ○      | Xの投稿をURLから無料で読み、検索とブックマークの取得だけX APIを使う |
 
 ### [review](skills/review)
 
@@ -175,12 +176,6 @@ apm update
 
 `prune-test` skillは、[catnose氏の投稿](https://x.com/catnose99/status/2098238001403113924)を元に作成。
 
-### [agent-skill](skills/agent-skill)
-
-| skill                                                            | auto-invoke | 説明                                                                                               |
-| ---------------------------------------------------------------- | :---------: | -------------------------------------------------------------------------------------------------- |
-| [writing-skills](skills/agent-skill/writing-skills/README_ja.md) |      ○      | skillを作成・編集・レビューする。skillなしとskillありでsubagentに実行させ、agentが従うかを確かめる |
-
 ### [writing](skills/writing)
 
 | skill                                                                            | auto-invoke | 説明                                                     |
@@ -206,11 +201,12 @@ apm update
 
 ### [docs](skills/docs)
 
-| skill                                         | auto-invoke | 説明                                                                             |
-| --------------------------------------------- | :---------: | -------------------------------------------------------------------------------- |
-| [doc-sync](skills/docs/doc-sync/README_ja.md) |      ×      | ドキュメントと実装の乖離を検出して更新する                                       |
-| [exhtml](skills/docs/exhtml/README_ja.md)     |      ○      | 概念や仕組みを、用語集・図・ダーク/ライト切替付きの1枚のHTMLで解説する           |
-| [flowhtml](skills/docs/flowhtml/README_ja.md) |      ○      | アプリの画面UIを再現し、画面遷移をFigma/Miro風の無限キャンバスHTMLとして作成する |
+| skill                                               | auto-invoke | 説明                                                                             |
+| --------------------------------------------------- | :---------: | -------------------------------------------------------------------------------- |
+| [doc-sync](skills/docs/doc-sync/README_ja.md)       |      ×      | ドキュメントと実装の乖離を検出して更新する                                       |
+| [exhtml](skills/docs/exhtml/README_ja.md)           |      ○      | 概念や仕組みを、用語集・図・ダーク/ライト切替付きの1枚のHTMLで解説する           |
+| [flowhtml](skills/docs/flowhtml/README_ja.md)       |      ○      | アプリの画面UIを再現し、画面遷移をFigma/Miro風の無限キャンバスHTMLとして作成する |
+| [work-report](skills/docs/work-report/README_ja.md) |      ×      | 期間内のPR・Issue・レビューとエージェントとの会話を集計し、HTMLの作業報告にする  |
 
 ### [tools](skills/tools)
 
@@ -219,7 +215,6 @@ apm update
 | [duckdb](skills/tools/duckdb/README_ja.md)                     |      ○      | レコード型のデータファイルを、DuckDB CLIでschemaを確かめてから集計・変換する |
 | [ghostty-control](skills/tools/ghostty-control/README_ja.md)   |      ○      | macOSのGhosttyのwindow・tab・terminalをAppleScriptで操作する                 |
 | [terminal-browser](skills/tools/terminal-browser/README_ja.md) |      ○      | terminal-browserでページをターミナルのpaneに表示し、開いているタブを操作する |
-| [x-read](skills/tools/x-read/README_ja.md)                     |      ○      | Xの投稿をURLから無料で読み、検索とブックマークの取得だけX APIを使う          |
 
 ### Skill's Dependencies
 
@@ -254,9 +249,10 @@ flowchart LR
 | `github-pr-fix`             | `git`, `gh`, `jq`                                    | -                                 |
 | `github-pr-review`          | `git`, `gh`, `jq`, `python3`                         | -                                 |
 | `github-resolve-pr-comment` | `git`, `gh`, `jq`                                    | -                                 |
-| `work-report`               | `git`, `gh`, `jq`, `python3` (3.11+)                 | -                                 |
 | `resume-other-agent`        | `git`, `rg`, `jq`                                    | `sqlite3`, `lsof`, `zstd`         |
+| `writing-skills`            | -                                                    | `claude` CLI, `codex` CLI, `git`  |
 | `experiment-plan`           | -                                                    | `oxfmt`                           |
+| `x-read`                    | `curl`, `jq`                                         | `xurl` (検索とブックマークの取得) |
 | `self-review`               | `git`, `gh`, `jq`                                    | `hunk`, `herdr`                   |
 | `snapshot-review`           | `git`                                                | -                                 |
 | `mjun-start`                | `git`, `gh`, `zsh`                                   | -                                 |
@@ -265,14 +261,13 @@ flowchart LR
 | `mjun-review-loop`          | `git`, `gh`, `zsh`                                   | `herdr`か`rex`, `jq`              |
 | `mjun-principles`           | -                                                    | -                                 |
 | `mjun-rule-lint`            | `ast-grep`, `git`, `zsh`                             | -                                 |
-| `writing-skills`            | -                                                    | `claude` CLI, `codex` CLI, `git`  |
 | `mjun-ui-design`            | -                                                    | -                                 |
 | `exhtml`                    | `python3`                                            | -                                 |
 | `flowhtml`                  | `python3`                                            | -                                 |
+| `work-report`               | `git`, `gh`, `jq`, `python3` (3.11+)                 | -                                 |
 | `duckdb`                    | `duckdb` CLI (1.5+)                                  | -                                 |
 | `ghostty-control`           | macOS, Ghostty (1.4+)                                | -                                 |
 | `terminal-browser`          | `terminal-browser` CLI, kitty graphics対応のterminal | -                                 |
-| `x-read`                    | `curl`, `jq`                                         | `xurl` (検索とブックマークの取得) |
 
 ## ローカルでのテスト
 

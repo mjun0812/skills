@@ -112,15 +112,15 @@ Skills marked × in the `auto-invoke` column run only when the user names them.
 | [github-pr-fix](skills/github/github-pr-fix)                         |      ○      | Detect all PR problems (conflicts, CI failures, review comments) and fix them in a git worktree        |
 | [github-pr-review](skills/github/github-pr-review)                   |      ○      | Review a PR with Finder/Verifier subagents and post a report and inline comments                       |
 | [github-resolve-pr-comment](skills/github/github-resolve-pr-comment) |      ○      | Check PR review comments, address them, and reply                                                      |
-| [work-report](skills/github/work-report)                             |      ×      | Report the PR, issue, review, and coding agent work done in a period as one HTML page                  |
 
 `github-pr-create` is inspired by the [`pr` skill in mattpocock/skills](https://github.com/mattpocock/skills/tree/main/skills/engineering/pr).
 
-### [delegation](skills/delegation)
+### [agents](skills/agents)
 
-| skill                                                      | auto-invoke | Description                                                                     |
-| ---------------------------------------------------------- | :---------: | ------------------------------------------------------------------------------- |
-| [resume-other-agent](skills/delegation/resume-other-agent) |      ×      | Restore another coding agent's previous work from its session log and resume it |
+| skill                                                  | auto-invoke | Description                                                                                    |
+| ------------------------------------------------------ | :---------: | ---------------------------------------------------------------------------------------------- |
+| [resume-other-agent](skills/agents/resume-other-agent) |      ×      | Restore another coding agent's previous work from its session log and resume it                |
+| [writing-skills](skills/agents/writing-skills)         |      ○      | Create, edit, or review a skill: run subagents without and with it to check that agents comply |
 
 ### [planning](skills/planning)
 
@@ -132,10 +132,11 @@ Skills marked × in the `auto-invoke` column run only when the user names them.
 
 ### [research](skills/research)
 
-| skill                                          | auto-invoke | Description                                                                        |
-| ---------------------------------------------- | :---------: | ---------------------------------------------------------------------------------- |
-| [mjun-research](skills/research/mjun-research) |      ○      | Verify claims against public sources in English and Japanese and cite the evidence |
-| [wiki-eval](skills/research/wiki-eval)         |      ○      | Evaluate answers against a knowledge base and report evidence for each verdict     |
+| skill                                          | auto-invoke | Description                                                                           |
+| ---------------------------------------------- | :---------: | ------------------------------------------------------------------------------------- |
+| [mjun-research](skills/research/mjun-research) |      ○      | Verify claims against public sources in English and Japanese and cite the evidence    |
+| [wiki-eval](skills/research/wiki-eval)         |      ○      | Evaluate answers against a knowledge base and report evidence for each verdict        |
+| [x-read](skills/research/x-read)               |      ○      | Read X posts from their URL for free, and use the X API only for search and bookmarks |
 
 ### [review](skills/review)
 
@@ -175,12 +176,6 @@ The `prune-agent-text` skill is based on [poteto's post](https://x.com/poteto/st
 
 The `prune-test` skill is based on [catnose's post](https://x.com/catnose99/status/2098238001403113924).
 
-### [agent-skill](skills/agent-skill)
-
-| skill                                               | auto-invoke | Description                                                                                    |
-| --------------------------------------------------- | :---------: | ---------------------------------------------------------------------------------------------- |
-| [writing-skills](skills/agent-skill/writing-skills) |      ○      | Create, edit, or review a skill: run subagents without and with it to check that agents comply |
-
 ### [writing](skills/writing)
 
 | skill                                                               | auto-invoke | Description                                                                |
@@ -206,11 +201,12 @@ The design rules of `mjun-ui-design` are inspired by [shadcn/ui](https://ui.shad
 
 ### [docs](skills/docs)
 
-| skill                            | auto-invoke | Description                                                                                                       |
-| -------------------------------- | :---------: | ----------------------------------------------------------------------------------------------------------------- |
-| [doc-sync](skills/docs/doc-sync) |      ×      | Detect and fix drift between documentation and the implementation                                                 |
-| [exhtml](skills/docs/exhtml)     |      ○      | Explain a concept or system as a single self-contained HTML page with a glossary, figures, and a dark/light theme |
-| [flowhtml](skills/docs/flowhtml) |      ○      | Reproduce an app's screens and visualize transitions on a Figma/Miro-style infinite canvas in a single HTML file  |
+| skill                                  | auto-invoke | Description                                                                                                       |
+| -------------------------------------- | :---------: | ----------------------------------------------------------------------------------------------------------------- |
+| [doc-sync](skills/docs/doc-sync)       |      ×      | Detect and fix drift between documentation and the implementation                                                 |
+| [exhtml](skills/docs/exhtml)           |      ○      | Explain a concept or system as a single self-contained HTML page with a glossary, figures, and a dark/light theme |
+| [flowhtml](skills/docs/flowhtml)       |      ○      | Reproduce an app's screens and visualize transitions on a Figma/Miro-style infinite canvas in a single HTML file  |
+| [work-report](skills/docs/work-report) |      ×      | Report the PR, issue, review, and coding agent work done in a period as one HTML page                             |
 
 ### [tools](skills/tools)
 
@@ -219,7 +215,6 @@ The design rules of `mjun-ui-design` are inspired by [shadcn/ui](https://ui.shad
 | [duckdb](skills/tools/duckdb)                     |      ○      | Check the schema of record-based data files with the DuckDB CLI before aggregating or converting them |
 | [ghostty-control](skills/tools/ghostty-control)   |      ○      | Control Ghostty windows, tabs, and terminals on macOS via AppleScript                                 |
 | [terminal-browser](skills/tools/terminal-browser) |      ○      | Show pages to the user in a terminal pane with terminal-browser and drive the open tab                |
-| [x-read](skills/tools/x-read)                     |      ○      | Read X posts from their URL for free, and use the X API only for search and bookmarks                 |
 
 ### Skill's Dependencies
 
@@ -254,9 +249,10 @@ External tools each skill depends on are listed below. Without an optional tool,
 | `github-pr-fix`             | `git`, `gh`, `jq`                                      | -                                |
 | `github-pr-review`          | `git`, `gh`, `jq`, `python3`                           | -                                |
 | `github-resolve-pr-comment` | `git`, `gh`, `jq`                                      | -                                |
-| `work-report`               | `git`, `gh`, `jq`, `python3` (3.11+)                   | -                                |
 | `resume-other-agent`        | `git`, `rg`, `jq`                                      | `sqlite3`, `lsof`, `zstd`        |
+| `writing-skills`            | -                                                      | `claude` CLI, `codex` CLI, `git` |
 | `experiment-plan`           | -                                                      | `oxfmt`                          |
+| `x-read`                    | `curl`, `jq`                                           | `xurl` (search and bookmarks)    |
 | `self-review`               | `git`, `gh`, `jq`                                      | `hunk`, `herdr`                  |
 | `snapshot-review`           | `git`                                                  | -                                |
 | `mjun-start`                | `git`, `gh`, `zsh`                                     | -                                |
@@ -265,14 +261,13 @@ External tools each skill depends on are listed below. Without an optional tool,
 | `mjun-review-loop`          | `git`, `gh`, `zsh`                                     | `herdr` or `rex`, `jq`           |
 | `mjun-principles`           | -                                                      | -                                |
 | `mjun-rule-lint`            | `ast-grep`, `git`, `zsh`                               | -                                |
-| `writing-skills`            | -                                                      | `claude` CLI, `codex` CLI, `git` |
 | `mjun-ui-design`            | -                                                      | -                                |
 | `exhtml`                    | `python3`                                              | -                                |
 | `flowhtml`                  | `python3`                                              | -                                |
+| `work-report`               | `git`, `gh`, `jq`, `python3` (3.11+)                   | -                                |
 | `duckdb`                    | `duckdb` CLI (1.5+)                                    | -                                |
 | `ghostty-control`           | macOS, Ghostty (1.4+)                                  | -                                |
 | `terminal-browser`          | `terminal-browser` CLI, a terminal with kitty graphics | -                                |
-| `x-read`                    | `curl`, `jq`                                           | `xurl` (search and bookmarks)    |
 
 ## Local testing
 
