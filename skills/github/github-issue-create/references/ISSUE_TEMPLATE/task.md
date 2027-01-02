@@ -10,7 +10,7 @@ assignees: ""
 
 <!-- Briefly explain the background and purpose of what you want to do -->
 
-## 📌 Considerations & Research
+## Considerations & Research
 
 <!--
 - Points to investigate or confirm before/during the task

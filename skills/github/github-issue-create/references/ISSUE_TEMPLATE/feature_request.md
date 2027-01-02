@@ -17,7 +17,7 @@ assignees: ""
 - Display an error message if the input is invalid
 -->
 
-## 📌 Considerations & Research
+## Considerations & Research
 
 <!--
 - Points to investigate or confirm before/during implementation
