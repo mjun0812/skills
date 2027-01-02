@@ -17,7 +17,7 @@ assignees: ""
 - Options to compare and evaluate
 -->
 
-## 📌 Considerations & Research
+## Considerations & Research
 
 ## Acceptance Criteria
 

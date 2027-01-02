@@ -22,7 +22,7 @@ assignees: ""
 3. Error occurs
 -->
 
-## 📌 Considerations & Research
+## Considerations & Research
 
 <!--
 - Points to investigate or confirm before/during the fix

@@ -23,7 +23,7 @@ Describe specific test cases or scenarios
   - Error case: Returns an error with invalid input
 -->
 
-## 📌 Considerations & Research
+## Considerations & Research
 
 <!--
 - Points to investigate or confirm before/during test implementation
