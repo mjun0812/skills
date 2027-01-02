@@ -24,6 +24,7 @@ In Codex, name it with `$mjun-ui-design`.
 
 ## Behavior
 
+- Creates badges for `README.md` with [shieldcn](https://shieldcn.dev/).
 - When asked for design options, or when changing how an existing screen looks, builds an HTML page in `.tmp/` that puts them next to the current state, and opens it.
 - When the project has its own `DESIGN.md` and the two disagree, follows the project's `DESIGN.md`.
 - Reports the rules and preferences it used, together with the choices they changed.

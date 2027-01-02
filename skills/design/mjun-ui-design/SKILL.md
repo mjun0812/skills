@@ -21,4 +21,5 @@ CSSやアイコンのSVGは、[design-preview.html](design-preview.html)を要�
 | [項目を絞る](preferences/show-fewer-things.md)                        | アプリや設定画面、メニューに何を置くか決めるとき           |
 | [見出しと中身を分ける](preferences/separate-headings-from-content.md) | 一覧やフォーム、設定を区画に分けるとき                     |
 | [差分は色で見せる](preferences/color-the-diff.md)                     | 変更前後や競合する内容を見比べる画面を作るとき             |
+| [バッジはshieldcnで作る](preferences/readme-badges.md)                | `README.md`にバッジを載せるとき                            |
 | [手本にする画面](preferences/reference-designs.md)                    | `DESIGN.md`に決まりのない画面や部品を作るとき              |
