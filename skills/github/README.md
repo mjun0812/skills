@@ -14,6 +14,5 @@ Skills for the GitHub side of a change: issues, pull requests, CI, and review. T
 | Act on review comments only, in the current working tree                | [`github-resolve-pr-comment`](github-resolve-pr-comment/README.md) |
 | Fix failing CI                                                          | [`github-fix-ci`](github-fix-ci/README.md)                         |
 | Fix everything blocking a PR (conflicts, CI, review comments) in one go | [`github-pr-fix`](github-pr-fix/README.md)                         |
-| Report one user's PR, issue, review, and coding agent work for a period | [`work-report`](work-report/README.md)                             |
 
 `github-pr-fix` orchestrates `git-fix-conflict`, `github-fix-ci`, and `github-resolve-pr-comment`. It is the default for a request to handle review comments; go to `git-fix-conflict` or `github-fix-ci` directly when only conflicts or only CI need fixing. `github-issue-resolve` chains into `git-commit` and `github-pr-create` for the final steps.
