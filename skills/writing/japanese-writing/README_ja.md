@@ -3,7 +3,6 @@
 [English](README.md)
 
 日本語の文章を、文書の種類に合った規範で書く、または直す。
-[`japanese-tech-writing`](../japanese-tech-writing/README_ja.md)と[`stop-ai-slop-jp`](../stop-ai-slop-jp/README_ja.md)の規範を1つにまとめ、食い違っていた規則を文書の種類ごとに振り分けた。
 既にある文章を直すときの規則は、[yomiyasu](https://github.com/nanaism/yomiyasu)を参考にした。
 
 必要な資料はすべて`references/`に同梱しており、単独でinstallしても動作する。

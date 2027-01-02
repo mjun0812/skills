@@ -4,7 +4,7 @@
 
 Interview the user about a machine learning experiment (training or evaluating a model) and save the result as an experiment plan to `.mjun/experiments/YYYYMMDD_<slug>.md`, copied from `templates/template_experiment_plan.md`. The plan fixes the purpose, a falsifiable hypothesis, and the judgment criteria before the experiment runs, so that results and discussion can be added afterwards.
 
-For general plans or designs, use [`grill-me`](../grill-me/README.md) or [`grill-self`](../grill-self/README.md) instead. This skill is also not for marking a plan complete or filling in results.
+Use [`mjun-grilling`](../../mjun/mjun-grilling/README.md) to work through a general plan or design with the user. `experiment-plan` does not mark plans complete or record results.
 
 The skill has `disable-model-invocation: true`. It runs only when the user names it; the running agent never picks it from the request on its own.
 

@@ -34,8 +34,6 @@
     "./skills/mjun/mjun-rule-lint",
     "./skills/mjun/mjun-start",
     "./skills/planning/experiment-plan",
-    "./skills/planning/grill-me",
-    "./skills/planning/grill-self",
     "./skills/prompts/harness-audit",
     "./skills/prompts/prompt-audit",
     "./skills/prompts/prune-agent-text",
@@ -48,9 +46,6 @@
     "./skills/tools/duckdb",
     "./skills/tools/ghostty-control",
     "./skills/tools/terminal-browser",
-    "./skills/writing/cognitive-rhythm-writing",
-    "./skills/writing/japanese-tech-writing",
-    "./skills/writing/japanese-writing",
-    "./skills/writing/stop-ai-slop-jp"
+    "./skills/writing/japanese-writing"
   ]
 }

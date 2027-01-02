@@ -3,7 +3,6 @@
 [日本語](README_ja.md)
 
 Writes or revises Japanese prose under rules chosen for the kind of document.
-It merges the rules of [`japanese-tech-writing`](../japanese-tech-writing/README.md) and [`stop-ai-slop-jp`](../stop-ai-slop-jp/README.md) into one skill, and assigns the rules that conflicted to a document kind.
 The rules for revising existing text draw on [yomiyasu](https://github.com/nanaism/yomiyasu).
 
 Every reference it needs is bundled in `references/`, so the skill works when installed alone.
