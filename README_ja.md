@@ -124,11 +124,9 @@ apm update
 
 ### [planning](skills/planning)
 
-| skill                                                           | auto-invoke | 説明                                                                      |
-| --------------------------------------------------------------- | :---------: | ------------------------------------------------------------------------- |
-| [experiment-plan](skills/planning/experiment-plan/README_ja.md) |      ×      | 機械学習の実験計画を対話で詰めて保存する                                  |
-| [grill-me](skills/planning/grill-me/README_ja.md)               |      ○      | 計画・設計の分岐点が解消されるまでユーザーへ質問を繰り返す                |
-| [grill-self](skills/planning/grill-self/README_ja.md)           |      ○      | 計画・設計の分岐点をagentが調査と自己問答で解消し、意思決定ログを提示する |
+| skill                                                           | auto-invoke | 説明                                     |
+| --------------------------------------------------------------- | :---------: | ---------------------------------------- |
+| [experiment-plan](skills/planning/experiment-plan/README_ja.md) |      ×      | 機械学習の実験計画を対話で詰めて保存する |
 
 ### [research](skills/research)
 
@@ -178,18 +176,9 @@ apm update
 
 ### [writing](skills/writing)
 
-| skill                                                                            | auto-invoke | 説明                                                     |
-| -------------------------------------------------------------------------------- | :---------: | -------------------------------------------------------- |
-| [cognitive-rhythm-writing](skills/writing/cognitive-rhythm-writing/README_ja.md) |      ○      | 説明的な文章に緩急を設計するための規範                   |
-| [japanese-tech-writing](skills/writing/japanese-tech-writing/README_ja.md)       |      ○      | 日本語の技術文書・書籍原稿の文章規範                     |
-| [japanese-writing](skills/writing/japanese-writing/README_ja.md)                 |      ○      | 日本語の文章を、文書の種類に合った規範で書く、または直す |
-| [stop-ai-slop-jp](skills/writing/stop-ai-slop-jp/README_ja.md)                   |      ○      | AIで書いた日本語を自然で読みやすい文章に書き直す         |
-
-`cognitive-rhythm-writing` skillは、[k16shikano氏の原文](https://gist.github.com/k16shikano/eb2929f13ed19c97188393d297be8432)をもとに改変した。
-
-`japanese-tech-writing` skillは、[k16shikano氏の原文](https://gist.github.com/k16shikano/fd287c3133457c4fd8f5601d34aa817d)をもとに改変した。原文はUnlicenseで公開されている。
-
-`japanese-writing` skillは、`japanese-tech-writing`と`stop-ai-slop-jp`の規範を1つにまとめ、[nanaism/yomiyasu](https://github.com/nanaism/yomiyasu)を参考にした。
+| skill                                                            | auto-invoke | 説明                                                     |
+| ---------------------------------------------------------------- | :---------: | -------------------------------------------------------- |
+| [japanese-writing](skills/writing/japanese-writing/README_ja.md) |      ○      | 日本語の文章を、文書の種類に合った規範で書く、または直す |
 
 ### [design](skills/design)
 
@@ -229,7 +218,6 @@ flowchart LR
     mjun-review-loop --> self-review & git-commit
     mjun-implement -.-> agent-browser
     mjun-orchestrate -.-> herdr & rex
-    cognitive-rhythm-writing --> japanese-tech-writing
     exhtml -.-> japanese-writing
 ```
 

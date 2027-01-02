@@ -4,8 +4,6 @@
 
 Resolve the decisions that remain in a plan or design by asking the user. Only the judgments that research cannot settle (value judgments, scope, trade-offs) are left to the user, and the agent gathers the facts first. It does not update documents such as plans or issues, and returns the decisions to the conversation.
 
-Use [`grill-self`](../../planning/grill-self/README.md) when the agent should decide on its own without asking.
-
 ## Usage
 
 - "計画を詰めて"

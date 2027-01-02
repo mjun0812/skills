@@ -124,11 +124,9 @@ Skills marked × in the `auto-invoke` column run only when the user names them.
 
 ### [planning](skills/planning)
 
-| skill                                              | auto-invoke | Description                                                                                                     |
-| -------------------------------------------------- | :---------: | --------------------------------------------------------------------------------------------------------------- |
-| [experiment-plan](skills/planning/experiment-plan) |      ×      | Refine a machine learning experiment plan through dialogue and save it                                          |
-| [grill-me](skills/planning/grill-me)               |      ○      | Keep questioning the user until every decision point in a plan or design is resolved                            |
-| [grill-self](skills/planning/grill-self)           |      ○      | Resolve every decision point through the agent's own research and self-questioning, then present a decision log |
+| skill                                              | auto-invoke | Description                                                            |
+| -------------------------------------------------- | :---------: | ---------------------------------------------------------------------- |
+| [experiment-plan](skills/planning/experiment-plan) |      ×      | Refine a machine learning experiment plan through dialogue and save it |
 
 ### [research](skills/research)
 
@@ -178,18 +176,9 @@ The `prune-test` skill is based on [catnose's post](https://x.com/catnose99/stat
 
 ### [writing](skills/writing)
 
-| skill                                                               | auto-invoke | Description                                                                |
-| ------------------------------------------------------------------- | :---------: | -------------------------------------------------------------------------- |
-| [cognitive-rhythm-writing](skills/writing/cognitive-rhythm-writing) |      ○      | Guidelines for designing rhythm and tempo in expository writing            |
-| [japanese-tech-writing](skills/writing/japanese-tech-writing)       |      ○      | Writing guidelines for Japanese technical documents and book manuscripts   |
-| [japanese-writing](skills/writing/japanese-writing)                 |      ○      | Write or revise Japanese prose under rules chosen for the kind of document |
-| [stop-ai-slop-jp](skills/writing/stop-ai-slop-jp)                   |      ○      | Rewrite AI-generated Japanese into natural, readable prose                 |
-
-The `cognitive-rhythm-writing` skill is adapted from [k16shikano's original gist](https://gist.github.com/k16shikano/eb2929f13ed19c97188393d297be8432).
-
-The `japanese-tech-writing` skill is adapted from [k16shikano's original gist](https://gist.github.com/k16shikano/fd287c3133457c4fd8f5601d34aa817d). The original is released under the Unlicense.
-
-The `japanese-writing` skill merges the rules of `japanese-tech-writing` and `stop-ai-slop-jp`, and draws on [nanaism/yomiyasu](https://github.com/nanaism/yomiyasu).
+| skill                                               | auto-invoke | Description                                                                |
+| --------------------------------------------------- | :---------: | -------------------------------------------------------------------------- |
+| [japanese-writing](skills/writing/japanese-writing) |      ○      | Write or revise Japanese prose under rules chosen for the kind of document |
 
 ### [design](skills/design)
 
@@ -229,7 +218,6 @@ flowchart LR
     mjun-review-loop --> self-review & git-commit
     mjun-implement -.-> agent-browser
     mjun-orchestrate -.-> herdr & rex
-    cognitive-rhythm-writing --> japanese-tech-writing
     exhtml -.-> japanese-writing
 ```
 

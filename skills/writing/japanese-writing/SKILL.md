@@ -1,6 +1,6 @@
 ---
 name: japanese-writing
-description: 日本語の手順書、報告書、解説、体験記などを文書の種類に合わせて執筆・推敲・AI臭の修正を行う。要点の箇条書き化、AIらしさの採点(stop-ai-slop-jp)、緩急設計(cognitive-rhythm-writing)には使わない。
+description: 日本語の手順書、報告書、解説、体験記などを文書の種類に合わせて執筆・推敲・AI臭の修正を行う。要点の箇条書き化、AIらしさの採点、緩急設計には使わない。
 ---
 
 # 日本語の文章規範
